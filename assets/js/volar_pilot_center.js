@@ -484,9 +484,39 @@ $('vpc-stats').innerHTML = [
       : `<p>${any ? 'Nenhum piloto encontrado para os filtros.' : 'Não foi possível carregar as fontes. Atualize a página para tentar novamente.'}</p>`;
 
     $('vpc-grid').querySelectorAll('img').forEach((img) => img.addEventListener('error', () => img.remove()));
-    $('vpc-grid').querySelectorAll('.vpc-card').forEach(article=>{
-      const p=map.get(article.dataset.pilot);
-      getGlobal(p).then(()=>updateGlobalButton(article,p),()=>updateGlobalButton(article,p));
+
+    const articles = Array.from(
+    $('vpc-grid').querySelectorAll('.vpc-card')
+    );
+
+    const profileRequests = articles.map(article => {
+        const p = map.get(article.dataset.pilot);
+    
+        return getGlobal(p).then(
+            () => updateGlobalButton(article, p),
+            () => updateGlobalButton(article, p)
+        );
+    });
+
+    Promise.allSettled(profileRequests).then(() => {
+    
+        if ($('sort').value !== 'globalRating') return;
+    
+        if (sort !== 'globalRating') return;
+    
+        if (!articles.every(article => article.isConnected)) return;
+    
+        const orderedArticles = [...articles].sort((a, b) =>
+            comparePilots(
+                map.get(a.dataset.pilot),
+                map.get(b.dataset.pilot)
+            )
+        );
+    
+        orderedArticles.forEach(article => {
+            $('vpc-grid').appendChild(article);
+        });
+    
     });
   }
 
