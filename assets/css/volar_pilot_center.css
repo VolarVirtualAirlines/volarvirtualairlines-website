@@ -308,7 +308,24 @@
 /* V1.6.3 — posição na lista de pilotos; preserva as colunas do cabeçalho */
 #vpc .vpc-avatar-wrap{position:relative;width:58px;height:58px;align-self:start;justify-self:start;isolation:isolate}
 #vpc .vpc-position{position:absolute;z-index:1;top:-6px;left:-6px;display:inline-flex;align-items:center;justify-content:center;min-width:29px;height:25px;padding:0 5px;border:1px solid #52687d;border-radius:7px;background:#192e42;color:#bdcbd8;font:700 12px Montserrat,sans-serif;line-height:1;white-space:nowrap;font-variant-numeric:tabular-nums;box-shadow:0 2px 7px #0006;pointer-events:none}
-#vpc .vpc-position-gold{color:#f2d18a;border-color:#b99549;background:#3b3324}
-#vpc .vpc-position-silver{color:#e0e7f0;border-color:#8599ac;background:#2c3a4b}
-#vpc .vpc-position-bronze{color:#efb58e;border-color:#b68260;background:#3b2d2b}
+/* 1º lugar — Ouro */
+#vpc .vpc-position-gold {
+    color: #493300;
+    border-color: #ffe28a;
+    background: #f4c542;
+}
+
+/* 2º lugar — Prata */
+#vpc .vpc-position-silver {
+    color: #283442;
+    border-color: #f5f8ff;
+    background: #d5dee9;
+}
+
+/* 3º lugar — Bronze */
+#vpc .vpc-position-bronze {
+    color: #49250f;
+    border-color: #efb58e;
+    background: #cd8b58;
+}
 @media(max-width:600px){#vpc .vpc-avatar-wrap{width:48px;height:48px}#vpc .vpc-position{top:-4px;left:-4px;min-width:26px;height:23px;font-size:11px}}
