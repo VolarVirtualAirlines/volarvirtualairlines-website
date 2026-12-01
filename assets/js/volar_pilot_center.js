@@ -465,19 +465,59 @@ $('vpc-stats').innerHTML = [
         && (period === 'all' || firstJoin !== null && (period === 'year' ? new Date(firstJoin).getFullYear() === now.getFullYear() : firstJoin >= now.getTime() - Number(period) * 86400000));
     });
 
-    const sortValue = (p, type) => type === 'hours'
-      ? sum(p, 'time')
-      : type === 'flights'
-        ? sum(p, 'flights')
-        : num(p[type]?.stats?.rating);
+const sortValue = (p, type) => {
 
-    list.sort((a, b) => {
-      if (sort === 'name') return profile(a, 'fullname').localeCompare(profile(b, 'fullname'), 'pt-BR');
-      if (sort === 'recent') return (joined(b) ?? -Infinity) - (joined(a) ?? -Infinity);
-      if (sort === 'old') return (joined(a) ?? Infinity) - (joined(b) ?? Infinity);
-      return (sortValue(b, sort) ?? -Infinity) - (sortValue(a, sort) ?? -Infinity);
-    });
+    if (type === 'hours') return sum(p, 'time');
 
+    if (type === 'flights') return sum(p, 'flights');
+
+    if (type === 'globalRating') {
+        return ratingValue(globalCache.get(p.id)?.rating);
+    }
+
+    return num(p[type]?.stats?.rating);
+};
+
+const comparePilots = (a, b) => {
+
+    const byName = () =>
+        profile(a, 'fullname').localeCompare(
+            profile(b, 'fullname'), 'pt-BR'
+        );
+
+    if (sort === 'name') return byName();
+
+    if (sort === 'recent') {
+        return (joined(b) ?? -Infinity) -
+               (joined(a) ?? -Infinity);
+    }
+
+    if (sort === 'old') {
+        return (joined(a) ?? Infinity) -
+               (joined(b) ?? Infinity);
+    }
+
+    const valueA = sortValue(a, sort);
+    const valueB = sortValue(b, sort);
+
+    if (sort === 'globalRating') {
+
+        if (valueA === null && valueB === null) {
+            return byName();
+        }
+
+        if (valueA === null) return 1;
+
+        if (valueB === null) return -1;
+
+        return valueB - valueA || byName();
+    }
+
+    return (valueB ?? -Infinity) -
+           (valueA ?? -Infinity);
+};
+
+list.sort(comparePilots);
     $('vpc-count').textContent = `${list.length} pilotos encontrados`;
     $('vpc-grid').innerHTML = list.length
       ? list.map(card).join('')
