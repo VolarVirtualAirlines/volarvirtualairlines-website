@@ -1,4 +1,4 @@
-/* VOLAR PILOT CENTER V1.6 — integração VVX / VAX e perfil global */
+/* VOLAR PILOT CENTER V1.6.3 — integração VVX / VAX e perfil global */
 document.addEventListener('DOMContentLoaded', async () => {
   const $ = (id) => document.getElementById(id);
   const esc = (v) => String(v ?? '—').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -201,6 +201,7 @@ $('vpc-stats').innerHTML = [
     try { const data=await getGlobal(p,retry); panel.innerHTML=globalDetails(data); }
     catch(e) { panel.innerHTML=`<div class="vpc-history-alert"><strong>${e.status===401?'Conecte-se ao NewSky':e.status===403?'Consulta não autorizada':'Perfil indisponível'}</strong><small>Não foi possível obter os dados gerais. Verifique a sessão ou tente novamente.</small><div class="vpc-history-actions"><a href="https://newsky.app/" target="_blank" rel="noopener noreferrer">Acessar NewSky ↗</a><button type="button" data-global-retry>Tentar novamente</button></div></div>`; }
     updateGlobalButton(article,p);
+    if (retry && article.isConnected) reorderGlobalCards();
   }
   function blockState(kind, title, text) {
     return `
@@ -393,7 +394,53 @@ $('vpc-stats').innerHTML = [
       el.innerHTML=heading+`<div class="vpc-history-alert"><strong>${e.status===401?'Conecte-se ao NewSky':'Histórico indisponível'}</strong><small>${message}</small><div class="vpc-history-actions">${login}${retry}</div></div>`;
     }
   }
-  function card(p) {
+  // V1.6.3 — posição sequencial dos cards na lista filtrada.
+  const performanceSorts = new Set(['hours','flights','vvx','vax','globalRating']);
+  function positionTone(p, position, sort) {
+    if (!performanceSorts.has(sort) || position > 3) return 'neutral';
+    if (sort === 'globalRating' && ratingValue(globalCache.get(p.id)?.rating) === null) return 'neutral';
+    if (['vvx','vax'].includes(sort) && ratingValue(p[sort]?.stats?.rating) === null) return 'neutral';
+    return ['gold','silver','bronze'][position - 1];
+  }
+  function positionBadge(p, position, sort) {
+    return `<span class="vpc-position vpc-position-${positionTone(p,position,sort)}" data-position aria-label="Posição ${position} na lista" title="Posição ${position} na lista">${position}º</span>`;
+  }
+  function setCardPosition(article, position, sort) {
+    const badge = article.querySelector('[data-position]');
+    const p = map.get(article.dataset.pilot);
+    if (!badge || !p) return;
+    badge.className = `vpc-position vpc-position-${positionTone(p,position,sort)}`;
+    badge.textContent = `${position}º`;
+    badge.setAttribute('aria-label', `Posição ${position} na lista`);
+    badge.title = `Posição ${position} na lista`;
+  }
+  function compareGlobalPilots(a,b) {
+    const av = ratingValue(globalCache.get(a.id)?.rating);
+    const bv = ratingValue(globalCache.get(b.id)?.rating);
+    const byName = () => profile(a,'fullname').localeCompare(profile(b,'fullname'),'pt-BR');
+    if (av === null && bv === null) return byName();
+    if (av === null) return 1;
+    if (bv === null) return -1;
+    return bv - av || byName();
+  }
+  function updateGlobalCount(list) {
+    const pending = list.filter(p => !globalCache.has(p.id) && !profileErrors.has(p.id)).length;
+    const missing = list.filter(p => ratingValue(globalCache.get(p.id)?.rating) === null).length;
+    $('vpc-count').textContent = `${list.length} pilotos encontrados` + (pending ? ' · Ordenando pelo Rating Geral NewSky…' : missing ? ` · ${missing} sem rating disponível` : '');
+  }
+  function reorderGlobalCards(articles = Array.from($('vpc-grid').querySelectorAll('.vpc-card'))) {
+    if ($('sort').value !== 'globalRating' || !articles.length || !articles.every(article => article.isConnected)) return;
+    const grid = $('vpc-grid');
+    const ordered = [...articles].sort((a,b) => compareGlobalPilots(map.get(a.dataset.pilot),map.get(b.dataset.pilot)));
+    const focused = document.activeElement;
+    ordered.forEach((article,i) => {
+      if (grid.children[i] !== article) grid.insertBefore(article,grid.children[i] || null);
+      setCardPosition(article,i+1,'globalRating');
+    });
+    if (focused && grid.contains(focused) && document.activeElement !== focused) focused.focus({preventScroll:true});
+    updateGlobalCount(ordered.map(article => map.get(article.dataset.pilot)));
+  }
+  function card(p, position, sort) {
     const name = profile(p, 'fullname');
     const avatar = profile(p, 'avatar');
     const hours = sum(p, 'time');
@@ -405,12 +452,15 @@ $('vpc-stats').innerHTML = [
       <article class="vpc-card" data-pilot="${esc(p.id)}"><div class="vpc-front">
         <div class="vpc-person">
         
-        <div class="vpc-avatar">
+        <div class="vpc-avatar-wrap">
+          ${positionBadge(p, position, sort)}
+          <div class="vpc-avatar">
             ${
                 avatar !== '—'
                     ? `<img src="https://newsky.app/api/pilot/avatar/${encodeURIComponent(avatar)}" alt="" loading="lazy">`
                     : `<span>${esc(initials)}</span>`
             }
+          </div>
         </div>
 
           <div class="vpc-person-main">
@@ -465,62 +515,35 @@ $('vpc-stats').innerHTML = [
         && (period === 'all' || firstJoin !== null && (period === 'year' ? new Date(firstJoin).getFullYear() === now.getFullYear() : firstJoin >= now.getTime() - Number(period) * 86400000));
     });
 
-const sortValue = (p, type) => {
-
-    if (type === 'hours') return sum(p, 'time');
-
-    if (type === 'flights') return sum(p, 'flights');
-
-    if (type === 'globalRating') {
+    const sortValue = (p, type) => {
+      if (type === 'hours') return sum(p, 'time');
+      if (type === 'flights') return sum(p, 'flights');
+      if (type === 'globalRating') {
         return ratingValue(globalCache.get(p.id)?.rating);
-    }
+      }
+      return num(p[type]?.stats?.rating);
+    };
 
-    return num(p[type]?.stats?.rating);
-};
+    const comparePilots = (a, b) => {
+      const byName = () => profile(a, 'fullname').localeCompare(profile(b, 'fullname'), 'pt-BR');
+      if (sort === 'name') return byName();
+      if (sort === 'recent') return (joined(b) ?? -Infinity) - (joined(a) ?? -Infinity);
+      if (sort === 'old') return (joined(a) ?? Infinity) - (joined(b) ?? Infinity);
 
-const comparePilots = (a, b) => {
+      const valueA = sortValue(a, sort);
+      const valueB = sortValue(b, sort);
 
-    const byName = () =>
-        profile(a, 'fullname').localeCompare(
-            profile(b, 'fullname'), 'pt-BR'
-        );
+      if (sort === 'globalRating') return compareGlobalPilots(a,b);
 
-    if (sort === 'name') return byName();
+      return (valueB ?? -Infinity) - (valueA ?? -Infinity);
+    };
 
-    if (sort === 'recent') {
-        return (joined(b) ?? -Infinity) -
-               (joined(a) ?? -Infinity);
-    }
+    list.sort(comparePilots);
 
-    if (sort === 'old') {
-        return (joined(a) ?? Infinity) -
-               (joined(b) ?? Infinity);
-    }
-
-    const valueA = sortValue(a, sort);
-    const valueB = sortValue(b, sort);
-
-    if (sort === 'globalRating') {
-
-        if (valueA === null && valueB === null) {
-            return byName();
-        }
-
-        if (valueA === null) return 1;
-
-        if (valueB === null) return -1;
-
-        return valueB - valueA || byName();
-    }
-
-    return (valueB ?? -Infinity) -
-           (valueA ?? -Infinity);
-};
-
-list.sort(comparePilots);
     $('vpc-count').textContent = `${list.length} pilotos encontrados`;
+    if (sort === 'globalRating') updateGlobalCount(list);
     $('vpc-grid').innerHTML = list.length
-      ? list.map(card).join('')
+      ? list.map((p,i) => card(p,i+1,sort)).join('')
       : `<p>${any ? 'Nenhum piloto encontrado para os filtros.' : 'Não foi possível carregar as fontes. Atualize a página para tentar novamente.'}</p>`;
 
     $('vpc-grid').querySelectorAll('img').forEach((img) => img.addEventListener('error', () => img.remove()));
@@ -539,24 +562,7 @@ list.sort(comparePilots);
     });
 
     Promise.allSettled(profileRequests).then(() => {
-    
-        if ($('sort').value !== 'globalRating') return;
-    
-        if (sort !== 'globalRating') return;
-    
-        if (!articles.every(article => article.isConnected)) return;
-    
-        const orderedArticles = [...articles].sort((a, b) =>
-            comparePilots(
-                map.get(a.dataset.pilot),
-                map.get(b.dataset.pilot)
-            )
-        );
-    
-        orderedArticles.forEach(article => {
-            $('vpc-grid').appendChild(article);
-        });
-    
+      if (sort === 'globalRating') reorderGlobalCards(articles);
     });
   }
 
