@@ -1,4 +1,4 @@
-/* VOLAR PILOT CENTER V1.6.3 — integração VVX / VAX e perfil global */
+/* VOLAR PILOT CENTER V1.6.5 — integração VVX / VAX, perfil global e Experience Badge */
 document.addEventListener('DOMContentLoaded', async () => {
   const $ = (id) => document.getElementById(id);
   const esc = (v) => String(v ?? '—').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -289,12 +289,30 @@ $('vpc-stats').innerHTML = [
 
     if (stars === null) {
       content = '<span class="vpc-stars-placeholder">☆ Experiência Volar indisponível</span>';
-    } else if (stars === 0) {
-      content = '';
-    } else if (stars <= 5) {
-      content = `<span class="vpc-stars-icons">${'★'.repeat(stars)}</span><span class="vpc-stars-label">Experiência Volar</span>`;
-    } else {
-      content = `<span class="vpc-stars-icons">★</span><span class="vpc-stars-label">Experiência Volar × ${stars}</span>`;
+    } else if (stars > 0) {
+
+      const tier = stars >= 6 ? 'elite' : stars >= 3 ? 'premium' : 'classic';
+
+      const icons = stars <= 5 ? '★'.repeat(stars) : '★';
+
+      const count = stars > 5
+        ? `<span class="vpc-experience-count">× ${stars}</span>`
+        : '';
+
+      content = `
+        <div class="vpc-experience-badge vpc-experience-${tier}"
+             role="img" aria-label="Experiência Volar: ${stars} ${stars === 1 ? 'estrela' : 'estrelas'}">
+
+          <span class="vpc-experience-symbols" aria-hidden="true">
+            <span class="vpc-stars-icons">${icons}</span>${count}
+          </span>
+
+          <span class="vpc-stars-label" aria-hidden="true">
+            Experiência Volar
+          </span>
+
+        </div>
+      `;
     }
 
     return `
