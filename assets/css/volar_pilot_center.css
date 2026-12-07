@@ -329,3 +329,195 @@
     background: #cd8b58;
 }
 @media(max-width:600px){#vpc .vpc-avatar-wrap{width:48px;height:48px}#vpc .vpc-position{top:-4px;left:-4px;min-width:26px;height:23px;font-size:11px}}
+
+/* ==========================================
+   VOLAR PILOT CENTER — V1.6.5
+   VOLAR EXPERIENCE BADGE
+   Celebrating Every Milestone
+   ========================================== */
+
+/* Container das estrelas */
+
+#vpc .vpc-stars {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    min-height: 28px;
+    height: auto;
+    margin-top: 8px;
+    white-space: normal;
+}
+
+/* Estrutura principal do selo */
+
+#vpc .vpc-experience-badge {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    width: fit-content;
+    max-width: 100%;
+    min-width: 0;
+    padding: 5px 10px;
+    border: 1px solid #806c40;
+    border-radius: 7px;
+    background: linear-gradient(
+        145deg,
+        #30302b 0%,
+        #24282c 100%
+    );
+    box-shadow:
+        inset 0 1px 0 rgba(255, 222, 150, .10),
+        0 2px 6px rgba(0, 0, 0, .20);
+}
+
+/* Linha superior — estrelas e quantidade */
+
+#vpc .vpc-experience-symbols {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 5px;
+    max-width: 100%;
+}
+
+/* Estrelas douradas */
+
+#vpc .vpc-experience-badge .vpc-stars-icons {
+    display: inline-block;
+    font-family: Arial, sans-serif;
+    font-size: 19px;
+    font-weight: 700;
+    line-height: 1.1;
+    letter-spacing: 1px;
+    color: #f4cb67;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+/* Acabamento metálico */
+
+@supports ((background-clip: text) or (-webkit-background-clip: text)) {
+
+    #vpc .vpc-experience-badge .vpc-stars-icons {
+        background: linear-gradient(
+            180deg,
+            #fff5c5 0%,
+            #fce19a 28%,
+            #efc45f 55%,
+            #c18b28 100%
+        );
+
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent;
+
+        filter: drop-shadow(
+            0 1px 2px rgba(214, 164, 57, .25)
+        );
+    }
+
+}
+
+/* Identificação Experiência Volar */
+
+#vpc .vpc-experience-badge .vpc-stars-label {
+    font-family: Montserrat, sans-serif;
+    font-size: 9px;
+    font-weight: 700;
+    line-height: 1.25;
+    letter-spacing: .05em;
+    text-transform: uppercase;
+    text-align: center;
+    color: #e9cf90;
+    overflow-wrap: anywhere;
+}
+
+/* Quantidade para pilotos com mais de 5 estrelas */
+
+#vpc .vpc-experience-count {
+    font-family: Montserrat, sans-serif;
+    font-size: 18px;
+    font-weight: 800;
+    line-height: 1;
+    color: #ffe4a1;
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+}
+
+/* CLASSIC — 1 e 2 estrelas */
+
+#vpc .vpc-experience-classic {
+    border-color: #806c40;
+
+    background: linear-gradient(
+        145deg,
+        #30302b,
+        #24282c
+    );
+}
+
+/* PREMIUM — 3 a 5 estrelas */
+
+#vpc .vpc-experience-premium {
+    border-color: #bda05b;
+
+    background: linear-gradient(
+        145deg,
+        #3a3222,
+        #292923
+    );
+
+    box-shadow:
+        inset 0 1px 0 rgba(255, 222, 150, .15),
+        0 0 8px rgba(209, 167, 72, .08);
+}
+
+/* ELITE — 6 ou mais estrelas */
+
+#vpc .vpc-experience-elite {
+    border-color: #e9c467;
+
+    background: linear-gradient(
+        145deg,
+        #49391c 0%,
+        #342b1e 60%,
+        #292720 100%
+    );
+
+    box-shadow:
+        inset 0 1px 0 rgba(255, 228, 160, .22),
+        0 0 10px rgba(233, 196, 103, .14);
+}
+
+#vpc .vpc-experience-elite .vpc-stars-label {
+    color: #ffe2a0;
+}
+
+/* Responsividade */
+
+@media (max-width: 600px) {
+
+    #vpc .vpc-experience-badge {
+        padding: 4px 7px;
+        gap: 3px;
+    }
+
+    #vpc .vpc-experience-badge .vpc-stars-icons {
+        font-size: 16px;
+        letter-spacing: .5px;
+    }
+
+    #vpc .vpc-experience-badge .vpc-stars-label {
+        font-size: 8px;
+        letter-spacing: .03em;
+    }
+
+    #vpc .vpc-experience-count {
+        font-size: 16px;
+    }
+
+}
