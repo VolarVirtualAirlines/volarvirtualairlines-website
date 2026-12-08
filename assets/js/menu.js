@@ -87,7 +87,6 @@ document.addEventListener("DOMContentLoaded", () => {
                         Volar Performance Center
                     </a>
                     <a href="rotas.html">Rotas Oficiais</a>
-                    <a href="index.html#voos-recentes">Voos Recentes</a>
                     <a href="ferramentas.html">Ferramentas Recomendadas</a>
                 </div>
             </div>
