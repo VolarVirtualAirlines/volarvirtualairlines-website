@@ -808,8 +808,14 @@ main.vlo{
       </table>
     </div>
     <div class="vhr-pages"><label>Voos por página<select id="vhr-size"><option>10</option><option selected>25</option><option>50</option><option value="all">Todos</option></select></label><span id="vhr-result" aria-live="polite">—</span><div class="vhr-pager"><button type="button" class="btn" id="vhr-prev" disabled>‹ Anterior</button><span id="vhr-page">1 / 1</span><button type="button" class="btn" id="vhr-next" disabled>Próxima ›</button></div></div>
-    <div class="vhr-foot"><p class="vhr-note">Fonte: NewSky · Histórico limitado aos registros retornados pelas fontes, não ao histórico integral das companhias. Datas em America/Sao_Paulo. Tempo planejado: duration; tempo de voo: result.totals.time (minutos). Dados ausentes são exibidos como —.</p><p class="vhr-note">RAOV disponível para rating numérico de 0 a abaixo de 8,0, com identificador NewSky válido. Os filtros e a atualização deste histórico são independentes do radar.</p></div>
-  </section>
+    <div class="vhr-foot">
+    <p class="vhr-note">
+        Fonte: NewSky · As informações apresentadas correspondem aos voos recentes disponíveis da VVX e da VAX, não representando o histórico completo das companhias. As datas e horários seguem o horário de Brasília (UTC−3). Os tempos de voo apresentados correspondem ao planejamento e à duração efetivamente registrada. Informações indisponíveis são identificadas por um traço (—).
+    </p>
+    <p class="vhr-note">
+        O RAOV está disponível para voos com rating igual ou superior a 0 e inferior a 8,0, desde que possuam um registro válido no NewSky. Os filtros e as atualizações dos voos recentes funcionam de forma independente do radar de operações em tempo real.
+    </p>
+</div>  </section>
   <section class="service-monitor" aria-label="Status dos serviços operacionais">
     <div class="service-heading">
       <div>
