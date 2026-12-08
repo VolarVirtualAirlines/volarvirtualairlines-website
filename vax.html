@@ -11,31 +11,9 @@
     <link rel="icon" type="image/png" href="assets/LOGO_VOLAR_64x64_FAFICON_WEB.png">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
    
-    <!-- VOLAR RAOV - MODAL DE MENSAGENS -->
-    <link rel="stylesheet" href="assets/js/raov-modal.css">
 
     
     <style>
-        /* CORES DAS REDES - VOOS RECENTES */
-        #tabela-voos-recentes .badge-rede.rede-ivao {
-            background: #2563eb;
-            color: #ffffff;
-        }
-    
-        #tabela-voos-recentes .badge-rede.rede-vatsim {
-            background: #16834a;
-            color: #ffffff;
-        }
-    
-        #tabela-voos-recentes .badge-rede.rede-newsky {
-            background: #596579;
-            color: #ffffff;
-        }
-    
-        #tabela-voos-recentes .badge-rede.rede-sayintentions {
-            background: #7650bd;
-            color: #ffffff;
-        }
 
         /* VAX: mesma diagramação da Home, com leve acento da academia. */
         .section.vax-live-operations {
@@ -48,6 +26,19 @@
             width:1px; height:1px; padding:0; margin:0;
             border:0; overflow:hidden; pointer-events:none;
         }
+        /* V7.0 — Acesso ao histórico centralizado; sem consultas nesta página. */
+        .volar-live-home .volar-live-history-link {
+            display:inline-flex; align-items:center; justify-content:center; flex-wrap:wrap;
+            gap:9px; max-width:100%; margin:10px 0 0; padding:12px 16px;
+            border:1px solid #4b718b; border-radius:9px; background:#10283b;
+            color:#d9f5fb; font:700 13px/1.4 Inter,system-ui,sans-serif;
+            text-decoration:none; scroll-margin-top:100px; transition:background .2s,border-color .2s;
+        }
+        .volar-live-home .volar-live-history-link:hover,
+        .volar-live-home .volar-live-history-link:focus-visible {
+            background:#193d52; border-color:#52dbe5; color:#fff;
+        }
+        .volar-live-home .volar-live-history-link:focus-visible {outline:2px solid #52dbe5;outline-offset:3px}
     </style>
 </head>
 
@@ -267,24 +258,33 @@
 
         <div class="volar-live-home-inner">
             <div class="volar-live-home-copy">
-                <div class="volar-live-kicker"><span class="volar-live-pulse" aria-hidden="true"></span> VOLAR VIRTUAL ACADEMY • OPERAÇÕES AO VIVO</div>
+                <div class="volar-live-kicker"><span class="volar-live-pulse" aria-hidden="true"></span> VOLAR VIRTUAL ACADEMY • OPERAÇÕES INTEGRADAS</div>
                 <h2 id="vax-live-title">A VAX <span>em tempo real.</span></h2>
                 <p class="volar-live-home-intro">
                     Acompanhe os voos dos cadetes da Volar Virtual Academy no nosso Centro de
                     Operações integrado. Visualize aeronaves, rotas do SimBrief, fixos,
-                    trajetória percorrida e telemetria. O radar também permite acompanhar a VVX.
+                    trajetória percorrida e telemetria. Consulte também os voos recentes da VAX,
+                    com tempos planejados e realizados, ratings e geração do RAOV para voos elegíveis. O centro integrado também permite acompanhar a VVX.
                 </p>
                 <div class="volar-live-feature-list" aria-label="Recursos do Live Operations">
                     <span><i class="fas fa-plane" aria-hidden="true"></i> Voos de treinamento VAX</span>
                     <span><i class="fas fa-route" aria-hidden="true"></i> Rotas e fixos SimBrief</span>
                     <span><i class="fas fa-gauge-high" aria-hidden="true"></i> Telemetria e hubs Volar</span>
+                    <span><i class="fas fa-history" aria-hidden="true"></i> Histórico de voos e RAOV</span>
                 </div>
                 <a href="volar_live_operations.html?va=VAX" class="volar-live-home-button">
                     <i class="fas fa-satellite-dish" aria-hidden="true"></i>
                     Acompanhar Voos da VAX
                     <i class="fas fa-arrow-right" aria-hidden="true"></i>
                 </a>
-                <p class="volar-live-home-subnote">Abre o radar oficial com o filtro VAX selecionado. Você poderá alternar para VVX ou Todos os Voos.</p>
+                <div>
+                    <a id="vax-voos-recentes" href="volar_live_operations.html?history=VAX#recent-flight-operations" class="volar-live-history-link">
+                        <i class="fas fa-history" aria-hidden="true"></i>
+                        Consultar Voos Recentes VAX
+                        <i class="fas fa-arrow-right" aria-hidden="true"></i>
+                    </a>
+                </div>
+                <p class="volar-live-home-subnote">Os acessos abrem o radar ou o histórico com a VAX selecionada. Você poderá alternar para VVX ou Geral.</p>
             </div>
 
             <!-- Arte estática, sem duplicar chamadas de mapa e APIs da página oficial -->
@@ -325,35 +325,6 @@
         </div>
     </section>
 
-<section id="vax-voos-recentes" class="section">
-    <h2>Voos Recentes VAX</h2>
-
-    <div id="mensagem-vax-voos-recentes">
-        Carregando histórico de voos da VAX...
-    </div>
-
-    <div class="tabela-responsiva">
-        <table id="tabela-voos-recentes">
-            <thead>
-                <tr>
-                    <th>Callsign</th>
-                    <th>Piloto</th>
-                    <th>Rota</th>
-                    <th>Aeronave</th>
-                    <th>Data/Hora</th>
-                    <th>Tipo</th>
-                    <th>Simulador</th>
-                    <th>Rede</th>
-                    <th>Rating</th>
-                    <th>RAOV</th>
-                 </tr>
-            </thead>
-
-            <tbody id="corpo-tabela-vax-voos-recentes">
-            </tbody>
-        </table>
-    </div>
-</section>
 
 <div id="footer-container"></div>
     
@@ -402,143 +373,7 @@
 
 <script>
 
-const URL_VAX_VOOS_RECENTES = "/vax_voos_recentes";
-    
-async function carregarVoosRecentesVAX() {
-    const container = document.getElementById('corpo-tabela-vax-voos-recentes');
-    const mensagem = document.getElementById('mensagem-vax-voos-recentes');
-
-    try {
-        const response = await fetch(URL_VAX_VOOS_RECENTES, {
-            method: 'GET',
-            headers: {
-                'Accept': 'application/json'
-            }
-        });
-
-        if (!response.ok) throw new Error('Erro ao buscar dados da VAX');
-
-        const data = await response.json();
-
-        if (data.error) {
-            throw new Error(data.message);
-        }
-        
-        const voos = (data.results || []).filter(voo => {
-            const rating = Number(voo.rating);
-            return !Number.isFinite(rating) || rating >= 0;
-        });
-
-        if (voos.length === 0) {
-            mensagem.textContent = "Nenhum voo recente da VAX encontrado.";
-            return;
-        }
-
-        mensagem.style.display = 'none';
-        container.innerHTML = '';
-
-        voos.forEach(voo => {
-            const dataObj = new Date(voo.depTime);
-            const dataFormatada = dataObj.toLocaleDateString('pt-BR') + ' ' +
-                dataObj.toLocaleTimeString('pt-BR', {
-                    hour: '2-digit',
-                    minute: '2-digit'
-                });
-
-            // RATING - MESMA REGRA DA VVX
-            const ratingValor =
-                typeof voo.rating === 'number' && Number.isFinite(voo.rating)
-                    ? voo.rating
-                    : null;
-
-            const ratingTexto = ratingValor !== null
-                ? ratingValor.toFixed(2).replace('.', ',')
-                : '—';
-
-            let ratingClasse = 'rating-indisponivel';
-
-            if (ratingValor !== null) {
-                if (ratingValor === 0) {
-                    ratingClasse = 'rating-vermelho';
-                } else if (ratingValor > 8) {
-                    ratingClasse = 'rating-verde';
-                } else if (ratingValor >= 7) {
-                    ratingClasse = 'rating-azul';
-                } else {
-                    ratingClasse = 'rating-amarelo';
-                }
-            }
-
-            // IDENTIFICADOR ORIGINAL DO VOO NEWSKY
-            const idRAOV = /^[a-f0-9]{24}$/i.test(voo._id || '')
-                ? voo._id
-                : '';
-
-            const row = document.createElement('tr');
-
-            row.innerHTML = `
-                <td style="color: var(--turquoise); font-weight: bold; font-family: var(--font-headers);">VAX${voo.flightNumber || 'N/A'}</td>
-                <td>👨‍✈️ ${voo.pilot?.fullname || 'N/A'}</td>
-                <td>
-                    <span style="color: #00E676;">🛫 ${voo.dep?.icao || '---'}</span>
-                    →
-                    <span style="color: #FF9100;">🛬 ${voo.arr?.icao || '---'}</span>
-                </td>
-                <td style="color: var(--text-muted); font-weight: 500;">✈️ ${voo.aircraft?.airframe?.ident || 'N/A'}</td>
-                <td>${dataFormatada}</td>
-                <td><span class="badge-tipo">${voo.type?.toUpperCase() === 'PAX' ? '👥 Passageiros' : '📦 Carga'}</span></td>
-                <td><span style="background: rgba(255,255,255,0.05); padding: 4px 10px; border-radius: 4px; border: 1px solid rgba(255,255,255,0.08); font-size: 0.85em; font-weight: bold;">${voo.simulator?.toUpperCase() || 'N/A'}</span></td>
-
-                <td><span class="badge-rede rede-${(() => {
-                    const rede = (voo.network?.name || 'NEWSKY').toLowerCase();
-                    if (rede === 'ivao') return 'ivao';
-                    if (rede === 'vatsim') return 'vatsim';
-                    if (rede.includes('sayintentions')) return 'sayintentions';
-                    return 'newsky';
-                })()}">${voo.network?.name?.toUpperCase() || 'NEWSKY'}</span></td>
-
-                <td style="text-align: center;">
-                    <span class="badge-rating ${ratingClasse}">
-                        ${ratingTexto}
-                    </span>
-                </td>
-
-                <td style="text-align: center;">
-                    <button
-                        type="button"
-                        class="btn-gerar-raov"
-                        data-raov-flight-id="${idRAOV}"
-                        ${idRAOV ? '' : 'disabled'}
-                        title="Gerar RAOV deste voo">
-                        📋 Gerar RAOV
-                    </button>
-                </td>
-            `;
-
-            // RAOV SOMENTE PARA RATING INFERIOR A 8.0
-            const elegivelRAOV =
-                Number.isFinite(ratingValor) &&
-                ratingValor >= 0 &&
-                ratingValor < 8;
-
-            if (!elegivelRAOV) {
-                const celulaRAOV = row.querySelector("td:last-child");
-                if (celulaRAOV) {
-                    celulaRAOV.textContent = "—";
-                }
-            }
-
-            container.appendChild(row);
-        });
-
-    } catch (error) {
-        console.error('Erro ao carregar voos recentes VAX:', error);
-        mensagem.textContent = "Não foi possível carregar os voos recentes da VAX no momento.";
-    }
-}
-    
 document.addEventListener('DOMContentLoaded', () => {
-    carregarVoosRecentesVAX();
 
     const btnTopo = document.getElementById("btn-voltar-topo");
 
@@ -560,20 +395,6 @@ document.addEventListener('DOMContentLoaded', () => {
 <script src="assets/js/footer.js"></script>
 <script src="assets/js/support.js"></script>
 
-<!-- ====== VOLAR RAOV - PROTEÇÃO TURNSTILE ====== -->
-<script>
-  window.VOLAR_RAOV_TURNSTILE_SITE_KEY = "0x4AAAAAAF_-JXYvK987Hzia";
-</script>
-
-<script
-  src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit"
-  defer>
-</script>
-
-<!-- ====== VOLAR RAOV - INTEGRAÇÃO ====== -->
-<script src="assets/js/raov-ia.js"></script>
-<script src="assets/js/raov.js"></script>
-<script src="assets/js/raov-pdf.js"></script>
 
 </body>
 </html>

@@ -12,26 +12,6 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
     
     <style>
-        /* CORES DAS REDES - VOOS RECENTES */
-        #tabela-voos-recentes .badge-rede.rede-ivao {
-            background: #2563eb;
-            color: #ffffff;
-        }
-
-        #tabela-voos-recentes .badge-rede.rede-vatsim {
-            background: #16834a;
-            color: #ffffff;
-        }
-
-        #tabela-voos-recentes .badge-rede.rede-newsky {
-            background: #596579;
-            color: #ffffff;
-        }
-
-        #tabela-voos-recentes .badge-rede.rede-sayintentions {
-            background: #7650bd;
-            color: #ffffff;
-        }
         
         /* CORES DAS REDES - JANELA PILOTOS ONLINE */
         #pilotos-online .po-tag-network.rede-ivao {
@@ -105,10 +85,21 @@
             transition: transform .2s ease;
         }
         #pilotos-online .po-live-cta:hover .po-cta-arrow { transform: translateX(3px); }
+        /* V7.0 — Acesso ao histórico centralizado; sem consultas nesta página. */
+        .volar-live-home .volar-live-history-link {
+            display:inline-flex; align-items:center; justify-content:center; flex-wrap:wrap;
+            gap:9px; max-width:100%; margin:10px 0 0; padding:12px 16px;
+            border:1px solid #4b718b; border-radius:9px; background:#10283b;
+            color:#d9f5fb; font:700 13px/1.4 Inter,system-ui,sans-serif;
+            text-decoration:none; scroll-margin-top:100px; transition:background .2s,border-color .2s;
+        }
+        .volar-live-home .volar-live-history-link:hover,
+        .volar-live-home .volar-live-history-link:focus-visible {
+            background:#193d52; border-color:#52dbe5; color:#fff;
+        }
+        .volar-live-home .volar-live-history-link:focus-visible {outline:2px solid #52dbe5;outline-offset:3px}
     </style>
 
-    <!-- VOLAR RAOV - MODAL DE MENSAGENS -->
-    <link rel="stylesheet" href="assets/js/raov-modal.css">
 </head>
     
 <body>
@@ -141,7 +132,7 @@
             <p>Prepare o seu cockpit, alinhe na pista e eleve a sua paixão pela aviação virtual a novos patamares. Faça parte de uma comunidade unida pelo mesmo horizonte: cadastre-se, escolha a sua rota, voe com propósito e divirta-se!</p>
             <div class="hero-cta-actions">
                 <a href="https://newsky.app/airline/vvx/info" target="_blank" rel="noopener noreferrer" class="btn-cadastro-hero">Cadastre-se</a>
-                <a href="volar_live_operations.html" class="btn-live-hero"><i class="fas fa-satellite-dish" aria-hidden="true"></i> Acompanhar Voos ao Vivo</a>
+                <a href="volar_live_operations.html" class="btn-live-hero"><i class="fas fa-satellite-dish" aria-hidden="true"></i> Voos ao Vivo e Recentes</a>
             </div>
         </div>
     </section>
@@ -484,18 +475,27 @@
                     Acompanhe os voos da Volar Virtual Airlines e da Volar Virtual Academy
                     em um único centro operacional. Explore aeronaves, rotas planejadas,
                     fixos de navegação, trajetórias percorridas e telemetria dos voos.
+                    Consulte também o histórico de voos recentes da VVX e da VAX, com tempos planejados e realizados, ratings e geração do RAOV para voos elegíveis.
                 </p>
                 <div class="volar-live-feature-list" aria-label="Recursos do Live Operations">
                     <span><i class="fas fa-plane" aria-hidden="true"></i> Voos VVX + VAX</span>
                     <span><i class="fas fa-route" aria-hidden="true"></i> Rotas e fixos SimBrief</span>
                     <span><i class="fas fa-gauge-high" aria-hidden="true"></i> Telemetria</span>
+                    <span><i class="fas fa-history" aria-hidden="true"></i> Histórico de voos e RAOV</span>
                 </div>
                 <a href="volar_live_operations.html" class="volar-live-home-button">
                     <i class="fas fa-satellite-dish" aria-hidden="true"></i>
                     Acompanhar Voos ao Vivo
                     <i class="fas fa-arrow-right" aria-hidden="true"></i>
                 </a>
-                <p class="volar-live-home-subnote">Um radar operacional integrado ao ecossistema Volar.</p>
+                <div>
+                    <a id="voos-recentes" href="volar_live_operations.html?history=VVX#recent-flight-operations" class="volar-live-history-link">
+                        <i class="fas fa-history" aria-hidden="true"></i>
+                        Consultar Voos Recentes VVX
+                        <i class="fas fa-arrow-right" aria-hidden="true"></i>
+                    </a>
+                </div>
+                <p class="volar-live-home-subnote">Radar e histórico operacional integrados ao ecossistema Volar.</p>
             </div>
 
             <!-- Arte estática, sem duplicar chamadas de mapa e APIs da página oficial -->
@@ -536,35 +536,6 @@
         </div>
     </section>
 
-    <section id="voos-recentes" class="section">
-            <h2>Voos Recentes</h2>
-            
-            <div id="mensagem-voos-recentes">
-                Carregando histórico de voos...
-            </div>
-    
-            <div class="tabela-responsiva">
-                <table id="tabela-voos-recentes">
-                    <thead>
-                        <tr>
-                            <th>Callsign</th>
-                            <th>Piloto</th>
-                            <th>Rota</th>
-                            <th>Aeronave</th>
-                            <th>Data/Hora</th>
-                            <th>Tipo</th>
-                            <th>Simulador</th>
-                            <th>Rede</th>
-                            <th>Rating</th>
-                            <th>RAOV</th>
-                        </tr>
-                    </thead>
-                    <tbody id="corpo-tabela-voos-recentes">
-                        <!-- JS injetará aqui -->
-                    </tbody>
-                </table>
-            </div>
-    </section>
     
 <section id="social" class="section dark social-premium">
     <h2>Conecte-se Conosco</h2>
@@ -686,7 +657,7 @@
     
 <script>
         // O antigo painel de voos ativos foi substituído pelo acesso ao Volar Live Operations.
-        // Voos Recentes, RAOV e Pilotos Online continuam com consultas independentes.
+        // Pilotos Online mantém sua consulta independente; histórico e RAOV estão na Live Operations.
 
         function iniciarHeroSlider() {
             const slides = document.querySelectorAll('.hero-slider .slide');
@@ -731,142 +702,6 @@
             });
         });
 
-        /**
-        * Função para carregar e exibir os voos recentes da API Newsky
-        */
-        async function carregarVoosRecentes() {
-            const container = document.getElementById('corpo-tabela-voos-recentes');
-            const mensagem = document.getElementById('mensagem-voos-recentes');
-        
-            try {
-                const response = await fetch('/voos_recentes', {
-                    method: 'GET',
-                    headers: {
-                        'Accept': 'application/json'
-                    }
-                });
-        
-                if (!response.ok) throw new Error('Erro ao buscar dados do servidor');
-        
-                const data = await response.json();
-               
-                // LOG PARA VOCÊ ANALISAR NO CONSOLE DO NAVEGADOR
-                console.log("JSON BRUTO COMPLETO:", data)
-                
-                // Verificação de erro vindo do seu proxy
-                if (data.error) {
-                    throw new Error(data.message);
-                }
-        
-                // 'results' é o array vindo da API
-                const voos = data.results || [];
-        
-                if (voos.length === 0) {
-                    mensagem.textContent = "Nenhum voo recente encontrado.";
-                    return;
-                }
-        
-                mensagem.style.display = 'none';
-                container.innerHTML = '';
-        
-                voos.forEach(voo => {
-                    // Tratamento básico
-                    const dataObj = new Date(voo.depTime);
-                    const dataFormatada = dataObj.toLocaleDateString('pt-BR') + ' ' + 
-                                          dataObj.toLocaleTimeString('pt-BR', {hour: '2-digit', minute:'2-digit'});
-                    
-                    const ratingValor =
-                        typeof voo.rating === 'number' && Number.isFinite(voo.rating)
-                            ? voo.rating
-                            : null;
-                    
-                    const ratingTexto = ratingValor !== null
-                        ? ratingValor.toFixed(2).replace('.', ',')
-                        : '—';
-                    
-                    let ratingClasse = 'rating-indisponivel';
-                    
-                    if (ratingValor !== null) {
-                        if (ratingValor === 0) {
-                            ratingClasse = 'rating-vermelho';
-                        } else if (ratingValor > 8) {
-                            ratingClasse = 'rating-verde';
-                        } else if (ratingValor >= 7) {
-                            ratingClasse = 'rating-azul';
-                        } else {
-                            ratingClasse = 'rating-amarelo';
-                        }
-                    }
-
-                    const idRAOV = /^[a-f0-9]{24}$/i.test(voo._id || '')
-                        ? voo._id
-                        : '';
-
-                    const row = document.createElement('tr');
-                    
-                    row.innerHTML = `
-                        <td style="color: var(--turquoise); font-weight: bold;">VVX${voo.flightNumber || 'N/A'}</td>
-                        <td>👨‍✈️ ${voo.pilot?.fullname || 'N/A'}</td>
-                        <td>
-                            <span style="color: #00E676;">🛫 ${voo.dep?.icao || '---'}</span> 
-                            → 
-                            <span style="color: #FF9100;">🛬 ${voo.arr?.icao || '---'}</span>
-                        </td>
-                        <td>✈️ ${voo.aircraft?.airframe?.ident || 'N/A'}</td>
-                        <td>${dataFormatada}</td>
-                        <td><span class="badge-tipo">${voo.type?.toUpperCase() === 'PAX' ? '👥 Passageiros' : '📦 Carga'}</span></td>
-                        <td><span class="badge-sim">${voo.simulator?.toUpperCase() || 'N/A'}</span></td>
-                        
-                        <td><span class="badge-rede rede-${(() => {
-                            const rede = (voo.network?.name || 'NEWSKY').toLowerCase();
-                            if (rede === 'ivao') return 'ivao';
-                            if (rede === 'vatsim') return 'vatsim';
-                            if (rede.includes('sayintentions')) return 'sayintentions';
-                            return 'newsky';
-                        })()}">${voo.network?.name?.toUpperCase() || 'NEWSKY'}</span></td>
-
-                        <td style="text-align: center;">
-                            <span class="badge-rating ${ratingClasse}">
-                                ${ratingTexto}
-                            </span>
-                        </td>
-
-                        <td style="text-align: center;">
-                            <button
-                                type="button"
-                                class="btn-gerar-raov"
-                                data-raov-flight-id="${idRAOV}"
-                                ${idRAOV ? '' : 'disabled'}
-                                title="Gerar RAOV deste voo">
-                                📋 Gerar RAOV
-                            </button>
-                        </td>
-                    `;
-
-                    // VOLAR RAOV: disponível somente para rating abaixo de 8.0.
-                    const elegivelRAOV =
-                        Number.isFinite(ratingValor) &&
-                        ratingValor >= 0 &&
-                        ratingValor < 8;
-
-                    if (!elegivelRAOV) {
-                        const celulaRAOV = row.querySelector("td:last-child");
-                        if (celulaRAOV) {
-                            celulaRAOV.textContent = "—";
-                        }
-                    }
-                    
-                    container.appendChild(row);
-                });
-        
-            } catch (error) {
-                console.error('Erro:', error);
-                mensagem.textContent = "Não foi possível carregar os voos no momento.";
-            }
-        }
-        
-        // Garanta que esta função seja chamada ao carregar a página
-        document.addEventListener('DOMContentLoaded', carregarVoosRecentes);
 
         // Botão voltar ao topo - Corrigido para rodar após o carregamento do DOM
         document.addEventListener('DOMContentLoaded', () => {
@@ -996,9 +831,9 @@
     <i class="fas fa-chevron-down" aria-hidden="true"></i>
   </button>
 
-  <a class="po-live-cta" href="volar_live_operations.html" aria-label="Acompanhar pilotos no Volar Live Operations">
+  <a class="po-live-cta" href="volar_live_operations.html" aria-label="Consultar voos ao vivo e recentes no Volar Live Operations">
     <i class="fas fa-satellite-dish" aria-hidden="true"></i>
-    <span>Acompanhar no Live Operations</span>
+    <span>Voos ao vivo e recentes</span>
     <i class="fas fa-arrow-right po-cta-arrow" aria-hidden="true"></i>
   </a>
 </div>
@@ -1325,20 +1160,6 @@ function configurarBotaoExpansao() {
 
 </script>
 
-<!-- ====== VOLAR RAOV - PROTEÇÃO TURNSTILE ====== -->
-<script>
-  window.VOLAR_RAOV_TURNSTILE_SITE_KEY = "0x4AAAAAAF_-JXYvK987Hzia";
-</script>
-
-<script
-  src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit"
-  defer>
-</script>
-
-<!-- ====== VOLAR RAOV - INTEGRAÇÃO ====== -->
-<script src="assets/js/raov-ia.js"></script>
-<script src="assets/js/raov.js"></script>
-<script src="assets/js/raov-pdf.js"></script>
     
     
 </body>
