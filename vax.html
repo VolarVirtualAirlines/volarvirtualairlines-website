@@ -19,26 +19,261 @@
         .section.vax-live-operations {
             background: radial-gradient(ellipse at 85% 32%, rgba(181,140,255,.095), transparent 46%), #071427;
         }
-        .vax-live-operations .volar-live-kicker { color:#c7adff; }
-        .vax-live-operations .volar-live-feature-list i { color:#bba0fc; }
+
+        /* V7.1 — Hero refinado do Live Operations: distribuição premium e CTAs alinhados. */
+        .volar-live-home {
+            --vlo-accent: #27e2f2;
+            --vlo-accent-2: #87f9ff;
+            --vlo-outline: rgba(80, 188, 206, .34);
+            --vlo-surface: linear-gradient(135deg, rgba(4,18,35,.96), rgba(6,29,54,.94));
+            --vlo-chip-bg: rgba(16, 40, 59, .82);
+            --vlo-chip-border: rgba(93, 181, 197, .26);
+            --vlo-text-soft: rgba(220, 239, 248, .82);
+            --vlo-subnote: rgba(182, 214, 227, .78);
+            position: relative;
+            overflow: hidden;
+        }
+        .volar-live-home::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background: radial-gradient(circle at 82% 36%, rgba(17, 120, 160, .16), transparent 30%);
+            pointer-events: none;
+        }
+        .volar-live-home .volar-live-legacy-anchor,
         .vax-live-operations #vax-voos-reais.vax-live-legacy-anchor {
             position:absolute; top:0; left:0; display:block;
             width:1px; height:1px; padding:0; margin:0;
             border:0; overflow:hidden; pointer-events:none;
         }
-        /* V7.0 — Acesso ao histórico centralizado; sem consultas nesta página. */
+        .volar-live-home .volar-live-home-inner {
+            position: relative;
+            z-index: 1;
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) minmax(430px, 560px);
+            align-items: center;
+            gap: 42px;
+            max-width: 1320px;
+            margin: 0 auto;
+        }
+        .volar-live-home .volar-live-home-copy {
+            max-width: 610px;
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 18px;
+        }
+        .volar-live-home .volar-live-kicker {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            font: 800 11px/1.2 Montserrat, Inter, system-ui, sans-serif;
+            letter-spacing: .12em;
+            text-transform: uppercase;
+            color: var(--vlo-accent-2);
+        }
+        .volar-live-home .volar-live-pulse {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: var(--vlo-accent);
+            box-shadow: 0 0 0 5px rgba(39,226,242,.14);
+            flex: 0 0 auto;
+        }
+        .volar-live-home h2 {
+            margin: 0;
+            max-width: 11ch;
+            font: 800 clamp(2.45rem, 3.3vw, 4rem)/1.02 Montserrat, Inter, system-ui, sans-serif;
+            letter-spacing: -.04em;
+            color: #ffffff;
+        }
+        .volar-live-home h2 span { color: var(--vlo-accent); }
+        .volar-live-home .volar-live-home-intro {
+            max-width: 58ch;
+            margin: 0;
+            color: var(--vlo-text-soft);
+            font: 500 1rem/1.85 Inter, system-ui, sans-serif;
+        }
+        .volar-live-home .volar-live-feature-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin: 2px 0 0;
+        }
+        .volar-live-home .volar-live-feature-list span {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 12px;
+            border-radius: 10px;
+            border: 1px solid var(--vlo-chip-border);
+            background: var(--vlo-chip-bg);
+            color: #d9edf7;
+            font: 700 12px/1.25 Inter, system-ui, sans-serif;
+            white-space: nowrap;
+        }
+        .volar-live-home .volar-live-feature-list i { color: var(--vlo-accent); }
+        .volar-live-home .volar-live-home-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            align-items: stretch;
+            margin-top: 4px;
+        }
+        .volar-live-home .volar-live-home-button,
         .volar-live-home .volar-live-history-link {
-            display:inline-flex; align-items:center; justify-content:center; flex-wrap:wrap;
-            gap:9px; max-width:100%; margin:10px 0 0; padding:12px 16px;
-            border:1px solid #4b718b; border-radius:9px; background:#10283b;
-            color:#d9f5fb; font:700 13px/1.4 Inter,system-ui,sans-serif;
-            text-decoration:none; scroll-margin-top:100px; transition:background .2s,border-color .2s;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            min-height: 54px;
+            padding: 14px 20px;
+            border-radius: 12px;
+            font: 800 14px/1.25 Inter, system-ui, sans-serif;
+            text-decoration: none;
+            transition: transform .2s ease, background .2s ease, border-color .2s ease, color .2s ease, box-shadow .2s ease;
+            scroll-margin-top: 100px;
+        }
+        .volar-live-home .volar-live-home-button {
+            background: linear-gradient(135deg, #1ed9f0, #18c7df);
+            color: #072138;
+            border: 1px solid rgba(37, 227, 244, .75);
+            box-shadow: 0 10px 30px rgba(16, 195, 223, .18);
+        }
+        .volar-live-home .volar-live-home-button:hover,
+        .volar-live-home .volar-live-home-button:focus-visible {
+            transform: translateY(-1px);
+            background: linear-gradient(135deg, #43ebff, #1fd7f0);
+            box-shadow: 0 14px 35px rgba(16, 195, 223, .24);
+            color: #041927;
+        }
+        .volar-live-home .volar-live-history-link {
+            margin: 0;
+            background: rgba(8, 23, 39, .6);
+            color: #dff4fb;
+            border: 1px solid rgba(120, 180, 197, .34);
+            box-shadow: inset 0 0 0 1px rgba(255,255,255,.02);
         }
         .volar-live-home .volar-live-history-link:hover,
         .volar-live-home .volar-live-history-link:focus-visible {
-            background:#193d52; border-color:#52dbe5; color:#fff;
+            transform: translateY(-1px);
+            background: rgba(14, 38, 61, .9);
+            border-color: var(--vlo-accent);
+            color: #ffffff;
         }
-        .volar-live-home .volar-live-history-link:focus-visible {outline:2px solid #52dbe5;outline-offset:3px}
+        .volar-live-home .volar-live-home-button:focus-visible,
+        .volar-live-home .volar-live-history-link:focus-visible {
+            outline: 2px solid var(--vlo-accent);
+            outline-offset: 3px;
+        }
+        .volar-live-home .volar-live-home-subnote {
+            margin: -2px 0 0;
+            color: var(--vlo-subnote);
+            font: 500 13px/1.6 Inter, system-ui, sans-serif;
+        }
+        .volar-live-home .volar-live-home-preview {
+            justify-self: end;
+            width: min(100%, 560px);
+            padding: 16px 16px 14px;
+            border-radius: 18px;
+            border: 1px solid rgba(60, 146, 168, .42);
+            background: linear-gradient(160deg, rgba(8,24,41,.96), rgba(5,18,35,.98));
+            box-shadow: 0 18px 45px rgba(0,0,0,.22);
+        }
+        .volar-live-home .volar-live-preview-header,
+        .volar-live-home .volar-live-preview-footer {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+        .volar-live-home .volar-live-preview-header {
+            margin-bottom: 12px;
+            color: #c8e7f4;
+            font: 800 11px/1.2 Montserrat, Inter, system-ui, sans-serif;
+            letter-spacing: .08em;
+            text-transform: uppercase;
+        }
+        .volar-live-home .volar-live-preview-header > span:first-child {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .volar-live-home .volar-live-preview-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            color: #b9edf1;
+            font-size: 10px;
+        }
+        .volar-live-home .volar-live-preview-chip > span {
+            width: 6px; height: 6px; border-radius: 50%; background: #58efbf;
+            box-shadow: 0 0 0 4px rgba(88,239,191,.12);
+        }
+        .volar-live-home .volar-live-preview-map {
+            display: block;
+            width: 100%;
+            height: auto;
+            border-radius: 14px;
+            overflow: hidden;
+            border: 1px solid rgba(84, 162, 184, .25);
+            background: #0a2236;
+        }
+        .volar-live-home .volar-live-preview-footer {
+            margin-top: 12px;
+            color: #c8e1ec;
+            font: 700 11px/1.4 Inter, system-ui, sans-serif;
+        }
+        .volar-live-home .volar-live-preview-footer span {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .volar-live-home .volar-live-preview-footer span:first-child i { color:#42ddf0; }
+        .volar-live-home .volar-live-preview-footer span:nth-child(2) i { color:#c89cff; }
+        .volar-live-home .volar-live-preview-footer small {
+            margin-left: auto;
+            color: #87aabe;
+            font: 500 10px/1.4 Inter, system-ui, sans-serif;
+        }
+        .vax-live-operations {
+            --vlo-accent: #56e1ef;
+            --vlo-accent-2: #d0b3ff;
+        }
+        .vax-live-operations .volar-live-kicker { color: #c9b4ff; }
+        .vax-live-operations .volar-live-feature-list i { color: #bda3fb; }
+        .vax-live-operations .volar-live-home-preview {
+            border-color: rgba(120, 147, 214, .34);
+            background: linear-gradient(160deg, rgba(8,19,40,.98), rgba(6,17,36,.98));
+        }
+        @media (max-width: 1120px) {
+            .volar-live-home .volar-live-home-inner {
+                grid-template-columns: 1fr;
+                gap: 28px;
+            }
+            .volar-live-home .volar-live-home-copy {
+                max-width: 700px;
+            }
+            .volar-live-home .volar-live-home-preview {
+                justify-self: stretch;
+                width: 100%;
+                max-width: 760px;
+            }
+        }
+        @media (max-width: 760px) {
+            .volar-live-home h2 { max-width: none; font-size: clamp(2.2rem, 9vw, 3.4rem); }
+            .volar-live-home .volar-live-home-intro { font-size: .96rem; line-height: 1.75; }
+            .volar-live-home .volar-live-home-actions { width: 100%; }
+            .volar-live-home .volar-live-home-button,
+            .volar-live-home .volar-live-history-link {
+                width: 100%;
+            }
+            .volar-live-home .volar-live-preview-footer small {
+                margin-left: 0;
+                width: 100%;
+            }
+        }
     </style>
 </head>
 
@@ -261,10 +496,10 @@
                 <div class="volar-live-kicker"><span class="volar-live-pulse" aria-hidden="true"></span> VOLAR VIRTUAL ACADEMY • OPERAÇÕES INTEGRADAS</div>
                 <h2 id="vax-live-title">A VAX <span>em tempo real.</span></h2>
                 <p class="volar-live-home-intro">
-                    Acompanhe os voos dos cadetes da Volar Virtual Academy no nosso Centro de
-                    Operações integrado. Visualize aeronaves, rotas do SimBrief, fixos,
-                    trajetória percorrida e telemetria. Consulte também os voos recentes da VAX,
-                    com tempos planejados e realizados, ratings e geração do RAOV para voos elegíveis. O centro integrado também permite acompanhar a VVX.
+                    Acompanhe os voos dos cadetes da Volar Virtual Academy no nosso Centro de Operações integrado.
+                    Visualize aeronaves, rotas do SimBrief, fixos e telemetria, e consulte também os voos recentes da VAX,
+                    com tempos planejados e realizados, ratings e geração do RAOV para voos elegíveis. No mesmo painel,
+                    você também pode alternar para a VVX ou para a visão geral consolidada.
                 </p>
                 <div class="volar-live-feature-list" aria-label="Recursos do Live Operations">
                     <span><i class="fas fa-plane" aria-hidden="true"></i> Voos de treinamento VAX</span>
@@ -272,19 +507,19 @@
                     <span><i class="fas fa-gauge-high" aria-hidden="true"></i> Telemetria e hubs Volar</span>
                     <span><i class="fas fa-history" aria-hidden="true"></i> Histórico de voos e RAOV</span>
                 </div>
-                <a href="volar_live_operations.html?va=VAX" class="volar-live-home-button">
-                    <i class="fas fa-satellite-dish" aria-hidden="true"></i>
-                    Acompanhar Voos da VAX
-                    <i class="fas fa-arrow-right" aria-hidden="true"></i>
-                </a>
-                <div>
+                <div class="volar-live-home-actions">
+                    <a href="volar_live_operations.html?va=VAX" class="volar-live-home-button">
+                        <i class="fas fa-satellite-dish" aria-hidden="true"></i>
+                        Acompanhar Voos da VAX
+                        <i class="fas fa-arrow-right" aria-hidden="true"></i>
+                    </a>
                     <a id="vax-voos-recentes" href="volar_live_operations.html?history=VAX#recent-flight-operations" class="volar-live-history-link">
                         <i class="fas fa-history" aria-hidden="true"></i>
                         Consultar Voos Recentes VAX
                         <i class="fas fa-arrow-right" aria-hidden="true"></i>
                     </a>
                 </div>
-                <p class="volar-live-home-subnote">Os acessos abrem o radar ou o histórico com a VAX selecionada. Você poderá alternar para VVX ou Geral.</p>
+                <p class="volar-live-home-subnote">Os acessos levam você direto ao radar ou ao histórico recente da VAX, com opção de alternar para Geral ou VVX.</p>
             </div>
 
             <!-- Arte estática, sem duplicar chamadas de mapa e APIs da página oficial -->
