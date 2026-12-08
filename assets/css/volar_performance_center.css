@@ -75,3 +75,23 @@
 #vpf .vpf-engagement-metrics .vpf-activity-neutral strong{color:#8da4b8}
 @media(max-width:1100px){#vpf .vpf-engagement{grid-template-columns:1fr;gap:14px}}
 @media(max-width:400px){#vpf .vpf-engagement-chart{gap:8px}#vpf .vpf-engagement-chart svg{width:40%}#vpf .vpf-engagement-count{font-size:15px}}
+/* V1.2.9 — Historical Flight Evolution | isolado da grade e dos demais painéis */
+#vpf .vpf-evolution{margin:0 0 18px;gap:14px;overflow:hidden}
+#vpf .vpf-evo-head,#vpf .vpf-evo-heading{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+#vpf .vpf-evo-head h2{margin:0 0 4px}#vpf .vpf-evo-head p{margin:0;font-size:13px}
+#vpf #vpf-evo-status{font-size:12px;color:#b8ccdc}#vpf #vpf-evo-status.ready{color:#62dea6}#vpf #vpf-evo-status.partial{color:#eab54f}#vpf #vpf-evo-status.error{color:#ef7770}
+#vpf .vpf-evo-overview{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+#vpf .vpf-evo-overview button{display:grid;text-align:left;gap:6px;padding:13px 15px;border:1px solid #29465c;border-radius:10px;background:#172d42;min-width:0}
+#vpf .vpf-evo-overview button[aria-pressed=true]{border-color:#52dbe5;background:#17394e}#vpf .vpf-evo-overview button:hover{border-color:#52dbe5}
+#vpf .vpf-evo-overview strong{font:700 clamp(17px,1.6vw,24px) Montserrat,sans-serif;color:#52dbe5}#vpf .vpf-evo-overview button[data-scope=vax] strong{color:#c8b0ff}
+#vpf .vpf-evo-overview b{font-size:13px;color:#eef5fb}#vpf .vpf-evo-overview small{font-size:12px;font-weight:400}
+#vpf .vpf-evo-heading{border-top:1px solid #29465c;padding-top:14px}#vpf .vpf-evo-heading h3{font:700 17px Montserrat,sans-serif;color:#eef5fb;margin:0;text-transform:none}#vpf #vpf-evo-group{font-size:13px;color:#b8ccdc}
+#vpf .vpf-evo-summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+#vpf .vpf-evo-summary>div{background:#0d1d30;border:1px solid #29465c;border-radius:9px;padding:11px 13px;display:grid;gap:6px}#vpf .vpf-evo-summary strong{color:#eef5fb;font-size:clamp(16px,1.5vw,22px);font-variant-numeric:tabular-nums}#vpf .vpf-evo-summary>div:nth-child(3) strong{color:#52dbe5}#vpf .vpf-evo-summary>div:nth-child(4) strong{color:#ef8b86}
+#vpf #vpf-evo-message{font-size:13px;margin:0;color:#b8ccdc}#vpf #vpf-evo-message.warn{color:#efd18c}
+#vpf .vpf-evo-legend{display:flex;justify-content:center;gap:20px;flex-wrap:wrap;font-size:13px;color:#d6e4ee;margin:0 0 10px}#vpf .vpf-evo-dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}#vpf .vpf-evo-dot.flights{background:#52dbe5}#vpf .vpf-evo-dot.hours{background:#ef8b86}
+#vpf .vpf-evo-scroll{overflow-x:auto;max-width:100%;background:#0b1b2c;border:1px solid #29465c;border-radius:12px;scrollbar-color:#38556c #0b1b2c}
+#vpf #vpf-evo-chart{display:block;width:100%;min-width:600px;height:clamp(280px,27vw,420px);font:12px Inter,sans-serif}#vpf #vpf-evo-chart .vpf-evo-hit{cursor:crosshair}#vpf #vpf-evo-chart .vpf-evo-hit:focus{outline:none;stroke:#b8ccdc;stroke-dasharray:4 4;stroke-width:1}
+#vpf .vpf-evo-detail{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px 22px;padding:12px 8px;min-height:45px;font-size:13px;color:#b8ccdc}#vpf .vpf-evo-detail b{color:#eef5fb}#vpf .vpf-evo-detail .flights{color:#52dbe5}#vpf .vpf-evo-detail .hours{color:#ef8b86}
+#vpf .vpf-evo-footnote{font-size:12px;margin:0;line-height:1.5}
+@media(max-width:650px){#vpf .vpf-evo-overview{grid-template-columns:1fr}#vpf .vpf-evo-overview button{grid-template-columns:1fr auto;align-items:center}#vpf .vpf-evo-overview small{grid-column:1/-1}#vpf .vpf-evo-summary{grid-template-columns:repeat(2,minmax(0,1fr))}#vpf .vpf-evo-legend{gap:12px}}
