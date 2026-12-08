@@ -625,6 +625,11 @@ main.vlo{
 /* V6.8.2 — Avião IVAO azul escuro com contorno preto; sem halo claro. */
 .vlo .ivao-plane-marker{height:24px;width:24px;display:grid;place-items:center;background:transparent;color:#2563eb;filter:drop-shadow(0 1px 1px #00000080)}
 .vlo .ivao-plane-marker svg{display:block;transform:rotate(var(--heading,0deg));stroke:#0b0f14;stroke-width:.9px;stroke-linejoin:round}
+/* V6.8.3 — Mesma silhueta; cor por callsign da Volar quando só existe na IVAO. */
+.vlo .ivao-plane-marker.vvx{color:#21d6d7}
+.vlo .ivao-plane-marker.vax{color:#b58cff}
+.vlo .ivao-popup-network.vvx{background:#126b74;color:#fff}
+.vlo .ivao-popup-network.vax{background:#59408a;color:#fff}
 .vlo .leaflet-popup.ivao-popup .leaflet-popup-content-wrapper{background:#0c2336;color:#ecf8ff;border:1px solid #3665a0;border-radius:12px;box-shadow:0 10px 32px #0008}
 .vlo .leaflet-popup.ivao-popup .leaflet-popup-content{font:12px/1.6 Inter,system-ui,sans-serif;margin:12px 15px;min-width:185px}
 .vlo .leaflet-popup.ivao-popup .leaflet-popup-tip{background:#0c2336}
@@ -1361,17 +1366,38 @@ main.vlo{
     target.classList.toggle('error',isError);
   }
 
+  // V6.8.3 — Callsign exato, sem distinção entre maiúsculas e espaços.
+  // A lista completa do NewSky (independente do filtro da tela) tem prioridade.
+  function flightCallsignKey(value){
+    return String(value??'').trim().toUpperCase().replace(/\s+/g,'');
+  }
+
+  function ivaoFlightKind(p){
+    const code=flightCallsignKey(p?.callsign);
+    if(/^VVX[A-Z0-9]+$/.test(code))return 'vvx';
+    if(/^VAX[A-Z0-9]+$/.test(code))return 'vax';
+    return 'ivao';
+  }
+
+  function ivaoTrafficColor(p){
+    const kind=ivaoFlightKind(p);
+    return kind==='vvx'?'#21d6d7':kind==='vax'?'#b58cff':'#4f8dff';
+  }
+
   function ivaoIcon(p){
     const hdg=Number.isFinite(Number(p.heading))?Number(p.heading):0;
+    const kind=ivaoFlightKind(p);
     return L.divIcon({className:'ivao-map-icon',iconSize:[24,24],iconAnchor:[12,12],popupAnchor:[0,-10],
-      html:`<div class="ivao-plane-marker"><svg width="23" height="23" viewBox="0 0 24 24" style="--heading:${hdg}deg" aria-hidden="true"><path fill="currentColor" d="M12 1.5 14.6 9 21 12v3l-7-1.7V20l3 2v1l-5-1.5L7 23v-1l3-2v-6.7L3 15v-3l6.4-3z"/></svg></div>`});
+      html:`<div class="ivao-plane-marker ${kind}"><svg width="23" height="23" viewBox="0 0 24 24" style="--heading:${hdg}deg" aria-hidden="true"><path fill="currentColor" d="M12 1.5 14.6 9 21 12v3l-7-1.7V20l3 2v1l-5-1.5L7 23v-1l3-2v-6.7L3 15v-3l6.4-3z"/></svg></div>`});
   }
 
   function ivaoPopupHtml(p){
     const show=v=>safe(v===null||v===undefined||v===''?'N/D':String(v));
     const alt=p.altitude===null?'N/D':textNumber(p.altitude)+' ft';
     const speed=p.speed===null?'N/D':textNumber(p.speed)+' kt';
-    return `<div class="ivao-popup-title"><span>${show(p.callsign)}</span><span class="ivao-popup-network">IVAO</span></div>`+
+    const kind=ivaoFlightKind(p);
+    const tag=kind==='ivao'?'IVAO':kind.toUpperCase()+' · IVAO';
+    return `<div class="ivao-popup-title"><span>${show(p.callsign)}</span><span class="ivao-popup-network ${kind}">${safe(tag)}</span></div>`+
       `<div class="ivao-popup-line"><strong>Aeronave:</strong> ${show(p.aircraft)}</div>`+
       `<div class="ivao-popup-line"><strong>Rota:</strong> ${show(p.dep)} → ${show(p.arr)}</div>`+
       `<div class="ivao-popup-line"><strong>Altitude:</strong> ${show(alt)}</div>`+
@@ -1393,21 +1419,22 @@ main.vlo{
     const p=ivaoSelected;
     if(!p || !el('show-ivao').checked)return;
     const here=[p.lat,p.lon], dep=ivaoAirport(p.dep),arr=ivaoAirport(p.arr);
+    const routeColor=ivaoTrafficColor(p);
     const routePts=[here];
     // Linhas meramente esquemáticas; não afirmam representar o plano com fixos nem o percurso real.
     if(dep){
-      L.polyline([[dep.lat,dep.lon],here],{color:'#4f8dff',weight:3,opacity:.95,dashArray:'7 5',interactive:false}).addTo(ivaoRouteLayer);
-      L.circleMarker([dep.lat,dep.lon],{radius:5,color:'#07243c',fillColor:'#4f8dff',fillOpacity:1,weight:2,interactive:false})
+      L.polyline([[dep.lat,dep.lon],here],{color:routeColor,weight:3,opacity:.95,dashArray:'7 5',interactive:false}).addTo(ivaoRouteLayer);
+      L.circleMarker([dep.lat,dep.lon],{radius:5,color:'#07243c',fillColor:routeColor,fillOpacity:1,weight:2,interactive:false})
         .bindTooltip(safe(p.dep)+' · Origem',{permanent:true,direction:'top',className:'airport-route-label'}).addTo(ivaoRouteLayer);
       routePts.push([dep.lat,dep.lon]);
     }
     if(arr){
-      L.polyline([here,[arr.lat,arr.lon]],{color:'#4f8dff',weight:3,opacity:.95,dashArray:'7 5',interactive:false}).addTo(ivaoRouteLayer);
-      L.circleMarker([arr.lat,arr.lon],{radius:5,color:'#07243c',fillColor:'#4f8dff',fillOpacity:1,weight:2,interactive:false})
+      L.polyline([here,[arr.lat,arr.lon]],{color:routeColor,weight:3,opacity:.95,dashArray:'7 5',interactive:false}).addTo(ivaoRouteLayer);
+      L.circleMarker([arr.lat,arr.lon],{radius:5,color:'#07243c',fillColor:routeColor,fillOpacity:1,weight:2,interactive:false})
         .bindTooltip(safe(p.arr)+' · Destino',{permanent:true,direction:'top',className:'airport-route-label'}).addTo(ivaoRouteLayer);
       routePts.push([arr.lat,arr.lon]);
     }
-    el('route-hint').innerHTML=`<strong style="color:#7baaff">${safe(p.callsign)} · IVAO</strong><br>${safe(p.dep)} → ${safe(p.arr)}<br>${(dep||arr)?'Rota esquemática: origem · posição · destino':'Posição atual · aguardando coordenadas dos aeroportos'}`;
+    el('route-hint').innerHTML=`<strong style="color:${routeColor}">${safe(p.callsign)} · IVAO</strong><br>${safe(p.dep)} → ${safe(p.arr)}<br>${(dep||arr)?'Rota esquemática: origem · posição · destino':'Posição atual · aguardando coordenadas dos aeroportos'}`;
     if(zoom){
       if(routePts.length>1)map.fitBounds(L.latLngBounds(routePts),{padding:[60,60],maxZoom:8});
       else map.flyTo(here,7);
@@ -1433,13 +1460,26 @@ main.vlo{
     if(!map||!ivaoMarkerLayer||!el('show-ivao').checked)return;
     // Atualiza os marcadores existentes sem destruí-los: preserva popups abertos.
     const bounds=map.getBounds().pad(.12),seen=new Set();
+    const newskyCallsigns=new Set(flights.map(f=>flightCallsignKey(f.callsign)).filter(Boolean));
+    // Se já aparece no NewSky, nunca desenha outro ícone IVAO para o mesmo callsign.
+    // Não depende de filtros, altitude, posição ou companhia selecionada.
+    if(ivaoSelected && newskyCallsigns.has(flightCallsignKey(ivaoSelected.callsign))){
+      clearIvaoSelection();
+      drawSelectedRoute();
+    }
     for(const p of ivaoPilots){
+      if(newskyCallsigns.has(flightCallsignKey(p.callsign)))continue;
       if(!bounds.contains([p.lat,p.lon]))continue;
       seen.add(p.id);
-      const tooltip=`<strong>${safe(p.callsign)} · IVAO</strong><br>${safe(p.dep)} → ${safe(p.arr)} · ${safe(p.aircraft)}`;
+      const kind=ivaoFlightKind(p);
+      const tooltip=`<strong>${safe(p.callsign)} · ${kind==='ivao'?'IVAO':kind.toUpperCase()+' / IVAO'}</strong><br>${safe(p.dep)} → ${safe(p.arr)} · ${safe(p.aircraft)}`;
       let marker=ivaoMarkersById.get(p.id);
       if(marker){
         marker.setLatLng([p.lat,p.lon]);
+        if(marker._vloIvaoKind!==kind){
+          marker.setIcon(ivaoIcon(p));
+          marker._vloIvaoKind=kind;
+        }
         const planeSvg=marker.getElement()?.querySelector('svg');
         if(planeSvg)planeSvg.style.setProperty('--heading',String(Number(p.heading)||0)+'deg');
         marker.setPopupContent(ivaoPopupHtml(p));
@@ -1448,6 +1488,7 @@ main.vlo{
       }
       marker=L.marker([p.lat,p.lon],{icon:ivaoIcon(p),pane:'ivaoPane',keyboard:true,
         title:p.callsign+' · IVAO'});
+      marker._vloIvaoKind=kind;
       marker.bindTooltip(tooltip,{direction:'top',offset:[0,-11],className:'ivao-tooltip'});
       marker.bindPopup(ivaoPopupHtml(p),{className:'ivao-popup',maxWidth:300});
       marker.on('click',e=>{
@@ -1647,7 +1688,10 @@ main.vlo{
     }
     el('map-count-message').textContent=plotted.length+' com posição · '+(shown.length-plotted.length)+' sem posição';
     drawSelectedRoute();
-    if(ivaoSelected && el('show-ivao').checked)drawIvaoRoute(false);
+    if(el('show-ivao').checked){
+      renderIvaoTraffic();
+      if(ivaoSelected)drawIvaoRoute(false);
+    }
   }
   function createFlightElement(f){
     const button=document.createElement('button');
