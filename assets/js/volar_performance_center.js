@@ -113,3 +113,159 @@
  $('rank-chart-toggle').addEventListener('click',()=>{rankChartExpanded=!rankChartExpanded;render();}); $('rank-toggle').addEventListener('click',()=>{rankExpanded=!rankExpanded;render();}); $('aircraft-toggle').addEventListener('click',()=>{aircraftExpanded=!aircraftExpanded;render();});
  $('scope').addEventListener('change',()=>{rankExpanded=false;aircraftExpanded=false;rankChartExpanded=false;if(($('scope').value==='vvx'&&$('metric').value==='vaxRating')||($('scope').value==='vax'&&$('metric').value==='vvxRating'))$('metric').value='time';render();});$('metric').addEventListener('change',()=>{rankExpanded=false;render();});$('refresh').addEventListener('click',load);load();
  });
+/* V1.2.9 — Historical Flight Evolution | independente dos rankings acumulados */
+document.addEventListener('DOMContentLoaded', () => {
+  'use strict';
+  const $ = id => document.getElementById(id);
+  if (!$('flight-hours-evolution') || !$('scope') || !$('refresh')) return;
+  const endpoints = {vvx:'/voos_recentes', vax:'/vax_voos_recentes'};
+  const keys = Object.keys(endpoints);
+  const labels = {all:'Volar consolidada',vvx:'VVX · Principal',vax:'VAX · Academy'};
+  const fmt = new Intl.NumberFormat('pt-BR',{maximumFractionDigits:1});
+  const tz = new Intl.DateTimeFormat('en-CA',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit'});
+  const day = value => {const p=Object.fromEntries(tz.formatToParts(new Date(value)).map(x=>[x.type,x.value])); return `${p.year}-${p.month}-${p.day}`;};
+  const date = s => s ? s.split('-').reverse().join('/') : '—';
+  const short = s => date(s).slice(0,5);
+  const hours = m => `${fmt.format(Math.floor(m/60))}h ${String(Math.floor(m%60)).padStart(2,'0')}min`;
+  const esc = v => String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const timestamp = s => typeof s==='string' && /(?:Z|[+-]\d\d:\d\d)$/i.test(s) ? Date.parse(s) : NaN;
+  const numeric = v => (typeof v==='number'||(typeof v==='string'&&v.trim()!=='')) && Number.isFinite(Number(v)) && Number(v)>=0 ? Number(v):null;
+  const blank = () => ({state:'loading',rows:[],invalid:0,duplicates:0,deleted:0,limited:false});
+  let sources={vvx:blank(),vax:blank()}, generation=0;
+
+  function parseResponse(payload,key){
+    if (!payload || payload.error || !Array.isArray(payload.results)) throw Error('Retorno inválido');
+    const out={state:'ready',rows:[],invalid:0,duplicates:0,deleted:0,limited:false};
+    const map=new Map();
+    const reported=numeric(payload.totalResults);
+    out.limited=reported!==null&&reported>payload.results.length;
+    for(const raw of payload.results){
+      if(raw?.deleted===true){out.deleted++;continue;}
+      const id=typeof raw?._id==='string'?raw._id.trim().toLowerCase():'';
+      const airline=typeof raw?.airline?.icao==='string'?raw.airline.icao.trim().toUpperCase():'';
+      const dep=timestamp(raw?.depTimeAct),arr=timestamp(raw?.arrTimeAct),close=timestamp(raw?.close);
+      const minutes=numeric(raw?.result?.totals?.time);
+      // Não usar duração planejada ou atribuir zero a um voo sem tempo informado.
+      if(!id || (airline&&airline!==key.toUpperCase()) || raw?.deleted!==false || !Number.isFinite(dep) || !Number.isFinite(arr) || !Number.isFinite(close) || arr<dep || close<arr || minutes===null){out.invalid++;continue;}
+      const row={id,key,explicit:!!airline,day:day(dep),minutes,updated:timestamp(raw.updatedAt)||close};
+      if(map.has(id)){out.duplicates++;if(map.get(id).updated>=row.updated)continue;}
+      map.set(id,row);
+    }
+    out.rows=[...map.values()];
+    return out;
+  }
+
+  function getView(scope){
+    const selected=scope==='all'?keys:[scope];
+    const ready=selected.filter(k=>sources[k].state==='ready');
+    const loading=selected.some(k=>sources[k].state==='loading');
+    const rows=new Map();let cross=0;
+    for(const k of ready)for(const r of sources[k].rows){
+      const previous=rows.get(r.id);
+      if(previous){cross++;if(previous.explicit&&!r.explicit || previous.explicit===r.explicit&&previous.updated>=r.updated)continue;}
+      rows.set(r.id,r);
+    }
+    const ordered=[...rows.values()].sort((a,b)=>a.day.localeCompare(b.day));
+    const invalid=ready.reduce((s,k)=>s+sources[k].invalid,0);
+    const duplicates=ready.reduce((s,k)=>s+sources[k].duplicates,0)+cross;
+    const limited=ready.some(k=>sources[k].limited);
+    return {rows:ordered,ready,loading,partial:!loading&&(ready.length!==selected.length||invalid>0||duplicates>0||limited),invalid,duplicates,limited,
+      start:ordered[0]?.day||null,end:ordered.at(-1)?.day||null,minutes:ordered.reduce((s,r)=>s+r.minutes,0)};
+  }
+
+  // Datas civis de Brasília já normalizadas, aritmética UTC para evitar variações do navegador.
+  const asDate=s=>new Date(`${s}T00:00:00Z`);
+  const iso=d=>d.toISOString().slice(0,10);
+  function bucketStart(s,group){const d=asDate(s);if(group==='monthly')d.setUTCDate(1);if(group==='weekly')d.setUTCDate(d.getUTCDate()-(d.getUTCDay()+6)%7);return iso(d);}
+  function advance(s,group){const d=asDate(s);if(group==='monthly')d.setUTCMonth(d.getUTCMonth()+1);else d.setUTCDate(d.getUTCDate()+(group==='weekly'?7:1));return iso(d);}
+  function aggregate(view){
+    if(!view.start)return {group:'daily',buckets:[]};
+    const days=(asDate(view.end)-asDate(view.start))/86400000+1;
+    const group=days<=31?'daily':days<=90?'weekly':'monthly';
+    const map=new Map();
+    for(let s=bucketStart(view.start,group);s<=view.end;s=advance(s,group)){
+      const next=advance(s,group),last=iso(new Date(asDate(next).getTime()-86400000));
+      const start=s<view.start?view.start:s,end=last>view.end?view.end:last;
+      const label=group==='monthly'?s.slice(5,7)+'/'+s.slice(0,4):short(start);
+      map.set(s,{label,range:start===end?date(start):`${date(start)} a ${date(end)}`,flights:0,minutes:0});
+    }
+    for(const r of view.rows){const b=map.get(bucketStart(r.day,group));b.flights++;b.minutes+=r.minutes;}
+    return {group,buckets:[...map.values()]};
+  }
+
+  function showChart(buckets){
+    const svg=$('vpf-evo-chart'),detail=$('vpf-evo-detail');
+    // Dois eixos independentes, ambos iniciando em zero. Escalas com 4 intervalos inteiros.
+    const steps=4;
+    const maxF=Math.max(4,Math.ceil(Math.max(...buckets.map(b=>b.flights))/steps)*steps);
+    const maxH=Math.max(4,Math.ceil(Math.max(...buckets.map(b=>b.minutes/60))/steps)*steps);
+    const W=Math.max(900,buckets.length*45+130),H=310,L=62,R=W-68,T=32,B=256;
+    const pitch=(R-L)/buckets.length;
+    const x=i=>L+pitch*(i+.5), yf=n=>B-n/maxF*(B-T), yh=n=>B-(n/60)/maxH*(B-T);
+    svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
+    svg.style.minWidth=`${Math.max(600,buckets.length*35+100)}px`;
+    let content=`<text x="${L}" y="17" fill="#52dbe5">Voos</text><text x="${R}" y="17" text-anchor="end" fill="#ef8b86">Horas</text>`;
+    for(let i=0;i<=steps;i++){
+      const y=B-(B-T)*i/steps;
+      content+=`<line x1="${L}" x2="${R}" y1="${y}" y2="${y}" stroke="#29465c"/><text x="${L-10}" y="${y+4}" text-anchor="end" fill="#52dbe5">${fmt.format(maxF*i/steps)}</text><text x="${R+10}" y="${y+4}" fill="#ef8b86">${fmt.format(maxH*i/steps)}h</text>`;
+    }
+    content+=`<polyline fill="none" stroke="#52dbe5" stroke-width="2.8" stroke-linejoin="round" points="${buckets.map((b,i)=>`${x(i)},${yf(b.flights)}`).join(' ')}"/><polyline fill="none" stroke="#ef8b86" stroke-width="2.8" stroke-linejoin="round" points="${buckets.map((b,i)=>`${x(i)},${yh(b.minutes)}`).join(' ')}"/>`;
+    const interval=Math.max(1,Math.ceil(buckets.length/16));
+    buckets.forEach((b,i)=>{
+      content+=`<circle cx="${x(i)}" cy="${yf(b.flights)}" r="4" fill="#52dbe5"/><circle cx="${x(i)}" cy="${yh(b.minutes)}" r="4" fill="#ef8b86"/>`;
+      if(i%interval===0||i===buckets.length-1)content+=`<text x="${x(i)}" y="280" fill="#b8ccdc" text-anchor="middle">${esc(b.label)}</text>`;
+      const label=`${b.range}: ${b.flights} voos, ${hours(b.minutes)}`;
+      content+=`<rect class="vpf-evo-hit" data-index="${i}" x="${L+pitch*i}" y="${T}" width="${pitch}" height="${B-T}" fill="transparent" tabindex="0" role="button" aria-label="${esc(label)}"><title>${esc(label)}</title></rect>`;
+    });
+    svg.innerHTML=content;
+    const select=i=>{const b=buckets[i];if(!b)return;detail.innerHTML=`<b>${esc(b.range)}</b><span class="flights">${fmt.format(b.flights)} voos</span><span class="hours">${hours(b.minutes)}</span><span>${b.flights?'Média: '+hours(Math.round(b.minutes/b.flights)):'Sem registros retornados'}</span>`;};
+    svg.querySelectorAll('.vpf-evo-hit').forEach(el=>{const act=()=>select(Number(el.dataset.index));el.addEventListener('pointerenter',act);el.addEventListener('focus',act);el.addEventListener('click',act);el.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();act();}});});
+    detail.textContent='Passe o mouse, toque ou selecione um ponto para detalhar.';
+  }
+
+  function render(){
+    const scope=$('scope').value,view=getView(scope), {group,buckets}=aggregate(view);
+    const status=$('vpf-evo-status');
+    status.className=view.loading?'':!view.ready.length?'error':view.partial?'partial':'ready';
+    status.textContent=view.loading?'Consultando histórico…':!view.ready.length?'Histórico indisponível':view.partial?'Dados parciais · '+view.ready.length+'/'+(scope==='all'?2:1)+' fontes':'Histórico disponível';
+    $('vpf-evo-overview').innerHTML=['all',...keys].map(k=>{
+      const v=getView(k),known=v.ready.length>0&&!v.loading;
+      const value=known?`${fmt.format(v.rows.length)} voos · ${hours(v.minutes)}`:'—';
+      const coverage=v.loading?'Consultando…':!v.ready.length?'Indisponível':v.start?`${date(v.start)} a ${date(v.end)}${v.partial?' · parcial':''}`:'Sem registros válidos';
+      return `<button type="button" data-scope="${k}" aria-pressed="${k===scope}"><b>${labels[k]}</b><strong>${value}</strong><small>${coverage}</small></button>`;
+    }).join('');
+    $('vpf-evo-overview').querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{const select=$('scope');if(select.value!==b.dataset.scope){select.value=b.dataset.scope;select.dispatchEvent(new Event('change',{bubbles:true}));$('vpf-evo-overview').querySelector(`[data-scope="${select.value}"]`)?.focus();}}));
+    $('vpf-evo-scope').textContent=labels[scope];
+    $('vpf-evo-group').textContent=view.start?'Agrupamento '+({daily:'diário',weekly:'semanal',monthly:'mensal'}[group]):'';
+    const known=view.ready.length>0&&!view.loading;
+    $('vpf-evo-summary').innerHTML=[['Início do período',known?date(view.start):'—'],['Final do período',known?date(view.end):'—'],['Voos no período',known?fmt.format(view.rows.length):'—'],['Horas no período',known?hours(view.minutes):'—']].map(([l,v])=>`<div><small>${l}</small><strong>${v}</strong></div>`).join('');
+    const message=$('vpf-evo-message');const notes=[];
+    if(view.loading)notes.push('Buscando os registros recentes das companhias.');
+    else if(!view.ready.length)notes.push('Não foi possível consultar o histórico. Clique em Atualizar dados para tentar novamente.');
+    else {
+      if(view.partial)notes.push('Apuração parcial: '+[...(scope==='all'?keys:[scope]).filter(k=>sources[k].state!=='ready').map(k=>k.toUpperCase()+' indisponível'),...(view.invalid?[view.invalid+' registros inválidos ignorados']:[]),...(view.duplicates?[view.duplicates+' duplicidades tratadas']:[]),...(view.limited?['a fonte informa mais registros do que retornou']:[])].join(' · ')+'.');
+      if(!view.rows.length)notes.push('Nenhum voo concluído com dados válidos no retorno.');
+      if(scope==='all'&&view.ready.length===2){const a=getView('vvx'),b=getView('vax');if(a.start!==b.start||a.end!==b.end)notes.push('Cobertura por companhia diferente; o consolidado soma apenas os registros retornados de cada fonte.');}
+      if(view.start===day(Date.now())||view.end===day(Date.now()))notes.push('Dia atual em andamento.');
+    }
+    message.textContent=notes.join(' ');message.className=view.partial?'warn':'';
+    $('vpf-evo-chart-area').hidden=!known||!buckets.length;
+    if(known&&buckets.length)showChart(buckets);else $('vpf-evo-chart').innerHTML='';
+  }
+
+  async function refresh(){
+    const run=++generation;
+    sources={vvx:blank(),vax:blank()};render();
+    const result=await Promise.allSettled(keys.map(async k=>{
+      const r=await fetch(endpoints[k],{headers:{Accept:'application/json'},cache:'no-store',signal:AbortSignal.timeout(20000)});
+      if(!r.ok)throw Error('HTTP '+r.status);
+      return parseResponse(await r.json(),k);
+    }));
+    if(run!==generation)return;
+    result.forEach((r,i)=>{sources[keys[i]]=r.status==='fulfilled'?r.value:{...blank(),state:'error'};});
+    render();
+  }
+  $('scope').addEventListener('change',render);
+  $('refresh').addEventListener('click',refresh);
+  refresh();
+});
