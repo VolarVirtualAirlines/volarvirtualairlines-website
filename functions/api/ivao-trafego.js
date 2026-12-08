@@ -41,6 +41,30 @@ function normalizePilot(row){
   };
 }
 
+// Controladores da IVAO (Whazzup clients.atcs): GND, TWR, APP, DEP, CTR, DEL e FSS.
+// Não deduzimos coordenadas de ICAO: usamos somente posição geográfica do feed.
+const VALID_ATC_POSITIONS=new Set(['DEL','GND','TWR','APP','DEP','CTR','FSS']);
+function normalizeAtc(row){
+  if(!row||typeof row!=='object')return null;
+  const callsign=shortText(row.callsign,32);
+  if(!callsign)return null;
+  const session=row.atcSession||{};
+  const match=callsign.toUpperCase().match(/_(DEL|GND|TWR|APP|DEP|CTR|FSS)$/);
+  const position=shortText(session.position,10).toUpperCase() || match?.[1] || '';
+  if(!VALID_ATC_POSITIONS.has(position))return null;
+  const track=row.lastTrack||{};
+  const lat=asNumber(track.latitude??track.lat);
+  const lon=asNumber(track.longitude??track.lon);
+  // Coordenadas 0,0 normalmente indicam ausência de localização válida.
+  if(lat===null||lon===null||Math.abs(lat)>90||Math.abs(lon)>180||(lat===0&&lon===0))return null;
+  const frequency=asNumber(session.frequency??row.frequency);
+  return {
+    id:String(row.id??row.userId??callsign).slice(0,32)+':'+callsign,
+    callsign,position,lat,lon,
+    frequency:frequency!==null&&frequency>=100&&frequency<=200?frequency.toFixed(3):''
+  };
+}
+
 export async function onRequestGet({request}){
   const cache=typeof caches!=='undefined' && caches.default ? caches.default:null;
   const cacheKey=new Request(new URL('/api/ivao-trafego',request.url).toString(),{method:'GET'});
@@ -63,7 +87,9 @@ export async function onRequestGet({request}){
     const rows=body?.clients?.pilots??body?.payload?.clients?.pilots??body?.pilots;
     if(!Array.isArray(rows))throw new Error('Formato da IVAO diferente do esperado');
     const pilots=rows.map(normalizePilot).filter(Boolean);
-    const result=jsonResponse({source:'IVAO',updatedAt:body?.updatedAt??null,pilots},200,
+    const atcRows=body?.clients?.atcs??body?.payload?.clients?.atcs??body?.atcs??[];
+    const atcs=Array.isArray(atcRows)?atcRows.map(normalizeAtc).filter(Boolean):[];
+    const result=jsonResponse({source:'IVAO',updatedAt:body?.updatedAt??null,pilots,atcs},200,
       'public, max-age='+CACHE_SECONDS+', s-maxage='+CACHE_SECONDS);
     if(cache){try{await cache.put(cacheKey,result.clone());}catch(e){console.warn('IVAO cache:',e);}}
     return result;
