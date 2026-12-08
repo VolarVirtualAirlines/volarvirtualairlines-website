@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- Volar Live Operations V7.0 — Integrated Flight Operations | Base V6.8.3 preservada -->
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8">
@@ -653,7 +654,32 @@ main.vlo{
 .vlo .ivao-atc-popup-item span{color:#b9d9df}
 .vlo .ivao-atc-popup-note{font-size:10px;color:#8cb4bf;margin-top:7px}
 
+  /* V7.0 — Recent Flight Operations. Isolado do radar V6.8.3. */
+.vlo #recent-flight-operations{margin-top:20px;min-width:0;padding:clamp(14px,1.5vw,26px);border:1px solid var(--vlo-border);border-radius:16px;background:linear-gradient(140deg,#10283b,#0a1a2b);scroll-margin-top:90px}
+.vlo #recent-flight-operations [hidden]{display:none!important}
+.vlo .vhr-head{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;flex-wrap:wrap;margin-bottom:18px}
+.vlo .vhr-head h2{font-size:clamp(19px,1.35vw,25px);color:#eaf8ff}.vlo .vhr-head h2 i{color:#efd18c;margin-right:8px}
+.vlo .vhr-head p,.vlo .vhr-note{font-size:12px;line-height:1.6;color:var(--vlo-muted);margin:6px 0 0}
+.vlo .vhr-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:16px}
+.vlo .vhr-card{color:var(--vlo-text);text-align:left;min-width:0;border:1px solid #315064;border-radius:12px;background:#0b2032;padding:14px 16px;display:flex;flex-direction:column;gap:5px;transition:border-color .15s,background .15s}
+.vlo .vhr-card[aria-pressed=true]{border-color:var(--vlo-vvx);background:#143849;box-shadow:inset 0 0 0 1px #21d6d73b}.vlo .vhr-card[data-vhr-company=VAX][aria-pressed=true]{border-color:var(--vlo-vax);background:#292845;box-shadow:inset 0 0 0 1px #b58cff40}
+.vlo .vhr-card span{font-size:11px;font-weight:800;letter-spacing:.07em;color:var(--vlo-muted)}.vlo .vhr-card strong{color:var(--vlo-vvx);font-size:clamp(22px,2vw,32px);font-variant-numeric:tabular-nums}.vlo .vhr-card[data-vhr-company=VAX] strong{color:var(--vlo-vax)}.vlo .vhr-card small{font-size:11px;color:#c5dbea;line-height:1.5}
+.vlo .vhr-controls{display:grid;grid-template-columns:minmax(210px,2fr) repeat(4,minmax(105px,1fr));gap:10px;align-items:end;margin-bottom:10px}
+.vlo .vhr-controls label,.vlo .vhr-secondary label{display:flex;flex-direction:column;gap:5px;min-width:0;font-size:11px;font-weight:700;color:var(--vlo-muted)}
+.vlo .vhr-controls input,.vlo .vhr-controls select,.vlo .vhr-secondary input,.vlo .vhr-secondary select,.vlo .vhr-pages select{box-sizing:border-box;width:100%;min-width:0;min-height:38px;background:#071827;color:#ecf7ff;border:1px solid #355269;border-radius:8px;padding:8px 10px;font:12px Inter,system-ui,sans-serif;color-scheme:dark}
+.vlo #recent-flight-operations select:focus-visible{outline:2px solid var(--vlo-vvx);outline-offset:2px}
+.vlo .vhr-secondary{display:flex;align-items:end;gap:10px;flex-wrap:wrap;margin-bottom:12px}.vlo .vhr-secondary label{flex:0 1 160px}.vlo .vhr-secondary .vhr-check{flex:1 1 220px;display:flex;flex-direction:row;align-items:center;gap:8px;min-height:38px;font-size:12px;color:#e7d3a6}.vlo .vhr-secondary .vhr-check input{width:16px;min-height:0;height:16px;accent-color:var(--vlo-vvx)}
+.vlo .vhr-meta{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:12px;color:#b9d6e5;margin:13px 0 10px}.vlo .vhr-alert{color:#ffcc85;font-size:12px;line-height:1.6;background:#3b3024;border:1px solid #725b3f;border-radius:9px;padding:10px 12px;margin:10px 0}
+.vlo .vhr-scroll{max-width:100%;overflow-x:auto;border:1px solid #294459;border-radius:12px;background:#081b2b;overscroll-behavior-x:contain}
+.vlo .vhr-table{width:100%;min-width:1250px;border-collapse:collapse;margin:0;color:#eaf5ff;font-size:12px;table-layout:auto}.vlo .vhr-table th,.vlo .vhr-table td{padding:12px 10px;text-align:left;vertical-align:middle;border:0;border-bottom:1px solid #233b4e;white-space:nowrap;background:none}.vlo .vhr-table th{background:#142d42;color:#b9d8ea;font-size:10px;letter-spacing:.035em;text-transform:uppercase}.vlo .vhr-table tbody tr:nth-child(even){background:#10263980}.vlo .vhr-table tbody tr:hover{background:#1a3548}.vlo .vhr-table tbody tr:last-child td{border-bottom:0}.vlo .vhr-table td.vhr-pilot{white-space:normal;min-width:120px;max-width:210px;overflow-wrap:anywhere}.vlo .vhr-table .vhr-center{text-align:center}.vlo .vhr-table .vhr-duration{font-variant-numeric:tabular-nums;color:#e2edf5}.vlo .vhr-table .vhr-actual{color:#65e6e2;font-weight:750}.vlo .vhr-table .vhr-call{font-weight:800;color:var(--vlo-vvx)}.vlo .vhr-table .vhr-call.vax{color:var(--vlo-vax)}.vlo .vhr-table .vhr-date-note{display:block;font-size:10px;color:var(--vlo-muted);margin-top:3px}
+.vlo .vhr-table .vhr-dep{color:#83e1b0}.vlo .vhr-table .vhr-arr{color:#ffb879}.vlo .vhr-table .vhr-net,.vlo .vhr-table .vhr-type,.vlo .vhr-table .vhr-sim,.vlo .vhr-table .badge-rating{display:inline-block;border-radius:6px;padding:5px 8px;font-size:11px;font-weight:750;line-height:1.25;white-space:nowrap}.vlo .vhr-table .vhr-type,.vlo .vhr-table .vhr-sim{background:#1c3449;color:#d5e9f5}.vlo .vhr-table .vhr-net{color:white;background:#596579}.vlo .vhr-table .vhr-net.rede-ivao{background:#2563eb}.vlo .vhr-table .vhr-net.rede-vatsim{background:#16834a}.vlo .vhr-table .vhr-net.rede-sayintentions{background:#7051a1}.vlo .vhr-table .badge-rating{min-width:52px;text-align:center;font-variant-numeric:tabular-nums}.vlo .vhr-table .rating-verde{color:#85e1b2;background:#154534}.vlo .vhr-table .rating-azul{color:#91c7ff;background:#173e67}.vlo .vhr-table .rating-amarelo{color:#ffda80;background:#4b3820}.vlo .vhr-table .rating-vermelho{color:#ffaaaa;background:#542a36}.vlo .vhr-table .rating-indisponivel{color:#b6c6d2;background:#2b3d4b}
+.vlo .vhr-table .btn-gerar-raov{display:inline-flex;align-items:center;gap:5px;color:#ffe4a7;background:#302b23;border:1px solid #947a42;border-radius:7px;padding:7px 9px;font:700 11px Inter,system-ui,sans-serif;white-space:nowrap}.vlo .vhr-table .btn-gerar-raov:hover{background:#4c3d25}.vlo .vhr-table .btn-gerar-raov:disabled{opacity:.5;cursor:not-allowed}
+.vlo .vhr-pages{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:12px;color:var(--vlo-muted);font-size:12px}.vlo .vhr-pages label,.vlo .vhr-pager{display:flex;align-items:center;gap:8px}.vlo .vhr-pages select{width:auto}.vlo .vhr-pager .btn:disabled{cursor:default}.vlo .vhr-foot{border-top:1px solid #294459;padding-top:12px;margin-top:15px}
+@media(max-width:1100px){.vlo .vhr-controls{grid-template-columns:repeat(2,minmax(0,1fr))}.vlo .vhr-controls label:first-child{grid-column:1/-1}}
+@media(max-width:560px){.vlo .vhr-cards{gap:6px}.vlo .vhr-card{padding:10px 8px}.vlo .vhr-card span{font-size:10px}.vlo .vhr-card small{font-size:10px}.vlo .vhr-secondary label{flex:1 1 130px}.vlo .vhr-secondary .vhr-check{flex-basis:100%}.vlo .vhr-pages{justify-content:flex-start}.vlo .vhr-head .btn{width:100%}}
+
   </style>
+  <link rel="stylesheet" href="assets/js/raov-modal.css">
 </head>
 <body>
 <header class="navbar">
@@ -672,7 +698,7 @@ main.vlo{
     <div class="vlo-header-content">
       <div class="eyebrow"><span class="vlo-radar-beacon" aria-hidden="true"><span></span></span> OPERAÇÕES INTEGRADAS · VVX + VAX</div>
       <h1>Volar <span>Live Operations</span></h1>
-      <p class="subtitle">Acompanhe em tempo real as operações da Volar Virtual Airlines e da Volar Virtual Academy. Consulte aeronaves, rotas planejadas, fixos, trajetórias percorridas e informações de voo em um único centro operacional.</p>
+      <p class="subtitle">Acompanhe em tempo real as operações da Volar Virtual Airlines e da Volar Virtual Academy. Consulte aeronaves, rotas planejadas, fixos, trajetórias percorridas e informações de voo em um único centro operacional. Consulte também o histórico consolidado de voos recentes abaixo do radar.</p>
     </div>
     <div class="vlo-clock-side">
       <div class="vlo-clock-box" role="group" aria-label="Relógios operacionais: São Paulo e horário UTC">
@@ -752,6 +778,37 @@ main.vlo{
     <div class="detail-section-title" id="fix-heading">FIXOS E PONTOS DE NAVEGAÇÃO</div>
     <div class="fixes-list" id="fixes-list"></div>
     <p class="detail-state" id="details-message"></p>
+  </section>
+  <!-- V7.0 | Histórico consolidado independente do radar -->
+  <section id="recent-flight-operations" aria-labelledby="vhr-title">
+    <div class="vhr-head"><div><div class="eyebrow">HISTÓRICO OPERACIONAL · VVX + VAX</div><h2 id="vhr-title"><i class="fas fa-history" aria-hidden="true"></i>Recent Flight Operations</h2><p>Voos recentes da Volar Virtual Airlines e Volar Virtual Academy em uma única relação.</p></div><button type="button" class="btn" id="vhr-refresh"><i class="fas fa-sync-alt" aria-hidden="true"></i> Atualizar histórico</button></div>
+    <div class="vhr-cards" role="group" aria-label="Filtrar companhia no histórico">
+      <button type="button" class="vhr-card" data-vhr-company="ALL" aria-pressed="true"><span>GERAL</span><strong id="vhr-count-all">—</strong><small id="vhr-hours-all">Voos recentes</small></button>
+      <button type="button" class="vhr-card" data-vhr-company="VVX" aria-pressed="false"><span>VVX · PRINCIPAL</span><strong id="vhr-count-vvx">—</strong><small id="vhr-hours-vvx">Voos recentes</small></button>
+      <button type="button" class="vhr-card" data-vhr-company="VAX" aria-pressed="false"><span>VAX · ACADEMY</span><strong id="vhr-count-vax">—</strong><small id="vhr-hours-vax">Voos recentes</small></button>
+    </div>
+    <div class="vhr-controls">
+      <label>Pesquisar<input id="vhr-search" type="search" placeholder="Piloto, callsign, ICAO, aeronave..." autocomplete="off"></label>
+      <label>Aeronave<select id="vhr-aircraft"><option value="">Todas</option></select></label>
+      <label>Rede<select id="vhr-network"><option value="">Todas</option></select></label>
+      <label>Simulador<select id="vhr-sim"><option value="">Todos</option></select></label>
+      <label>Rating<select id="vhr-rating"><option value="">Todos</option><option value="gte8">8,0 ou superior</option><option value="lt8">De 0 a abaixo de 8,0</option><option value="zero">Igual a 0,0</option><option value="missing">Indisponível</option></select></label>
+    </div>
+    <div class="vhr-secondary">
+      <label>Partida desde<input id="vhr-from" type="date"></label><label>Partida até<input id="vhr-to" type="date"></label>
+      <label class="vhr-check"><input type="checkbox" id="vhr-raov-only"> Somente voos elegíveis para RAOV</label>
+      <button type="button" class="btn" id="vhr-clear">Limpar filtros</button>
+    </div>
+    <div class="vhr-meta"><span id="vhr-range">Período disponível: —</span><span id="vhr-status" role="status" aria-live="polite">Aguardando consulta ao NewSky...</span></div>
+    <div id="vhr-alert" class="vhr-alert" role="status" hidden></div>
+    <div class="vhr-scroll" tabindex="0" role="region" aria-label="Tabela de voos recentes; deslize horizontalmente se necessário">
+      <table class="vhr-table" aria-label="Histórico consolidado de voos recentes">
+        <thead><tr><th scope="col">VA</th><th scope="col">Callsign</th><th scope="col">Piloto</th><th scope="col">Rota</th><th scope="col">Aeronave</th><th scope="col" aria-sort="descending">Partida · BRT ↓</th><th scope="col" class="vhr-center">Planejado</th><th scope="col" class="vhr-center">Tempo de voo</th><th scope="col">Tipo</th><th scope="col">Simulador</th><th scope="col">Rede</th><th scope="col" class="vhr-center">Rating</th><th scope="col" class="vhr-center">RAOV</th></tr></thead>
+        <tbody id="vhr-body"><tr><td colspan="13" class="empty">Carregando histórico...</td></tr></tbody>
+      </table>
+    </div>
+    <div class="vhr-pages"><label>Voos por página<select id="vhr-size"><option>10</option><option selected>25</option><option>50</option><option value="all">Todos</option></select></label><span id="vhr-result" aria-live="polite">—</span><div class="vhr-pager"><button type="button" class="btn" id="vhr-prev" disabled>‹ Anterior</button><span id="vhr-page">1 / 1</span><button type="button" class="btn" id="vhr-next" disabled>Próxima ›</button></div></div>
+    <div class="vhr-foot"><p class="vhr-note">Fonte: NewSky · Histórico limitado aos registros retornados pelas fontes, não ao histórico integral das companhias. Datas em America/Sao_Paulo. Tempo planejado: duration; tempo de voo: result.totals.time (minutos). Dados ausentes são exibidos como —.</p><p class="vhr-note">RAOV disponível para rating numérico de 0 a abaixo de 8,0, com identificador NewSky válido. Os filtros e a atualização deste histórico são independentes do radar.</p></div>
   </section>
   <section class="service-monitor" aria-label="Status dos serviços operacionais">
     <div class="service-heading">
@@ -1862,6 +1919,77 @@ document.addEventListener('DOMContentLoaded', () => {
   btn.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
   toggle();
 });
+</script>
+<!-- ====== VOLAR RAOV - PROTEÇÃO TURNSTILE ====== -->
+<script>
+  window.VOLAR_RAOV_TURNSTILE_SITE_KEY = "0x4AAAAAAF_-JXYvK987Hzia";
+</script>
+
+<script
+  src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit"
+  defer>
+</script>
+
+<!-- ====== VOLAR RAOV - INTEGRAÇÃO ====== -->
+<script src="assets/js/raov-ia.js"></script>
+<script src="assets/js/raov.js"></script>
+<script src="assets/js/raov-pdf.js"></script>
+<script>
+/* V7.0 — Histórico operacional. Sem dependências do radar. */
+(()=>{
+  'use strict';
+  const root=document.getElementById('recent-flight-operations');if(!root)return;
+  const $=id=>document.getElementById('vhr-'+id);
+  const sources={VVX:'/voos_recentes',VAX:'/vax_voos_recentes'};
+  const cache={VVX:null,VAX:null},errors={VVX:null,VAX:null},warnings={VVX:0,VAX:0};
+  let scope='ALL',page=1,busy=false,lastSync=null;
+  const fmtDate=new Intl.DateTimeFormat('pt-BR',{timeZone:'America/Sao_Paulo',day:'2-digit',month:'2-digit',year:'numeric'});
+  const fmtTime=new Intl.DateTimeFormat('pt-BR',{timeZone:'America/Sao_Paulo',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
+  const fmtKey=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit'});
+  const key=d=>{const parts=Object.fromEntries(fmtKey.formatToParts(d).map(p=>[p.type,p.value]));return `${parts.year}-${parts.month}-${parts.day}`;};
+  const validDate=v=>typeof v==='string'&&v.trim()&&!Number.isNaN(Date.parse(v))?new Date(v):null;
+  const num=v=>typeof v==='number'&&Number.isFinite(v)&&v>=0?v:null;
+  const upper=v=>typeof v==='string'&&v.trim()?v.trim().toUpperCase():'—';
+  const clean=v=>typeof v==='string'&&v.trim()?v.trim():'—';
+  const duration=m=>m===null?'—':`${String(Math.floor(m/60)).padStart(2,'0')}:${String(m%60).padStart(2,'0')}`;
+  const normalizeText=v=>String(v).normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,' ').toLowerCase();
+  const idValid=id=>typeof id==='string'&&/^[a-f0-9]{24}$/i.test(id);
+  function normalize(v,company){
+    if(!v||typeof v!=='object'||v.deleted===true)return null;
+    // Mantém o filtro original da VAX; não exclui rating zero ou voos sem pouso para não perder RAOV.
+    if(company==='VAX'&&Number.isFinite(Number(v.rating))&&Number(v.rating)<0)return null;
+    const stated=upper(v.airline?.icao);if(stated!=='—'&&stated!==company){warnings[company]++;return null;}
+    const actual=validDate(v.depTimeAct),planned=validDate(v.depTime),date=actual||planned;
+    const rating=typeof v.rating==='number'&&Number.isFinite(v.rating)?v.rating:null;
+    const n=upper(v.flightNumber),aircraft=upper(v.aircraft?.airframe?.ident||v.aircraft?.airframe?.icao);
+    const network=upper(v.network?.name||'NEWSKY');
+    const id=typeof v._id==='string'?v._id.trim():'';
+    const flightTime=num(v.result?.totals?.time),planTime=num(v.duration),actualTime=num(v.durationAct);
+    const dep=upper(v.dep?.icao),arr=upper(v.arr?.icao),pilot=clean(v.pilot?.fullname),sim=upper(v.simulator);
+    return {id,company,callsign:n==='—'?'—':n.startsWith(company)?n:company+n,pilot,dep,arr,aircraft,date,dateKey:date?key(date):'',plannedDate:!actual&&!!planned,flightTime:flightTime===null?null:Math.round(flightTime),planTime:planTime===null?null:Math.round(planTime),actualTime:actualTime===null?null:Math.round(actualTime),type:upper(v.type),sim,network,rating,eligible:rating!==null&&rating>=0&&rating<8,raov:idValid(id)?id:'',takeoff:validDate(v.takeoffTimeAct),arrival:validDate(v.arrTimeAct),close:validDate(v.close)};
+  }
+  function unique(rows){const seen=new Set();return rows.filter(r=>{if(!r.id)return true;const k=r.id.toLowerCase();if(seen.has(k))return false;seen.add(k);return true;});}
+  const all=()=>unique([...(cache.VVX||[]),...(cache.VAX||[])]).sort((a,b)=>(b.date?.getTime()??-Infinity)-(a.date?.getTime()??-Infinity));
+  const scoped=()=>all().filter(r=>scope==='ALL'||r.company===scope);
+  const scopeSources=()=>scope==='ALL'?['VVX','VAX']:[scope];
+  function coverage(rows){const dates=rows.filter(r=>r.date).map(r=>r.date.getTime());return dates.length?`${fmtDate.format(new Date(Math.min(...dates)))} a ${fmtDate.format(new Date(Math.max(...dates)))}`:'—';}
+  function setCards(){const rows=all();for(const c of ['ALL','VVX','VAX']){const r=rows.filter(x=>c==='ALL'||x.company===c),ks=c==='ALL'?['VVX','VAX']:[c],loaded=ks.some(k=>cache[k]!==null),partial=ks.some(k=>errors[k]||cache[k]===null),known=r.filter(x=>x.flightTime!==null);$('count-'+c.toLowerCase()).textContent=loaded?String(r.length):'—';$('hours-'+c.toLowerCase()).textContent=loaded?`${known.length||!r.length?duration(known.reduce((a,x)=>a+x.flightTime,0))+' h':'—'} de voo${known.length<r.length?' · parcial':''}${partial?' · fonte parcial':''}`:'Aguardando dados';}}
+  function updateOptions(rows){for(const [id,field,label] of [['aircraft','aircraft','Todas'],['network','network','Todas'],['sim','sim','Todos']]){const el=$(id),before=el.value,values=[...new Set(rows.map(r=>r[field]))].sort((a,b)=>a.localeCompare(b,'pt-BR'));el.replaceChildren(new Option(label,''),...values.map(v=>new Option(v,v)));if(values.includes(before))el.value=before;}}
+  function filtered(rows){const q=normalizeText($('search').value.trim()),a=$('aircraft').value,n=$('network').value,s=$('sim').value,rating=$('rating').value,from=$('from').value,to=$('to').value,raov=$('raov-only').checked;return rows.filter(r=>{if(q&&!normalizeText([r.company,r.callsign,r.pilot,r.dep,r.arr,r.aircraft,r.network,r.sim].join(' ')).includes(q))return false;if(a&&r.aircraft!==a||n&&r.network!==n||s&&r.sim!==s)return false;if(from&&(!r.dateKey||r.dateKey<from)||to&&(!r.dateKey||r.dateKey>to))return false;if(raov&&!(r.eligible&&r.raov))return false;if(rating==='gte8'&&!(r.rating!==null&&r.rating>=8)||rating==='lt8'&&!r.eligible||rating==='zero'&&r.rating!==0||rating==='missing'&&r.rating!==null)return false;return true;});}
+  function cell(tr,value,cls){const td=document.createElement('td');if(cls)td.className=cls;if(value instanceof Node)td.append(value);else td.textContent=value;tr.append(td);return td;}
+  function span(value,cls){const el=document.createElement('span');el.className=cls;el.textContent=value;return el;}
+  function makeRow(r){const tr=document.createElement('tr');cell(tr,span(r.company,'airline '+r.company.toLowerCase()));cell(tr,span(r.callsign,'vhr-call '+r.company.toLowerCase()));cell(tr,r.pilot,'vhr-pilot');const route=cell(tr,'');route.append(span(r.dep,'vhr-dep'),document.createTextNode(' → '),span(r.arr,'vhr-arr'));cell(tr,r.aircraft);const d=cell(tr,r.date?`${fmtDate.format(r.date)} ${fmtTime.format(r.date)}`:'—');if(r.plannedDate)d.append(span('Planejada','vhr-date-note'));d.title=[r.takeoff?'Decolagem: '+fmtDate.format(r.takeoff)+' '+fmtTime.format(r.takeoff):'',r.arrival?'Chegada: '+fmtDate.format(r.arrival)+' '+fmtTime.format(r.arrival):'',r.close?'Encerramento: '+fmtDate.format(r.close)+' '+fmtTime.format(r.close):''].filter(Boolean).join('\n');cell(tr,duration(r.planTime),'vhr-center vhr-duration');const t=cell(tr,duration(r.flightTime),'vhr-center vhr-duration vhr-actual');t.title='Tempo contabilizado (result.totals.time). Duração efetiva (durationAct): '+duration(r.actualTime);cell(tr,span(r.type==='PAX'?'Passageiros':r.type==='CARGO'?'Carga':r.type,'vhr-type'));cell(tr,span(r.sim,'vhr-sim'));const net=r.network==='IVAO'?'ivao':r.network==='VATSIM'?'vatsim':r.network.includes('SAYINTENTIONS')?'sayintentions':'newsky';cell(tr,span(r.network,'vhr-net rede-'+net));const ratingClass=r.rating===null?'indisponivel':r.rating===0?'vermelho':r.rating>8?'verde':r.rating>=7?'azul':'amarelo';cell(tr,span(r.rating===null?'—':r.rating.toFixed(2).replace('.',','),'badge-rating rating-'+ratingClass),'vhr-center');const action=cell(tr,'—','vhr-center');if(r.eligible){const b=document.createElement('button');b.type='button';b.className='btn-gerar-raov';b.dataset.raovFlightId=r.raov;b.disabled=!r.raov;b.title=r.raov?'Gerar RAOV deste voo':'Identificador NewSky indisponível ou inválido';b.textContent='📋 Gerar RAOV';action.replaceChildren(b);}return tr;}
+  function render(){const rows=scoped(),ks=scopeSources(),available=ks.some(k=>cache[k]!==null),data=filtered(rows),size=$('size').value==='all'?Math.max(data.length,1):Number($('size').value),pages=Math.max(1,Math.ceil(data.length/size));page=Math.max(1,Math.min(page,pages));const start=(page-1)*size;setCards();$('range').textContent='Período disponível: '+coverage(rows);const alert=[];for(const c of ks){if(errors[c])alert.push(`${c}: ${cache[c]!==null?'falha na atualização; exibindo última consulta válida':'fonte indisponível'}.`);if(warnings[c])alert.push(`${c}: ${warnings[c]} registro(s) com companhia divergente, não exibido(s).`);}if(scope==='ALL'&&cache.VVX!==null&&cache.VAX!==null&&coverage(cache.VVX)!==coverage(cache.VAX))alert.push(`Cobertura por fonte: VVX ${coverage(cache.VVX)} · VAX ${coverage(cache.VAX)}.`);if($('from').value&&$('to').value&&$('from').value>$('to').value)alert.push('A data inicial é posterior à final.');$('alert').textContent=alert.join(' ');$('alert').hidden=!alert.length;$('status').textContent=busy?'Atualizando histórico...':lastSync?`Última consulta: ${fmtDate.format(lastSync)} ${fmtTime.format(lastSync)} BRT`:'Aguardando consulta';$('body').replaceChildren();if(data.length){const f=document.createDocumentFragment();data.slice(start,start+size).forEach(r=>f.append(makeRow(r)));$('body').append(f);}else{const tr=document.createElement('tr'),td=cell(tr,busy&&!available?'Carregando histórico...':!available?'Não foi possível carregar esta fonte.':rows.length?'Nenhum voo encontrado com os filtros selecionados.':'Nenhum voo recente retornado.','empty');td.colSpan=13;$('body').append(tr);}$('result').textContent=data.length?`${start+1}–${Math.min(start+size,data.length)} de ${data.length} voos · ${rows.length} disponíveis`:`0 voos · ${rows.length} disponíveis`;$('page').textContent=`${page} / ${pages}`;$('prev').disabled=page<=1;$('next').disabled=page>=pages;}
+  async function loadSource(c){const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),20000);try{const res=await fetch(sources[c],{headers:{Accept:'application/json'},cache:'no-store',signal:ctrl.signal});if(!res.ok)throw new Error('HTTP '+res.status);const data=await res.json();if(data.error||!Array.isArray(data.results))throw new Error('Resposta inválida');warnings[c]=0;cache[c]=unique(data.results.map(v=>normalize(v,c)).filter(Boolean));errors[c]=null;}catch(e){errors[c]=true;}finally{clearTimeout(timer);}}
+  async function refresh(){if(busy)return;busy=true;$('refresh').disabled=true;render();await Promise.allSettled(Object.keys(sources).map(loadSource));lastSync=new Date();busy=false;$('refresh').disabled=false;updateOptions(scoped());render();}
+  function resetPage(){page=1;render();}
+  function selectScope(c){scope=c;root.querySelectorAll('[data-vhr-company]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.vhrCompany===scope)));updateOptions(scoped());resetPage();}
+  root.querySelectorAll('[data-vhr-company]').forEach(b=>b.addEventListener('click',()=>selectScope(b.dataset.vhrCompany)));
+  $('search').addEventListener('input',resetPage);['aircraft','network','sim','rating','from','to','raov-only','size'].forEach(id=>$(id).addEventListener('change',resetPage));$('prev').addEventListener('click',()=>{page--;render();});$('next').addEventListener('click',()=>{page++;render();});$('clear').addEventListener('click',()=>{['search','aircraft','network','sim','rating','from','to'].forEach(id=>$(id).value='');$('raov-only').checked=false;resetPage();});$('refresh').addEventListener('click',refresh);
+  const requested=new URLSearchParams(location.search).get('history');if(requested&&['VVX','VAX','ALL'].includes(requested.toUpperCase()))selectScope(requested.toUpperCase());
+  // Primeira carga e atualização manual, independente do ciclo de 60 s do radar.
+  void refresh();
+})();
 </script>
 </body>
 </html>
