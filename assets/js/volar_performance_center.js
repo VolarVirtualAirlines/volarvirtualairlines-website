@@ -147,7 +147,11 @@ document.addEventListener('DOMContentLoaded', () => {
       const minutes=numeric(raw?.result?.totals?.time);
       // Não usar duração planejada ou atribuir zero a um voo sem tempo informado.
       if(!id || (airline&&airline!==key.toUpperCase()) || raw?.deleted!==false || !Number.isFinite(dep) || !Number.isFinite(arr) || !Number.isFinite(close) || arr<dep || close<arr || minutes===null){out.invalid++;continue;}
-      const row={id,key,explicit:!!airline,day:day(dep),minutes,updated:timestamp(raw.updatedAt)||close};
+      const icao=v=>typeof v==='string' && /^[A-Z]{4}$/.test(v.trim().toUpperCase())?v.trim().toUpperCase():null;
+      const rawRating=numeric(raw?.rating);
+      const row={id,key,explicit:!!airline,day:day(dep),minutes,updated:timestamp(raw.updatedAt)||close,
+        origin:icao(raw?.dep?.icao),destination:icao(raw?.arr?.icao),
+        distance:numeric(raw?.result?.totals?.distance),rating:rawRating!==null&&rawRating<=10?rawRating:null};
       if(map.has(id)){out.duplicates++;if(map.get(id).updated>=row.updated)continue;}
       map.set(id,row);
     }
@@ -223,8 +227,73 @@ document.addEventListener('DOMContentLoaded', () => {
     detail.textContent='Passe o mouse, toque ou selecione um ponto para detalhar.';
   }
 
+  // V1.2.10 — Route Intelligence: usa exclusivamente a visão deduplicada da evolução.
+  function renderRoutes(scope,view){
+    if(!$('route-intelligence'))return;
+    const limit=$('vpf-route-limit').value, both=$('vpf-route-direction').value==='both', order=$('vpf-route-order').value;
+    const from=$('vpf-route-start').value, to=$('vpf-route-end').value;
+    const known=view.ready.length>0&&!view.loading, badRange=from&&to&&from>to;
+    const status=$('vpf-route-status'),message=$('vpf-route-message');
+    status.className=view.loading?'':!known?'error':view.partial?'partial':'ready';
+    status.textContent=view.loading?'Consultando histórico…':!known?'Histórico indisponível':view.partial?'Dados parciais':'Histórico disponível';
+    $('vpf-route-scope').textContent=labels[scope];
+    $('vpf-route-coverage').textContent=known&&view.start?`Registros disponíveis: ${date(view.start)} a ${date(view.end)}`:'';
+    const rows=known&&!badRange?view.rows.filter(r=>(!from||r.day>=from)&&(!to||r.day<=to)):[];
+    const groups=new Map();let missing=0;
+    for(const r of rows){
+      if(!r.origin||!r.destination){missing++;continue;}
+      const pair=both?[r.origin,r.destination].sort():[r.origin,r.destination];
+      const name=pair.join(both?' ↔ ':' → ');
+      if(!groups.has(name))groups.set(name,{name,flights:0,minutes:0,distance:0,distCount:0,ratingSum:0,ratingCount:0,rating:null});
+      const g=groups.get(name);g.flights++;g.minutes+=r.minutes;
+      if(r.distance!==null){g.distance+=r.distance;g.distCount++;}
+      if(r.rating!==null){g.ratingSum+=r.rating;g.ratingCount++;}
+    }
+    const total=rows.length-missing;
+    const data=[...groups.values()];for(const g of data)g.rating=g.ratingCount?g.ratingSum/g.ratingCount:null;
+    const metric=g=>g[order];
+    // Média sem arredondamento para ordenar; empate compartilha posição.
+    data.sort((a,b)=>(metric(b)??-1)-(metric(a)??-1)||b.flights-a.flights||a.name.localeCompare(b.name));
+    let prev,position=0;data.forEach((g,i)=>{const val=metric(g);if(i===0||val!==prev)position=i+1;g.pos=val===null?null:position;prev=val;});
+    const shown=limit==='all'?data:data.slice(0,Number(limit));
+    const meanFmt=new Intl.NumberFormat('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
+    const ratingText=g=>g.rating===null?'—':meanFmt.format(g.rating)+(g.ratingCount<g.flights?'*':'');
+    const distText=g=>g.distCount?fmt.format(g.distance)+(g.distCount<g.flights?'*':''):'—';
+    const valueText=g=>order==='minutes'?hours(g.minutes):order==='rating'?ratingText(g):fmt.format(g.flights)+(g.flights===1?' voo':' voos');
+    const notes=[];
+    if(view.loading)notes.push('Buscando os voos recentes.');
+    else if(!known)notes.push('Não foi possível carregar os dados. Use Atualizar dados para tentar novamente.');
+    else if(badRange)notes.push('A data inicial deve ser anterior ou igual à data final.');
+    else {
+      if(view.partial)notes.push('Resultado parcial: consulte a disponibilidade das fontes no gráfico de evolução acima.');
+      if(scope==='all'&&view.ready.length===2){const a=getView('vvx'),b=getView('vax');if(a.start!==b.start||a.end!==b.end)notes.push('VVX e VAX possuem períodos de cobertura diferentes.');}
+      if(missing)notes.push(`${fmt.format(missing)} voo(s) sem origem ou destino válido não foram classificados.`);
+      if(!total)notes.push('Nenhuma rota encontrada no período selecionado.');
+      if(data.some(g=>g.ratingCount<g.flights||g.distCount<g.flights))notes.push('Algumas rotas possuem dados de distância ou rating incompletos.');
+    }
+    message.textContent=notes.join(' ');message.className=view.partial||badRange||missing?'warn':'';
+    const valid=known&&!badRange;
+    const leader=data.slice().sort((a,b)=>b.flights-a.flights||a.name.localeCompare(b.name))[0];
+    const tied=leader?data.filter(g=>g.flights===leader.flights):[];
+    const leading=tied.length>1?'Empate · '+fmt.format(tied.length)+' rotas':leader?.name||'—';
+    $('vpf-route-kpis').innerHTML=[['Rotas identificadas',valid?fmt.format(data.length):'—'],['Voos classificados',valid?fmt.format(total):'—'],['Horas registradas',valid?hours(data.reduce((s,g)=>s+g.minutes,0)):'—'],['Rota mais voada',valid?leading:'—']].map(([l,v])=>`<div><small>${esc(l)}</small><strong>${esc(v)}</strong></div>`).join('');
+    $('vpf-route-results').hidden=!valid||!shown.length;
+    $('vpf-route-chart-title').textContent=order==='minutes'?'Rotas por horas de voo':order==='rating'?'Rotas por rating médio':'Rotas mais voadas';
+    $('vpf-route-count').textContent=`${fmt.format(shown.length)} de ${fmt.format(data.length)} rotas`;
+    const max=order==='rating'?10:Math.max(1,...shown.map(g=>metric(g)??0));
+    $('vpf-route-chart').classList.toggle('vax',scope==='vax');
+    $('vpf-route-chart').innerHTML=shown.map(g=>`<div class="vpf-route-bar-row${g.pos===1?' first':''}"><span class="vpf-route-position">${g.pos===null?'—':g.pos+'º'}</span><b>${esc(g.name)}</b><div class="vpf-route-track" aria-hidden="true"><span style="width:${Math.min(100,(metric(g)??0)/max*100)}%"></span></div><strong>${esc(valueText(g))}</strong></div>`).join('');
+    $('vpf-route-table-body').innerHTML=shown.map(g=>`<tr><td>${g.pos===null?'—':g.pos+'º'}</td><td><b>${esc(g.name)}</b></td><td>${fmt.format(g.flights)}</td><td>${hours(g.minutes)}</td><td>${distText(g)}</td><td>${ratingText(g)}</td><td>${fmt.format(g.flights/total*100)}%</td></tr>`).join('');
+  }
+  function refreshRoutes(){const scope=$('scope').value;renderRoutes(scope,getView(scope));}
+  if($('route-intelligence')){
+    ['direction','limit','order','start','end'].forEach(k=>$('vpf-route-'+k).addEventListener('change',refreshRoutes));
+    $('vpf-route-reset').addEventListener('click',()=>{for(const [k,v] of Object.entries({direction:'one',limit:'10',order:'flights',start:'',end:''}))$('vpf-route-'+k).value=v;refreshRoutes();});
+  }
+
   function render(){
     const scope=$('scope').value,view=getView(scope), {group,buckets}=aggregate(view);
+    renderRoutes(scope,view);
     const status=$('vpf-evo-status');
     status.className=view.loading?'':!view.ready.length?'error':view.partial?'partial':'ready';
     status.textContent=view.loading?'Consultando histórico…':!view.ready.length?'Histórico indisponível':view.partial?'Dados parciais · '+view.ready.length+'/'+(scope==='all'?2:1)+' fontes':'Histórico disponível';
