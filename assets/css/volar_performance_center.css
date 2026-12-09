@@ -151,7 +151,11 @@
 #vpf .vpf-landing-quality{display:inline-block;font-size:11px;color:#b8ccdc;line-height:1.45}
 #vpf .vpf-landing-quality.excellent{color:#85e1b2}
 #vpf .vpf-landing-quality.penalty,#vpf .vpf-landing-issue{color:#efd18c}
-#vpf .vpf-landing-issue{display:block;font-size:11px}
+/* V1.2.13 — avaliação compacta no ranking e na tabela. */
+#vpf .vpf-landing-assessment{display:block;font-size:11px;line-height:1.45;white-space:normal;overflow-wrap:anywhere}
+#vpf .vpf-landing-assessment .vpf-landing-quality,#vpf .vpf-landing-assessment .vpf-landing-issue{display:inline;font-size:inherit;line-height:inherit}
+#vpf .vpf-landing-assessment .vpf-landing-issue{color:#d7bd88}
+#vpf .vpf-landing-separator{color:#a7c1d1}
 #vpf .vpf-landing-table{max-height:none;overflow-x:auto;overflow-y:visible}
 #vpf .vpf-landing-table table{min-width:930px;table-layout:auto}
 #vpf .vpf-landing-table th{position:static}
