@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- Volar Live Operations V7.0 — Integrated Flight Operations | Base V6.8.3 preservada -->
+<!-- Volar Live Operations V7.1 — Fullscreen Radar | Base V7.0 preservada -->
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8">
@@ -678,6 +678,52 @@ main.vlo{
 @media(max-width:1100px){.vlo .vhr-controls{grid-template-columns:repeat(2,minmax(0,1fr))}.vlo .vhr-controls label:first-child{grid-column:1/-1}}
 @media(max-width:560px){.vlo .vhr-cards{gap:6px}.vlo .vhr-card{padding:10px 8px}.vlo .vhr-card span{font-size:10px}.vlo .vhr-card small{font-size:10px}.vlo .vhr-secondary label{flex:1 1 130px}.vlo .vhr-secondary .vhr-check{flex-basis:100%}.vlo .vhr-pages{justify-content:flex-start}.vlo .vhr-head .btn{width:100%}}
 
+
+
+/* ============================================================
+   V7.1 — FULLSCREEN RADAR (isolado do radar e histórico V7.0)
+   Botão de expansão nativa e modo expandido alternativo.
+   ============================================================ */
+.vlo .map-wrap .vlo-map-fullscreen-btn{
+  position:absolute;top:12px;right:12px;z-index:1100;
+  display:grid;place-items:center;width:40px;height:40px;
+  border:1px solid #42718c;border-radius:10px;
+  background:#102b40ed;color:#53e4eb;font-size:17px;
+  box-shadow:0 4px 14px #0009;
+  backdrop-filter:blur(5px);
+  transition:background .15s,border-color .15s,color .15s;
+}
+.vlo .map-wrap .vlo-map-fullscreen-btn:hover{
+  background:#1b4660;border-color:#21d6d7;color:#fff;
+}
+.vlo .map-wrap .vlo-map-fullscreen-btn[aria-pressed="true"]{
+  background:#12445b;border-color:#34dce5;color:#fff;
+}
+.vlo .map-wrap:fullscreen,
+.vlo .map-wrap:-webkit-full-screen,
+.vlo .map-wrap.vlo-map-fullscreen-fallback{
+  width:100vw;height:100vh;height:100dvh;max-width:none;max-height:none;
+  margin:0;padding:0;border:0;border-radius:0;background:#071827;
+}
+.vlo .map-wrap.vlo-map-fullscreen-fallback{
+  position:fixed;inset:0;z-index:2147483000;
+}
+main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
+.vlo .map-wrap:fullscreen #flight-map,
+.vlo .map-wrap:-webkit-full-screen #flight-map,
+.vlo .map-wrap.vlo-map-fullscreen-fallback #flight-map{
+  width:100%!important;height:100%!important;
+}
+/* A mensagem de carregamento não cobre o botão no canto direito. */
+.vlo .map-wrap:fullscreen .map-note,
+.vlo .map-wrap:-webkit-full-screen .map-note,
+.vlo .map-wrap.vlo-map-fullscreen-fallback .map-note{
+  right:62px;
+}
+@media(max-width:640px){
+  .vlo .map-wrap .vlo-map-fullscreen-btn{width:37px;height:37px;top:10px;right:10px}
+}
+
   </style>
   <link rel="stylesheet" href="assets/js/raov-modal.css">
 </head>
@@ -751,8 +797,12 @@ main.vlo{
     <span class="route-help">Passe o mouse: resumo do voo · Clique: rota e telemetria</span>
   </div>
   <section class="operations" aria-label="Mapa e relação de voos">
-    <div class="map-wrap">
+    <div class="map-wrap" id="vlo-map-fullscreen-target">
       <div id="flight-map" aria-label="Mapa de posições atuais das aeronaves"></div>
+      <button type="button" id="vlo-map-fullscreen" class="vlo-map-fullscreen-btn"
+        title="Expandir radar em tela cheia" aria-label="Expandir radar em tela cheia" aria-pressed="false">
+        <i class="fas fa-expand" aria-hidden="true"></i>
+      </button>
       <div id="map-note" class="map-note"><strong>Inicializando mapa...</strong> Carregando os dados das duas companhias.</div>
       <div class="map-legend"><span><i class="legend-dot vvx-dot"></i> VVX</span><span><i class="legend-dot vax-dot"></i> VAX</span></div>
       <div id="route-hint" class="route-hint" aria-live="polite">Passe o mouse: resumo do voo.<br>Clique: rota, fixos e telemetria.</div>
@@ -1715,6 +1765,85 @@ main.vlo{
       // O SVG aponta originalmente para o norte (000°); hdg gira o ícone no rumo real.
       html:`<div class="plane-marker ${f.airline.toLowerCase()}"><span class="plane-rot" style="--heading:${Number(f.position.heading)||0}deg"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 1.5 14.6 9 21 12v3l-7-1.7V20l3 2v1l-5-1.5L7 23v-1l3-2v-6.7L3 15v-3l6.4-3z"/></svg></span></div>`});
   }
+
+  /* V7.1 — Fullscreen Radar: mantém o mapa Leaflet e todas as camadas em uso. */
+  function setupMapFullscreen(){
+    const wrap=el('vlo-map-fullscreen-target');
+    const button=el('vlo-map-fullscreen');
+    if(!wrap||!button)return;
+    const icon=button.querySelector('i');
+    const root=document.querySelector('main.vlo');
+    let fallback=false;
+    let bodyOverflow='',htmlOverflow='';
+    const nativeActive=()=>document.fullscreenElement===wrap || document.webkitFullscreenElement===wrap;
+    const active=()=>nativeActive()||fallback;
+
+    function syncButton(){
+      const expanded=active();
+      const label=expanded?'Sair da tela cheia':'Expandir radar em tela cheia';
+      button.title=label;
+      button.setAttribute('aria-label',label);
+      button.setAttribute('aria-pressed',String(expanded));
+      if(icon){
+        icon.classList.toggle('fa-expand',!expanded);
+        icon.classList.toggle('fa-compress',expanded);
+      }
+    }
+    function refreshMapSize(){
+      if(!map)return;
+      // A API Fullscreen altera o tamanho do recipiente; o Leaflet precisa reprojetar os tiles.
+      requestAnimationFrame(()=>map.invalidateSize({pan:false,animate:false}));
+      setTimeout(()=>{if(map)map.invalidateSize({pan:false,animate:false});},180);
+    }
+    function enterFallback(){
+      if(fallback)return;
+      bodyOverflow=document.body.style.overflow;
+      htmlOverflow=document.documentElement.style.overflow;
+      fallback=true;
+      wrap.classList.add('vlo-map-fullscreen-fallback');
+      root?.classList.add('vlo-fullscreen-fallback-root');
+      document.body.style.overflow='hidden';
+      document.documentElement.style.overflow='hidden';
+      syncButton();refreshMapSize();
+    }
+    function exitFallback(){
+      if(!fallback)return;
+      fallback=false;
+      wrap.classList.remove('vlo-map-fullscreen-fallback');
+      root?.classList.remove('vlo-fullscreen-fallback-root');
+      document.body.style.overflow=bodyOverflow;
+      document.documentElement.style.overflow=htmlOverflow;
+      syncButton();refreshMapSize();
+    }
+
+    button.addEventListener('click',async event=>{
+      event.stopPropagation();
+      if(fallback){exitFallback();return;}
+      try{
+        if(nativeActive()){
+          const exit=document.exitFullscreen||document.webkitExitFullscreen;
+          if(exit)await exit.call(document);
+        }else{
+          const request=wrap.requestFullscreen||wrap.webkitRequestFullscreen;
+          if(request)await request.call(wrap);
+          else enterFallback();
+        }
+      }catch(error){
+        // iOS e navegadores sem suporte: oferece expansão visual local.
+        if(!nativeActive())enterFallback();
+        else console.warn('[Volar Fullscreen Radar]',error);
+      }
+      syncButton();refreshMapSize();
+    });
+    const onFullscreenChange=()=>{syncButton();refreshMapSize();};
+    document.addEventListener('fullscreenchange',onFullscreenChange);
+    document.addEventListener('webkitfullscreenchange',onFullscreenChange);
+    document.addEventListener('keydown',event=>{
+      if(event.key==='Escape'&&fallback)exitFallback();
+    });
+    syncButton();
+  }
+
   function fitMap(){
     if(!map)return;
     const positions=visibleFlights().filter(f=>f.position).map(f=>[f.position.lat,f.position.lon]);
@@ -1874,7 +2003,7 @@ main.vlo{
   el('show-ivao-atc').addEventListener('change',toggleIvaoAtc);
   el('fit-map').addEventListener('click',fitMap);
   el('refresh').addEventListener('click',refresh);
-  initMap();refresh();setInterval(refresh,REFRESH_MS);
+  initMap();setupMapFullscreen();refresh();setInterval(refresh,REFRESH_MS);
   setInterval(updateStaleHealth,REFRESH_MS);
   // A consulta IVAO só acontece se pelo menos uma das camadas externas estiver ativa.
   setInterval(()=>{if(el('show-ivao').checked||el('show-ivao-atc').checked)void loadIvaoTraffic();},60000);
