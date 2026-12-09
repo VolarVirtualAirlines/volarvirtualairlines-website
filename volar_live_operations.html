@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- Volar Live Operations V7.1 — Fullscreen Radar | Base V7.0 preservada -->
+<!-- Volar Live Operations V7.2 — Fullscreen Flight Telemetry (Left Sidebar) | Base V7.1 preservada -->
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8">
@@ -724,6 +724,77 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
   .vlo .map-wrap .vlo-map-fullscreen-btn{width:37px;height:37px;top:10px;right:10px}
 }
 
+
+/* ============================================================
+   V7.2 — FULLSCREEN FLIGHT TELEMETRY · PAINEL ESQUERDO
+   Exclusivo do mapa expandido. Não altera os painéis V7.0.
+   ============================================================ */
+.vlo .map-wrap{--vlo-telemetry-width:clamp(320px,27vw,410px)}
+.vlo .map-wrap .vlo-telemetry-sidebar{
+  position:absolute;left:0;top:0;bottom:0;z-index:1200;
+  display:none;flex-direction:column;gap:0;
+  width:var(--vlo-telemetry-width);max-width:calc(100% - 90px);
+  background:linear-gradient(180deg,#0b2033f7,#061423fa);
+  border-right:1px solid #35566e;color:#eef9ff;
+  box-shadow:12px 0 38px #0009;overflow-x:hidden;overflow-y:auto;
+  overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#35566e #071b2d;
+  backdrop-filter:blur(12px);
+}
+.vlo .map-wrap:fullscreen .vlo-telemetry-sidebar:not([hidden]),
+.vlo .map-wrap:-webkit-full-screen .vlo-telemetry-sidebar:not([hidden]),
+.vlo .map-wrap.vlo-map-fullscreen-fallback .vlo-telemetry-sidebar:not([hidden]){display:flex}
+.vlo .map-wrap .vlo-telemetry-sidebar[hidden]{display:none!important}
+.vlo .vlo-ts-head{position:sticky;top:0;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:17px 19px;background:#0a2033f7;border-bottom:1px solid #2e4f67}
+.vlo .vlo-ts-brand{display:flex;align-items:center;gap:9px;color:#c7e8f4;font:800 11px Montserrat,Inter,sans-serif;letter-spacing:.065em}
+.vlo .vlo-ts-brand i{color:#21d6d7;font-size:18px}
+.vlo .vlo-ts-close{display:grid;place-items:center;flex:0 0 32px;height:32px;border:1px solid #426078;border-radius:8px;background:#152e42;color:#e9faff;font-size:16px}
+.vlo .vlo-ts-close:hover{background:#28435b;border-color:#21d6d7}
+.vlo .vlo-ts-content{padding:20px 19px 15px;min-width:0}
+.vlo .vlo-ts-identity{display:flex;align-items:center;gap:11px;margin-bottom:10px}
+.vlo .vlo-ts-plane{display:grid;place-items:center;width:48px;height:48px;flex:0 0 48px;border:1px solid currentColor;border-radius:12px;background:#092a38;color:#21d6d7;font-size:25px}
+.vlo .vlo-ts-plane.vax{color:#b58cff;background:#282142}
+.vlo .vlo-ts-callsign{font:800 clamp(20px,1.4vw,26px)/1.1 Montserrat,Inter,sans-serif;color:#21d6d7;overflow-wrap:anywhere}
+.vlo .vlo-ts-callsign.vax{color:#b58cff}
+.vlo .vlo-ts-company{color:#a7c5d8;font-size:11px;font-weight:750;margin-top:5px;letter-spacing:.05em}
+.vlo .vlo-ts-route{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:15px 0 10px;padding:13px 12px;border:1px solid #2d4c61;border-radius:10px;background:#0b263b;font:800 clamp(17px,1.2vw,22px) Montserrat,Inter,sans-serif}
+.vlo .vlo-ts-route i{color:#21d6d7;font-size:15px}
+.vlo .vlo-ts-badges{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:15px}
+.vlo .vlo-ts-badge{padding:5px 8px;border:1px solid #3d6176;border-radius:6px;background:#16374a;color:#c5ecf8;font-size:10px;font-weight:800;line-height:1.35}
+.vlo .vlo-ts-badge.vax{border-color:#6e5aa2;background:#372d55;color:#e4d0ff}
+.vlo .vlo-ts-source{color:#abc8d8;font-size:11px;line-height:1.6;margin:10px 0 16px}
+.vlo .vlo-ts-section-title{display:flex;gap:7px;align-items:center;margin:20px 0 10px;color:#a9daed;font:800 11px Inter,sans-serif;letter-spacing:.07em}
+.vlo .vlo-ts-section-title i{color:#21d6d7}
+.vlo .vlo-ts-data{display:grid;grid-template-columns:minmax(82px,1fr) minmax(0,1.6fr);gap:9px 10px;font-size:12px;line-height:1.45}
+.vlo .vlo-ts-data dt{color:#91b2c7;font-size:11px}
+.vlo .vlo-ts-data dd{margin:0;color:#e6f5fd;font-weight:700;overflow-wrap:anywhere;text-align:right}
+.vlo .vlo-ts-metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.vlo .vlo-ts-metric{min-width:0;padding:11px 10px 10px;background:#0c293e;border:1px solid #29475d;border-radius:9px}
+.vlo .vlo-ts-metric small{display:block;color:#99bacd;font-size:10px;font-weight:750;letter-spacing:.045em;line-height:1.4}
+.vlo .vlo-ts-metric strong{display:block;margin-top:7px;color:#f1fbff;font:800 clamp(15px,1.15vw,19px)/1.2 Montserrat,Inter,sans-serif;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.vlo .vlo-ts-metric em{font:600 10px Inter,sans-serif;color:#86afc4;font-style:normal}
+.vlo .vlo-ts-route-text{margin:0;max-height:110px;overflow-y:auto;padding:10px 11px;border:1px solid #2b4961;border-radius:8px;background:#081a2c;color:#cfebf7;font-size:11px;line-height:1.55;overflow-wrap:anywhere}
+.vlo .vlo-ts-foot{margin-top:auto;padding:13px 19px 18px;border-top:1px solid #294559;color:#90b5c9;font-size:10px;line-height:1.55}
+/* Liberar os controles de zoom, evitando que fiquem cobertos pelo painel. */
+.vlo .map-wrap:fullscreen .leaflet-top.leaflet-left,
+.vlo .map-wrap:-webkit-full-screen .leaflet-top.leaflet-left,
+.vlo .map-wrap.vlo-map-fullscreen-fallback .leaflet-top.leaflet-left{left:auto;right:13px;top:56px}
+.vlo .map-wrap:fullscreen .leaflet-top.leaflet-left .leaflet-control,
+.vlo .map-wrap:-webkit-full-screen .leaflet-top.leaflet-left .leaflet-control,
+.vlo .map-wrap.vlo-map-fullscreen-fallback .leaflet-top.leaflet-left .leaflet-control{margin-left:0;margin-right:0}
+/* Legenda fica sempre na área livre do radar quando o painel está aberto. */
+.vlo .map-wrap.vlo-telemetry-open:fullscreen .map-legend,
+.vlo .map-wrap.vlo-telemetry-open:-webkit-full-screen .map-legend,
+.vlo .map-wrap.vlo-map-fullscreen-fallback.vlo-telemetry-open .map-legend{left:calc(var(--vlo-telemetry-width) + 16px)}
+@media(max-width:640px){
+  .vlo .map-wrap{--vlo-telemetry-width:min(340px,85vw)}
+  .vlo .vlo-ts-head{padding:13px 13px}
+  .vlo .vlo-ts-content{padding:14px 12px}
+  .vlo .vlo-ts-foot{padding:12px}
+  .vlo .map-wrap.vlo-telemetry-open:fullscreen .map-legend,
+  .vlo .map-wrap.vlo-telemetry-open:-webkit-full-screen .map-legend,
+  .vlo .map-wrap.vlo-map-fullscreen-fallback.vlo-telemetry-open .map-legend{left:auto;right:10px;bottom:10px}
+}
+
   </style>
   <link rel="stylesheet" href="assets/js/raov-modal.css">
 </head>
@@ -799,6 +870,15 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
   <section class="operations" aria-label="Mapa e relação de voos">
     <div class="map-wrap" id="vlo-map-fullscreen-target">
       <div id="flight-map" aria-label="Mapa de posições atuais das aeronaves"></div>
+      <!-- V7.2 · Painel contextual apenas no radar em tela cheia. -->
+      <aside id="vlo-telemetry-sidebar" class="vlo-telemetry-sidebar" aria-label="Telemetria da aeronave selecionada" hidden>
+        <div class="vlo-ts-head">
+          <span class="vlo-ts-brand"><i class="fas fa-satellite-dish" aria-hidden="true"></i> FLIGHT TELEMETRY</span>
+          <button type="button" id="vlo-telemetry-close" class="vlo-ts-close" aria-label="Fechar painel de telemetria" title="Fechar painel de telemetria"><i class="fas fa-times" aria-hidden="true"></i></button>
+        </div>
+        <div id="vlo-telemetry-content" class="vlo-ts-content"></div>
+        <div class="vlo-ts-foot"><i class="fas fa-info-circle" aria-hidden="true"></i> Dados disponíveis da fonte selecionada. A atualização acompanha o radar, sem consultas extras.</div>
+      </aside>
       <button type="button" id="vlo-map-fullscreen" class="vlo-map-fullscreen-btn"
         title="Expandir radar em tela cheia" aria-label="Expandir radar em tela cheia" aria-pressed="false">
         <i class="fas fa-expand" aria-hidden="true"></i>
@@ -1217,8 +1297,8 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
   function focusRoute(f){
     if(!map)return;
     const points=routeBounds(f);
-    if(points.length>=2)map.fitBounds(L.latLngBounds(points),{padding:[60,60],maxZoom:8});
-    else if(points.length===1)map.flyTo(points[0],7);
+    if(points.length>=2)map.fitBounds(L.latLngBounds(points),fullscreenRouteOptions());
+    else if(points.length===1)flyToVisiblePosition(points[0],7);
   }
   function drawSimplified(f,color){
     const detail=detailCached(f.id);
@@ -1319,6 +1399,7 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
       loading?'Atualizando informações do voo...':
       detail?`Trajeto real registrado: ${pathLength} pontos. O histórico e os fixos dependem do que o NewSky fornece para cada voo.`:
       'Aguarde a consulta de detalhes. As aeronaves e as rotas simplificadas seguem disponíveis.';
+    updateFullscreenTelemetry();
   }
   function summaryCardHtml(f){
     // Somente os três campos existentes: identificação, piloto e rota/aeronave.
@@ -1330,6 +1411,7 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
     if(!f?.position || !map)return;
     clearIvaoSelection();
     pinnedFlightId=f.id;
+    updateFullscreenTelemetry(true);
     drawSelectedRoute();
     focusRoute(f);
     showSelectedPanel(f);
@@ -1415,7 +1497,7 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
     });
     map.on('click',()=>{pinnedFlightId=null;
       clearIvaoSelection();
-      el('selected-panel').hidden=true;drawSelectedRoute();});
+      el('selected-panel').hidden=true;drawSelectedRoute();updateFullscreenTelemetry();});
     // V6.3: quando o Grid muda de tamanho, atualiza a projeção interna do Leaflet.
     // O ResizeObserver também cobre redimensionamentos que não disparam window.resize.
     const mapElement=el('flight-map');
@@ -1549,8 +1631,8 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
     }
     el('route-hint').innerHTML=`<strong style="color:${routeColor}">${safe(p.callsign)} · IVAO</strong><br>${safe(p.dep)} → ${safe(p.arr)}<br>${(dep||arr)?'Rota esquemática: origem · posição · destino':'Posição atual · aguardando coordenadas dos aeroportos'}`;
     if(zoom){
-      if(routePts.length>1)map.fitBounds(L.latLngBounds(routePts),{padding:[60,60],maxZoom:8});
-      else map.flyTo(here,7);
+      if(routePts.length>1)map.fitBounds(L.latLngBounds(routePts),fullscreenRouteOptions());
+      else flyToVisiblePosition(here,7);
     }
   }
 
@@ -1560,6 +1642,7 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
     el('selected-panel').hidden=true;
     drawSelectedRoute();
     ivaoSelected=p;
+    updateFullscreenTelemetry(true);
     drawIvaoRoute(true);
     // Aproveita o índice de aeroportos já existente no Live Operations.
     if(!airportIndex){
@@ -1579,6 +1662,7 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
     if(ivaoSelected && newskyCallsigns.has(flightCallsignKey(ivaoSelected.callsign))){
       clearIvaoSelection();
       drawSelectedRoute();
+      updateFullscreenTelemetry();
     }
     for(const p of ivaoPilots){
       if(newskyCallsigns.has(flightCallsignKey(p.callsign)))continue;
@@ -1734,6 +1818,7 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
         renderIvaoAtc();
         ivaoAtcStatus(ivaoAtcs.length?'':'Sem ATC');
       }
+      updateFullscreenTelemetry();
     }catch(error){
       if(el('show-ivao').checked)ivaoStatus('Indisponível',true);
       if(el('show-ivao-atc').checked)ivaoAtcStatus('Indisponível',true);
@@ -1756,6 +1841,7 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
       clearIvaoSelection();
       ivaoStatus('');
       drawSelectedRoute();
+      updateFullscreenTelemetry();
     }
   }
   // ====================== FIM · CAMADA IVAO ======================
@@ -1764,6 +1850,127 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
     return L.divIcon({className:'flight-icon',iconSize:[32,32],iconAnchor:[16,16],popupAnchor:[0,-12],
       // O SVG aponta originalmente para o norte (000°); hdg gira o ícone no rumo real.
       html:`<div class="plane-marker ${f.airline.toLowerCase()}"><span class="plane-rot" style="--heading:${Number(f.position.heading)||0}deg"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 1.5 14.6 9 21 12v3l-7-1.7V20l3 2v1l-5-1.5L7 23v-1l3-2v-6.7L3 15v-3l6.4-3z"/></svg></span></div>`});
+  }
+
+
+  /* ============================================================
+     V7.2 — TELEMETRIA CONTEXTUAL À ESQUERDA NO FULLSCREEN
+     Dados oficiais já disponíveis do NewSky; fallback apenas
+     para VVX/VAX identificados exclusivamente na rede IVAO.
+     ============================================================ */
+  let telemetrySidebarDismissed=false;
+  function isFullscreenRadar(){
+    const wrap=el('vlo-map-fullscreen-target');
+    return !!wrap && (document.fullscreenElement===wrap ||
+      document.webkitFullscreenElement===wrap ||
+      wrap.classList.contains('vlo-map-fullscreen-fallback'));
+  }
+  function fullscreenSidebarWidth(){
+    const panel=el('vlo-telemetry-sidebar');
+    if(!isFullscreenRadar()||!panel||panel.hidden)return 0;
+    return Math.min(panel.getBoundingClientRect().width,Math.max(0,(map?.getSize()?.x||innerWidth)-160));
+  }
+  function fullscreenRouteOptions(){
+    const side=fullscreenSidebarWidth();
+    return {paddingTopLeft:[side+42,55],paddingBottomRight:[60,60],maxZoom:8};
+  }
+  function flyToVisiblePosition(point,zoom=7){
+    if(!map)return;
+    const side=fullscreenSidebarWidth();
+    if(!side){map.flyTo(point,zoom);return;}
+    map.setView(point,zoom,{animate:false});
+    map.panBy([-Math.round(side/2),0],{animate:false});
+  }
+  function sidebarValue(v,unit=''){
+    const n=num(v);
+    return n===null?'—':n.toLocaleString('pt-BR',{maximumFractionDigits:0})+(unit?' '+unit:'');
+  }
+  function sidebarDataRow(name,value){
+    return `<dt>${safe(name)}</dt><dd>${safe(firstText(value,'—'))}</dd>`;
+  }
+  function sidebarTile(name,value){
+    return `<div class="vlo-ts-metric"><small>${safe(name)}</small><strong>${safe(value)}</strong></div>`;
+  }
+  function sidebarHtmlForNewsky(f){
+    const v=detailCached(f.id),t=v?.telemetry||{},pos=f.position||{};
+    const company=f.airline==='VAX'?'VAX':'VVX';
+    const companyName=company==='VAX'?'Volar Virtual Academy':'Volar Virtual Airlines';
+    const altitude=sidebarValue(t.altitudeFt??pos.altitude,'ft');
+    const gs=sidebarValue(t.groundSpeedKt??pos.speed,'kt');
+    const ias=sidebarValue(t.indicatedSpeedKt,'kt');
+    const tas=sidebarValue(t.trueSpeedKt,'kt');
+    const vs=sidebarValue(t.verticalSpeedFpm,'ft/min');
+    const hdg=sidebarValue(t.heading??pos.heading,'°');
+    const location=pointValid(pos)?Number(pos.lat).toFixed(4)+', '+Number(pos.lon).toFixed(4):'—';
+    const planned=firstText(v?.plannedRoute);
+    return `<div class="vlo-ts-identity">`+
+        `<span class="vlo-ts-plane ${company.toLowerCase()}"><i class="fas fa-plane" aria-hidden="true"></i></span>`+
+        `<div><div class="vlo-ts-callsign ${company.toLowerCase()}">${safe(f.callsign)}</div>`+
+        `<div class="vlo-ts-company">${safe(companyName)}</div></div></div>`+
+      `<div class="vlo-ts-route"><span>${safe(f.dep)}</span><i class="fas fa-long-arrow-alt-right" aria-hidden="true"></i><span>${safe(f.arr)}</span></div>`+
+      `<div class="vlo-ts-badges"><span class="vlo-ts-badge ${company.toLowerCase()}">${company}</span>`+
+        `<span class="vlo-ts-badge">NEWSKY · AO VIVO</span></div>`+
+      `<div class="vlo-ts-section-title"><i class="fas fa-user-tie" aria-hidden="true"></i> INFORMAÇÕES DO VOO</div>`+
+      `<dl class="vlo-ts-data">`+
+        sidebarDataRow('Piloto',f.pilot)+sidebarDataRow('Aeronave',f.aircraft)+
+        sidebarDataRow('Rede',String(f.network||'NewSky').toUpperCase())+
+        sidebarDataRow('Simulador',f.simulator||'—')+
+        sidebarDataRow('Status','Em andamento')+
+      `</dl>`+
+      `<div class="vlo-ts-section-title"><i class="fas fa-tachometer-alt" aria-hidden="true"></i> TELEMETRIA</div>`+
+      `<div class="vlo-ts-metrics">`+
+        sidebarTile('ALTITUDE',altitude)+sidebarTile('GROUND SPEED',gs)+
+        sidebarTile('IAS',ias)+sidebarTile('TAS',tas)+
+        sidebarTile('VERTICAL SPEED',vs)+sidebarTile('HEADING',hdg)+
+      `</div>`+
+      `<div class="vlo-ts-section-title"><i class="fas fa-map-marked-alt" aria-hidden="true"></i> NAVEGAÇÃO</div>`+
+      `<dl class="vlo-ts-data">${sidebarDataRow('Posição (lat, lon)',location)}</dl>`+
+      (planned?`<div class="vlo-ts-section-title"><i class="fas fa-route" aria-hidden="true"></i> PLANO SIMBRIEF</div><p class="vlo-ts-route-text">${safe(planned)}</p>`:
+        `<p class="vlo-ts-source">${v?.error?'Plano detalhado temporariamente indisponível.':detailPending.has(f.id)?'Consultando dados detalhados já utilizados pelo radar...':'Plano detalhado não disponível para este voo.'}</p>`)+
+      `<p class="vlo-ts-source">Fonte: NewSky · dados sujeitos à disponibilidade da telemetria registrada.</p>`;
+  }
+  function sidebarHtmlForIvao(p){
+    const company=ivaoFlightKind(p)==='vax'?'VAX':'VVX';
+    const companyName=company==='VAX'?'Volar Virtual Academy':'Volar Virtual Airlines';
+    const position=Number(p.lat).toFixed(4)+', '+Number(p.lon).toFixed(4);
+    return `<div class="vlo-ts-identity">`+
+        `<span class="vlo-ts-plane ${company.toLowerCase()}"><i class="fas fa-plane" aria-hidden="true"></i></span>`+
+        `<div><div class="vlo-ts-callsign ${company.toLowerCase()}">${safe(p.callsign)}</div>`+
+        `<div class="vlo-ts-company">${safe(companyName)}</div></div></div>`+
+      `<div class="vlo-ts-route"><span>${safe(p.dep||'---')}</span><i class="fas fa-long-arrow-alt-right" aria-hidden="true"></i><span>${safe(p.arr||'---')}</span></div>`+
+      `<div class="vlo-ts-badges"><span class="vlo-ts-badge ${company.toLowerCase()}">${company}</span><span class="vlo-ts-badge">IVAO · SOMENTE REDE</span></div>`+
+      `<div class="vlo-ts-section-title"><i class="fas fa-plane-departure" aria-hidden="true"></i> INFORMAÇÕES DO VOO</div>`+
+      `<dl class="vlo-ts-data">`+
+        sidebarDataRow('Aeronave',p.aircraft||'—')+
+        sidebarDataRow('Rede','IVAO')+
+        sidebarDataRow('Status','Online na IVAO')+
+        sidebarDataRow('Simulador','—')+
+      `</dl>`+
+      `<div class="vlo-ts-section-title"><i class="fas fa-tachometer-alt" aria-hidden="true"></i> TELEMETRIA DISPONÍVEL</div>`+
+      `<div class="vlo-ts-metrics">`+
+        sidebarTile('ALTITUDE',sidebarValue(p.altitude,'ft'))+
+        sidebarTile('GROUND SPEED',sidebarValue(p.speed,'kt'))+
+        sidebarTile('HEADING',sidebarValue(p.heading,'°'))+
+        sidebarTile('IAS','—')+sidebarTile('TAS','—')+sidebarTile('VERTICAL SPEED','—')+
+      `</div>`+
+      `<div class="vlo-ts-section-title"><i class="fas fa-map-marker-alt" aria-hidden="true"></i> POSIÇÃO</div>`+
+      `<dl class="vlo-ts-data">${sidebarDataRow('Latitude / longitude',position)}</dl>`+
+      `<p class="vlo-ts-source">Fonte: IVAO · voo não encontrado na camada NewSky. Dados complementares não disponíveis aparecem como —.</p>`;
+  }
+  function updateFullscreenTelemetry(reopen=false){
+    const sidebar=el('vlo-telemetry-sidebar'),content=el('vlo-telemetry-content');
+    const wrap=el('vlo-map-fullscreen-target');
+    if(!sidebar||!content||!wrap)return;
+    if(reopen)telemetrySidebarDismissed=false;
+    const currentNewsky=pinnedFlightId?flights.find(f=>f.id===pinnedFlightId):null;
+    const currentIvao=!currentNewsky&&ivaoSelected&&ivaoFlightKind(ivaoSelected)!=='ivao'&&el('show-ivao')?.checked?ivaoSelected:null;
+    const shouldShow=isFullscreenRadar()&&!telemetrySidebarDismissed&&!!(currentNewsky||currentIvao);
+    sidebar.hidden=!shouldShow;
+    wrap.classList.toggle('vlo-telemetry-open',shouldShow);
+    if(!shouldShow)return;
+    const key=currentNewsky?'newsky:'+currentNewsky.id:'ivao:'+currentIvao.id;
+    if(sidebar.dataset.flightKey!==key){sidebar.scrollTop=0;sidebar.dataset.flightKey=key;}
+    content.innerHTML=currentNewsky?sidebarHtmlForNewsky(currentNewsky):sidebarHtmlForIvao(currentIvao);
   }
 
   /* V7.1 — Fullscreen Radar: mantém o mapa Leaflet e todas as camadas em uso. */
@@ -1788,12 +1995,22 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
         icon.classList.toggle('fa-expand',!expanded);
         icon.classList.toggle('fa-compress',expanded);
       }
+      updateFullscreenTelemetry();
     }
     function refreshMapSize(){
       if(!map)return;
       // A API Fullscreen altera o tamanho do recipiente; o Leaflet precisa reprojetar os tiles.
       requestAnimationFrame(()=>map.invalidateSize({pan:false,animate:false}));
-      setTimeout(()=>{if(map)map.invalidateSize({pan:false,animate:false});},180);
+      setTimeout(()=>{
+        if(!map)return;
+        map.invalidateSize({pan:false,animate:false});
+        // Ao expandir com uma aeronave previamente selecionada, reposiciona a rota
+        // na área visível à direita do painel, sem esconder o avião selecionado.
+        if(!active() || !fullscreenSidebarWidth())return;
+        const f=flights.find(item=>item.id===pinnedFlightId);
+        if(f?.position)focusRoute(f);
+        else if(ivaoSelected && ivaoFlightKind(ivaoSelected)!=='ivao')drawIvaoRoute(true);
+      },180);
     }
     function enterFallback(){
       if(fallback)return;
@@ -1841,6 +2058,11 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
     document.addEventListener('keydown',event=>{
       if(event.key==='Escape'&&fallback)exitFallback();
     });
+    el('vlo-telemetry-close')?.addEventListener('click',event=>{
+      event.stopPropagation();
+      telemetrySidebarDismissed=true;
+      updateFullscreenTelemetry();
+    });
     syncButton();
   }
 
@@ -1884,6 +2106,7 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
       renderIvaoTraffic();
       if(ivaoSelected)drawIvaoRoute(false);
     }
+    updateFullscreenTelemetry();
   }
   function createFlightElement(f){
     const button=document.createElement('button');
@@ -1981,6 +2204,7 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
       const timestamp=new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
       el('last-updated').textContent=(vvx.error||vax.error?'Consulta parcial':'Atualizado')+' · '+timestamp;
       el('service-sync').textContent=(vvx.error&&vax.error?'Última tentativa: ':vvx.error||vax.error?'Sincronização parcial: ':'Última sincronização: ')+timestamp;
+      updateFullscreenTelemetry();
     }finally{isFetching=false;el('refresh').disabled=false;el('refresh').textContent='↻ Atualizar agora';}
   }
   // Atualiza a interface do filtro antes da primeira busca, inclusive ao abrir por link da VAX.
