@@ -8,7 +8,7 @@
     <link rel="stylesheet" href="style.css">
     <link rel="icon" type="image/png" href="assets/LOGO_VOLAR_64x64_FAFICON_WEB.png">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
-    <link rel="stylesheet" href="assets/css/volar_performance_center.css?v=1.2.9">
+    <link rel="stylesheet" href="assets/css/volar_performance_center.css?v=1.2.10">
 </head>
 <body>
 <header class="navbar">
@@ -38,6 +38,32 @@
         <div id="vpf-evo-detail" class="vpf-evo-detail" aria-live="polite">Passe o mouse, toque ou selecione um ponto para detalhar.</div>
     </div>
     <p class="vpf-evo-footnote">Fonte: NewSky · Data real de partida (horário de Brasília) · Tempo contabilizado no resultado do voo. O histórico é limitado aos registros retornados, não aos totais acumulados dos KPIs acima. Datas extremas e dias sem registros podem refletir cobertura incompleta.</p>
+</section>
+<!-- V1.2.10 — Route Intelligence: mesmos registros do Flight & Hours Evolution -->
+<section class="vpf-panel vpf-routes" id="route-intelligence" aria-labelledby="vpf-route-title">
+  <header class="vpf-evo-head">
+    <div><h2 id="vpf-route-title"><i class="fas fa-route" aria-hidden="true"></i> Route Intelligence</h2><p>Rotas mais voadas · Histórico recente NewSky</p></div>
+    <span id="vpf-route-status" role="status">Consultando histórico…</span>
+  </header>
+  <div class="vpf-route-toolbar" aria-label="Filtros de rotas">
+    <label>Sentido da rota<select id="vpf-route-direction"><option value="one">Ida e volta separadas</option><option value="both">Ida e volta agrupadas</option></select></label>
+    <label>Classificação<select id="vpf-route-limit"><option value="5">Top 5</option><option value="10" selected>Top 10</option><option value="20">Top 20</option><option value="all">Todas as rotas</option></select></label>
+    <label>Ordenar por<select id="vpf-route-order"><option value="flights">Quantidade de voos</option><option value="minutes">Horas de voo</option><option value="rating">Rating médio</option></select></label>
+    <label>De (opcional)<input type="date" id="vpf-route-start"></label>
+    <label>Até (opcional)<input type="date" id="vpf-route-end"></label>
+    <button type="button" id="vpf-route-reset">Limpar filtros</button>
+  </div>
+  <div class="vpf-route-meta"><strong id="vpf-route-scope">Volar consolidada</strong><span id="vpf-route-coverage"></span></div>
+  <div class="vpf-route-kpis" id="vpf-route-kpis"></div>
+  <p id="vpf-route-message" role="status"></p>
+  <div id="vpf-route-results" hidden>
+    <div class="vpf-route-chart-head"><h3 id="vpf-route-chart-title">Rotas mais voadas</h3><span id="vpf-route-count"></span></div>
+    <div id="vpf-route-chart" class="vpf-route-chart" role="group" aria-labelledby="vpf-route-chart-title" tabindex="0"></div>
+    <h3 class="vpf-route-table-title">Detalhamento por rota</h3>
+    <div class="vpf-scroll vpf-route-table" tabindex="0" aria-label="Tabela de rotas"><table aria-label="Indicadores das rotas"><thead><tr><th>Pos.</th><th>Rota</th><th>Voos</th><th>Horas de voo</th><th>Distância (NM)</th><th>Rating médio</th><th>Participação</th></tr></thead><tbody id="vpf-route-table-body"></tbody></table></div>
+  </div>
+  <p class="vpf-evo-footnote">Fonte: NewSky. Ranking baseado nos voos recentes disponíveis, e não no histórico completo das companhias. A companhia acompanha o filtro principal do Performance Center. As datas seguem o horário de Brasília (UTC−3). Os filtros de período deste painel não alteram os demais indicadores.</p>
+  <p class="vpf-evo-footnote">A participação considera todos os voos com origem e destino válidos no período e companhia selecionados, inclusive os que não aparecem no Top escolhido. Rating médio calculado apenas com notas válidas (0 a 10). Distâncias são somadas a partir dos valores registrados. Um asterisco (*) indica que nem todos os voos da rota possuem o dado de distância ou rating correspondente.</p>
 </section>
 <div class="vpf-grid"><section class="vpf-panel vpf-wide"><h2><i class="fas fa-trophy"></i> Pilot Leaderboard</h2><p id="ranking-note"></p><div id="podium" class="vpf-podium"></div><div class="vpf-scroll"><table><thead><tr><th>Pos.</th><th>Piloto</th><th>Vínculo</th><th id="metric-head">Indicador</th><th>Experiência Volar</th></tr></thead><tbody id="ranking"></tbody></table></div><button class="vpf-expand" id="rank-toggle" type="button" aria-expanded="false" aria-controls="ranking" hidden>Ver ranking completo</button></section>
 <section class="vpf-panel"><h2><i class="fas fa-chart-bar"></i> Flight Ranking</h2><div id="rank-chart"></div><button class="vpf-expand" id="rank-chart-toggle" type="button" aria-expanded="false" aria-controls="rank-chart" hidden>Ver lista completa</button></section><section class="vpf-panel"><h2>Network Performance</h2><div id="networks"></div></section><section class="vpf-panel"><h2>Operational Performance</h2><div id="operations"></div></section><section class="vpf-panel"><h2>Experience &amp; Stars</h2><div id="stars"></div></section><section class="vpf-panel"><h2>Hall of Excellence</h2><div id="hall"></div></section><section class="vpf-panel"><h2>Aircraft Performance</h2><div id="aircraft"></div><button class="vpf-expand" id="aircraft-toggle" type="button" aria-expanded="false" aria-controls="aircraft" hidden>Ver mais aeronaves</button></section><section class="vpf-panel"><h2>Academy Progress · Road to VVX</h2><div id="academy"></div></section><section class="vpf-panel"><h2>Pilot Activity &amp; Engagement</h2><div id="activity"></div></section></div>
@@ -76,6 +102,6 @@ document.addEventListener("DOMContentLoaded", () => {
 <script src="assets/js/menu.js"></script>
 <script src="assets/js/footer.js"></script>
 <script src="assets/js/support.js"></script>
-<script src="assets/js/volar_performance_center.js?v=1.2.9"></script>
+<script src="assets/js/volar_performance_center.js?v=1.2.10"></script>
 </body>
 </html>
