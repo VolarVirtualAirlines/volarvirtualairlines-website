@@ -8,7 +8,7 @@
     <link rel="stylesheet" href="style.css">
     <link rel="icon" type="image/png" href="assets/LOGO_VOLAR_64x64_FAFICON_WEB.png">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
-    <link rel="stylesheet" href="assets/css/volar_performance_center.css?v=1.2.10">
+    <link rel="stylesheet" href="assets/css/volar_performance_center.css?v=1.2.11">
 </head>
 <body>
 <header class="navbar">
@@ -65,6 +65,33 @@
   <p class="vpf-evo-footnote">Fonte: NewSky. Ranking baseado nos voos recentes disponíveis, e não no histórico completo das companhias. A companhia acompanha o filtro principal do Performance Center. As datas seguem o horário de Brasília (UTC−3). Os filtros de período deste painel não alteram os demais indicadores.</p>
   <p class="vpf-evo-footnote">A participação considera todos os voos com origem e destino válidos no período e companhia selecionados, inclusive os que não aparecem no Top escolhido. Rating médio calculado apenas com notas válidas (0 a 10). Distâncias são somadas a partir dos valores registrados. Um asterisco (*) indica que nem todos os voos da rota possuem o dado de distância ou rating correspondente.</p>
 </section>
+<!-- V1.2.11 — Landing Performance Intelligence: melhor posição logo após Route Intelligence -->
+<section class="vpf-panel vpf-landing" id="landing-performance-intelligence" aria-labelledby="vpf-landing-title">
+  <header class="vpf-evo-head">
+    <div><h2 id="vpf-landing-title"><i class="fas fa-plane-arrival" aria-hidden="true"></i> Landing Performance Intelligence</h2><p>Top pousos por voo e por piloto · extraído do detalhamento NewSky</p></div>
+    <span id="vpf-landing-status" role="status">Preparando análise…</span>
+  </header>
+  <div class="vpf-landing-toolbar" aria-label="Filtros de pousos">
+    <label>Visualização<select id="vpf-landing-mode"><option value="flight">Top pousos por voo</option><option value="pilot">Top pilotos</option></select></label>
+    <label>Critério<select id="vpf-landing-order"><option value="rate">Menor FPM</option><option value="gforce">Menor G-Force</option></select></label>
+    <label>Classificação<select id="vpf-landing-limit"><option value="5">Top 5</option><option value="10" selected>Top 10</option><option value="20">Top 20</option><option value="all">Todos</option></select></label>
+    <label id="vpf-landing-min-wrap">Mínimo de pousos<select id="vpf-landing-min"><option value="2" selected>2 pousos</option><option value="3">3 pousos</option><option value="5">5 pousos</option></select></label>
+    <label>De (opcional)<input type="date" id="vpf-landing-start"></label>
+    <label>Até (opcional)<input type="date" id="vpf-landing-end"></label>
+    <button type="button" id="vpf-landing-reset">Limpar filtros</button>
+  </div>
+  <div class="vpf-landing-meta"><strong id="vpf-landing-scope">Volar consolidada</strong><span id="vpf-landing-coverage"></span></div>
+  <div class="vpf-landing-kpis" id="vpf-landing-kpis"></div>
+  <p id="vpf-landing-message" role="status"></p>
+  <div id="vpf-landing-results" hidden>
+    <div class="vpf-landing-chart-head"><h3 id="vpf-landing-chart-title">Landing performance</h3><span id="vpf-landing-count"></span></div>
+    <div id="vpf-landing-chart" class="vpf-landing-chart" role="group" aria-labelledby="vpf-landing-chart-title" tabindex="0"></div>
+    <h3 class="vpf-landing-table-title">Detalhamento dos pousos</h3>
+    <div class="vpf-scroll vpf-landing-table" tabindex="0" aria-label="Tabela de landing performance"><table aria-label="Indicadores de pouso"><thead id="vpf-landing-table-head"></thead><tbody id="vpf-landing-table-body"></tbody></table></div>
+  </div>
+  <p class="vpf-evo-footnote">Fonte: NewSky. Este painel analisa o detalhamento individual dos voos recentes retornados pelas fontes da VVX e da VAX. A companhia acompanha o filtro principal do Performance Center, e os filtros de período deste painel não alteram os demais indicadores.</p>
+  <p class="vpf-evo-footnote">A consulta dos pousos depende do acesso aos detalhes dos voos no NewSky e pode levar alguns segundos na primeira carga. Os resultados ficam limitados aos voos recentes disponíveis e às informações efetivamente registradas no detalhamento de cada voo.</p>
+</section>
 <div class="vpf-grid"><section class="vpf-panel vpf-wide"><h2><i class="fas fa-trophy"></i> Pilot Leaderboard</h2><p id="ranking-note"></p><div id="podium" class="vpf-podium"></div><div class="vpf-scroll"><table><thead><tr><th>Pos.</th><th>Piloto</th><th>Vínculo</th><th id="metric-head">Indicador</th><th>Experiência Volar</th></tr></thead><tbody id="ranking"></tbody></table></div><button class="vpf-expand" id="rank-toggle" type="button" aria-expanded="false" aria-controls="ranking" hidden>Ver ranking completo</button></section>
 <section class="vpf-panel"><h2><i class="fas fa-chart-bar"></i> Flight Ranking</h2><div id="rank-chart"></div><button class="vpf-expand" id="rank-chart-toggle" type="button" aria-expanded="false" aria-controls="rank-chart" hidden>Ver lista completa</button></section><section class="vpf-panel"><h2>Network Performance</h2><div id="networks"></div></section><section class="vpf-panel"><h2>Operational Performance</h2><div id="operations"></div></section><section class="vpf-panel"><h2>Experience &amp; Stars</h2><div id="stars"></div></section><section class="vpf-panel"><h2>Hall of Excellence</h2><div id="hall"></div></section><section class="vpf-panel"><h2>Aircraft Performance</h2><div id="aircraft"></div><button class="vpf-expand" id="aircraft-toggle" type="button" aria-expanded="false" aria-controls="aircraft" hidden>Ver mais aeronaves</button></section><section class="vpf-panel"><h2>Academy Progress · Road to VVX</h2><div id="academy"></div></section><section class="vpf-panel"><h2>Pilot Activity &amp; Engagement</h2><div id="activity"></div></section></div>
 <p class="vpf-footnote">Estatísticas acumuladas dos pilotos atualmente retornados pelas fontes. Não equivalem necessariamente aos totais históricos das companhias. Horários e dados sujeitos à atualização NewSky.</p>
@@ -102,6 +129,6 @@ document.addEventListener("DOMContentLoaded", () => {
 <script src="assets/js/menu.js"></script>
 <script src="assets/js/footer.js"></script>
 <script src="assets/js/support.js"></script>
-<script src="assets/js/volar_performance_center.js?v=1.2.10"></script>
+<script src="assets/js/volar_performance_center.js?v=1.2.11"></script>
 </body>
 </html>
