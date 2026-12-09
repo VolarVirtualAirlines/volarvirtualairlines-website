@@ -124,3 +124,41 @@
 #vpf .vpf-landing-badge{display:inline-flex;align-items:center;gap:6px;padding:4px 8px;border-radius:999px;background:#193349;color:#d8eef6;border:1px solid #29465c;font-size:11px;font-weight:700;margin-top:6px}#vpf .vpf-landing-badge i{color:#efd18c}
 #vpf .vpf-landing-table{margin-top:8px;max-height:520px;overflow:auto}#vpf .vpf-landing-table table{min-width:980px}#vpf .vpf-landing-table th{position:sticky;top:0;background:#102238}#vpf .vpf-landing-table th:nth-child(1),#vpf .vpf-landing-table td:nth-child(1){color:#b8ccdc}#vpf .vpf-landing-table th:nth-child(n+5),#vpf .vpf-landing-table td:nth-child(n+5){text-align:right;white-space:nowrap}
 @media(max-width:650px){#vpf .vpf-landing-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}#vpf .vpf-landing-toolbar{padding:10px}#vpf .vpf-landing-toolbar label{flex-basis:125px}#vpf .vpf-landing-chart{padding:8px 10px}#vpf .vpf-landing-bar-row{grid-template-columns:26px 1fr auto;gap:5px 8px}#vpf .vpf-landing-bar-row .vpf-landing-track{grid-column:2/-1;grid-row:2;height:10px}#vpf .vpf-landing-bar-row strong{grid-column:3;grid-row:1}}
+
+/* V1.2.12 — leitura compacta, pódio e identificação das companhias. */
+#vpf .vpf-landing{gap:12px}
+#vpf .vpf-landing-toolbar{display:grid;grid-template-columns:repeat(6,minmax(0,1fr)) auto;gap:10px;align-items:end}
+#vpf .vpf-landing-toolbar label{min-width:0;gap:5px}
+#vpf .vpf-landing-toolbar select,#vpf .vpf-landing-toolbar input,#vpf .vpf-landing-toolbar button{min-height:40px;max-width:100%;font-size:13px}
+#vpf .vpf-landing-toolbar .inactive{opacity:.55}
+#vpf .vpf-landing-chart{max-height:none;overflow:visible;margin:8px 0 18px;padding:5px 16px}
+#vpf .vpf-landing-bar-note{font-size:12px;margin:5px 0 0}
+#vpf .vpf-landing-bar-row{grid-template-columns:36px minmax(230px,1.1fr) minmax(100px,1fr) minmax(88px,auto);gap:12px;padding:9px 0;align-items:center}
+#vpf .vpf-landing-ident{min-width:0;line-height:1.4}
+#vpf .vpf-landing-ident b{display:inline;font-size:14px}
+#vpf .vpf-landing-ident>small{margin:2px 0 3px}
+#vpf .vpf-landing-position{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:8px;font-size:12px;font-weight:700;color:#b8ccdc;background:#172d42;font-variant-numeric:tabular-nums}
+#vpf .vpf-landing-position.gold{color:#f4d38a;background:#483b24;border:1px solid #9a7b40}
+#vpf .vpf-landing-position.silver{color:#e3ebf4;background:#344355;border:1px solid #73869a}
+#vpf .vpf-landing-position.bronze{color:#f0b99a;background:#47352e;border:1px solid #9a6a4c}
+#vpf .vpf-landing-track{height:10px}
+#vpf .vpf-landing-bar-row.vvx .vpf-landing-track>span{background:#52dbe5}
+#vpf .vpf-landing-bar-row.vax .vpf-landing-track>span{background:#b58cff}
+#vpf .vpf-landing-bar-row.mixed .vpf-landing-track>span{background:linear-gradient(90deg,#52dbe5,#b58cff)}
+#vpf .vpf-landing-company{display:inline-block;padding:2px 6px;border-radius:5px;font-size:10px;line-height:1.4;font-weight:800;vertical-align:middle;white-space:nowrap}
+#vpf .vpf-landing-company.vvx{background:#163c46;color:#63e1e5;border:1px solid #30616a}
+#vpf .vpf-landing-company.vax{background:#352c50;color:#d5baff;border:1px solid #5b477e}
+#vpf .vpf-landing-quality{display:inline-block;font-size:11px;color:#b8ccdc;line-height:1.45}
+#vpf .vpf-landing-quality.excellent{color:#85e1b2}
+#vpf .vpf-landing-quality.penalty,#vpf .vpf-landing-issue{color:#efd18c}
+#vpf .vpf-landing-issue{display:block;font-size:11px}
+#vpf .vpf-landing-table{max-height:none;overflow-x:auto;overflow-y:visible}
+#vpf .vpf-landing-table table{min-width:930px;table-layout:auto}
+#vpf .vpf-landing-table th{position:static}
+#vpf .vpf-landing-table td{vertical-align:middle;padding:9px 10px}
+#vpf .vpf-landing-table th{padding:10px}
+#vpf .vpf-landing-table td:nth-child(4),#vpf .vpf-landing-table th:nth-child(4){text-align:left}
+#vpf .vpf-landing-table td:nth-child(8){white-space:normal}
+#vpf .vpf-landing-table td small{font-size:11px}
+@media(max-width:1250px){#vpf .vpf-landing-toolbar{grid-template-columns:repeat(3,minmax(0,1fr))}#vpf .vpf-landing-toolbar button{justify-self:start}}
+@media(max-width:650px){#vpf .vpf-landing-toolbar{grid-template-columns:repeat(2,minmax(0,1fr))}#vpf .vpf-landing-chart{padding:5px 10px}#vpf .vpf-landing-bar-row{grid-template-columns:30px minmax(0,1fr) auto;gap:5px 8px}#vpf .vpf-landing-bar-row .vpf-landing-track{grid-column:2/-1;grid-row:2;height:8px}#vpf .vpf-landing-bar-row strong{grid-column:3;grid-row:1;font-size:12px}#vpf .vpf-landing-position{width:27px;height:27px}#vpf .vpf-landing-ident b{font-size:13px}}
