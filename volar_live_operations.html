@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- Volar Live Operations V7.3 — Fullscreen Flight Cards (Right) + Telemetry (Left) | Base V7.2 preservada -->
+<!-- Volar Live Operations V7.3.1 — Fullscreen Flight Cards: altitude e velocidade | Base V7.3 preservada -->
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8">
@@ -1266,8 +1266,12 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
         lon = num(p.coordinates[0]);lat = num(p.coordinates[1]);
       }
       if(lat!==null && lon!==null && lat>=-90 && lat<=90 && lon>=-180 && lon<=180){
+        // NewSky: a posição costuma estar em lastState.location, enquanto GS
+        // fica em lastState.speed.gs. Lemos ambos sem inferir valores ausentes.
         return {lat,lon,heading:num(p.hdg ?? p.heading ?? p.track ?? p.bearing) ?? 0,
-          altitude:num(p.altitude ?? p.alt ?? p.altFt),speed:num(p.groundSpeed ?? p.groundspeed ?? p.gs ?? p.speed)};
+          altitude:num(p.altitude ?? p.alt ?? p.altFt ?? get(raw,'lastState.altitude') ?? get(raw,'lastState.location.alt')),
+          speed:num(p.groundSpeed ?? p.groundspeed ?? p.gs ?? p.speed ??
+            get(raw,'lastState.speed.gs') ?? get(raw,'lastState.groundSpeed') ?? get(raw,'lastState.gs'))};
       }
     }
     return null;
@@ -2122,14 +2126,75 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
     }
     updateFullscreenFlightCards();
   }
+  // V7.3.1 — Dá preferência à telemetria detalhada do NewSky, depois à
+  // telemetria da lista de voos. IVAO mantém sua própria altitude/GS.
+  function fullscreenCardFlightTelemetry(entry){
+    if(entry.source==='ivao')return {altitude:entry.pilot?.altitude,speed:entry.pilot?.speed};
+    const f=entry.flight;
+    const detail=detailCached(f.id)?.telemetry;
+    return {altitude:detail?.altitudeFt ?? f.position?.altitude ?? null,
+      speed:detail?.groundSpeedKt ?? f.position?.speed ?? null};
+  }
+  function fullscreenCardAltitude(value){
+    const altitude=num(value);
+    if(altitude===null)return '—';
+    // Alta altitude: flight level indicativo. Abaixo, altitude em pés, evitando
+    // classificar automaticamente como FL um voo que ainda usa QNH.
+    return altitude>=18000 ? 'FL'+String(Math.round(altitude/100)).padStart(3,'0'):
+      sidebarValue(altitude,'ft');
+  }
+
+  // Os voos NewSky nem sempre trazem altitude/GS no endpoint resumido.
+  // Só quando necessário, a tela cheia reutiliza /api/operacoes-detalhe,
+  // que já atende ao painel esquerdo. No máximo duas consultas em paralelo.
+  const fullscreenCardDetailQueue=[];
+  const fullscreenCardDetailIds=new Set();
+  let fullscreenCardDetailActive=0;
+  const FULLSCREEN_CARD_DETAIL_CONCURRENCY=2;
+  function drainFullscreenCardDetailQueue(){
+    while(isFullscreenRadar() && fullscreenCardDetailActive<FULLSCREEN_CARD_DETAIL_CONCURRENCY &&
+      fullscreenCardDetailQueue.length){
+      const f=fullscreenCardDetailQueue.shift();
+      if(detailCached(f.id)){
+        fullscreenCardDetailIds.delete(f.id);
+        continue;
+      }
+      fullscreenCardDetailActive++;
+      void fetchDetails(f).catch(error=>{
+        console.warn('[Volar Fullscreen Cards] Consulta de telemetria indisponível:',error);
+      }).finally(()=>{
+        fullscreenCardDetailActive--;
+        fullscreenCardDetailIds.delete(f.id);
+        if(isFullscreenRadar())updateFullscreenFlightCards();
+        drainFullscreenCardDetailQueue();
+      });
+    }
+  }
+  function requestFullscreenCardDetails(entries){
+    if(!isFullscreenRadar())return;
+    for(const entry of entries){
+      if(entry.source!=='newsky')continue;
+      const f=entry.flight;
+      if(!/^[a-f0-9]{24}$/i.test(f.newskyId))continue;
+      const data=fullscreenCardFlightTelemetry(entry);
+      if(num(data.altitude)!==null && num(data.speed)!==null)continue;
+      // O cache existente evita chamadas repetidas, inclusive em erros temporários.
+      if(detailCached(f.id)||fullscreenCardDetailIds.has(f.id)||detailPending.has(f.id))continue;
+      fullscreenCardDetailIds.add(f.id);
+      fullscreenCardDetailQueue.push(f);
+    }
+    drainFullscreenCardDetailQueue();
+  }
+
   function renderFullscreenFlightCard(entry){
     const f=entry.flight,p=entry.pilot;
     const code=f?.callsign||p?.callsign||'—';
     const dep=f?.dep||p?.dep||'---',arr=f?.arr||p?.arr||'---';
     const aircraft=f?.aircraft||p?.aircraft||'—';
     const pilot=f?.pilot||'IVAO · Piloto da Volar';
-    const pos=f?.position||p;
-    const alt=sidebarValue(pos?.altitude,'ft'),speed=sidebarValue(pos?.speed,'kt');
+    const telemetry=fullscreenCardFlightTelemetry(entry);
+    const alt=fullscreenCardAltitude(telemetry.altitude);
+    const speed=sidebarValue(telemetry.speed,'kt');
     const active=entry.source==='newsky'?pinnedFlightId===f.id:
       !!ivaoSelected&&entry.key==='ivao:'+flightCallsignKey(ivaoSelected.callsign);
     const button=document.createElement('button');
@@ -2137,7 +2202,7 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
     button.dataset.company=entry.company;
     button.dataset.flightKey=entry.key;
     button.setAttribute('aria-pressed',String(active));
-    button.setAttribute('aria-label',`${code}, ${entry.company}, ${dep} para ${arr}, ${aircraft}. Clique para abrir a telemetria à esquerda.`);
+    button.setAttribute('aria-label',`${code}, ${entry.company}, ${dep} para ${arr}, ${aircraft}, altitude ${alt}, velocidade solo ${speed}. Clique para abrir a telemetria à esquerda.`);
     button.innerHTML=`<span class="vlo-fc-main"><span class="vlo-fc-call">${safe(code)}</span>`+
       `<span class="vlo-fc-badge ${entry.source==='ivao'?'ivao':''}">${entry.source==='ivao'?'IVAO':'NEWSKY'}</span></span>`+
       `<span class="vlo-fc-route">${safe(dep)} <span class="arrow">→</span> ${safe(arr)}</span>`+
@@ -2164,6 +2229,9 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
     }
     list.replaceChildren(content);
     list.scrollTop=scroll;
+    // Busca dados complementares apenas para cards NewSky incompletos,
+    // exclusivamente enquanto o radar estiver em tela cheia.
+    requestFullscreenCardDetails(entries);
     const foot=el('vlo-fc-foot');
     foot.textContent='Selecione um card ou uma aeronave para ver a telemetria à esquerda.';
     panel.classList.toggle('vlo-fc-collapsed',fullscreenCardsCollapsed);
