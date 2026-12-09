@@ -1,4 +1,4 @@
-/* VOLAR PERFORMANCE CENTER V1.2.8 — textos refinados e painéis mais intuitivos */
+/* VOLAR PERFORMANCE CENTER V1.2.11 — Landing Performance Intelligence integrado */
  document.addEventListener('DOMContentLoaded', () => {
  'use strict';
  const $=id=>document.getElementById(id), esc=v=>String(v??'—').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -291,9 +291,167 @@ document.addEventListener('DOMContentLoaded', () => {
     $('vpf-route-reset').addEventListener('click',()=>{for(const [k,v] of Object.entries({direction:'one',limit:'10',order:'flights',start:'',end:''}))$('vpf-route-'+k).value=v;refreshRoutes();});
   }
 
+
+  // V1.2.11 — Landing Performance Intelligence: melhor encaixe abaixo de Route Intelligence.
+  const landingCacheKey='vpf-landing-cache-v1.2.11';
+  let landingCache=new Map();
+  try{const saved=JSON.parse(localStorage.getItem(landingCacheKey)||'[]');if(Array.isArray(saved))saved.forEach(item=>{if(item&&typeof item.id==='string')landingCache.set(item.id,item);});}catch(_e){}
+  const persistLandingCache=()=>{try{localStorage.setItem(landingCacheKey,JSON.stringify([...landingCache.values()].slice(-400)));}catch(_e){}};
+  const strip=v=>String(v||'').replace(/<br\s*\/?>/gi,' · ').replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim();
+  const landingState={loading:false,processed:0,total:0,errors:0,unauth:false,forbidden:false,scope:'all'};
+  const landingFmt=v=>v==null?'—':`−${Math.round(v)} fpm`;
+  const gFmt=v=>v==null?'—':new Intl.NumberFormat('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2}).format(v)+' G';
+  const ratingFmt=v=>v==null?'—':new Intl.NumberFormat('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2}).format(v);
+  function parseLandingDetail(data,row){
+    const violations=Array.isArray(data?.result?.violations)?data.result.violations:[];
+    const landingViolation=violations.find(v=>v?.entry?.type==='landing'&&v?.entry?.payload?.touchDown)||null;
+    const logEntries=Array.isArray(data?.log)?data.log:[];
+    const logLanding=logEntries.find(v=>v?.type==='landing'&&v?.payload?.touchDown)||logEntries.find(v=>v?.payload?.touchDown)||null;
+    const payload=landingViolation?.entry?.payload||logLanding?.payload||null;
+    const touch=payload?.touchDown;
+    const rate=numeric(touch?.rate), gForce=numeric(touch?.gForce);
+    if(rate===null&&gForce===null)return null;
+    const title=strip(landingViolation?.title||'');
+    const distMatch=title.match(/Distance from threshold:\s*([\d.,]+)m/i);
+    const avgMatch=title.match(/Average centerline deviation:\s*([\d.,]+)m/i);
+    const maxMatch=title.match(/Max centerline deviation:\s*([\d.,]+)m/i);
+    const toNumber=s=>s?Number(String(s).replace(',','.')):null;
+    const flightCode=((typeof data?.airline?.icao==='string'?data.airline.icao:row.key)||'').toUpperCase()+(data?.flightNumber?String(data.flightNumber):'');
+    const route=[data?.ofp?.origin?.icao||row.origin,data?.ofp?.destination?.icao||row.destination].filter(Boolean).join(' → ');
+    return {
+      id:row.id,
+      company:(typeof data?.airline?.icao==='string'?data.airline.icao:row.key).toUpperCase(),
+      pilotId:typeof data?.pilot?._id==='string'?data.pilot._id:'',
+      pilotName:typeof data?.pilot?.fullname==='string'&&data.pilot.fullname.trim()?data.pilot.fullname.trim():'Piloto Volar',
+      flightCode:flightCode||row.id.slice(0,8).toUpperCase(),
+      route:route||'—',
+      aircraft:(typeof data?.aircraft?.name==='string'&&data.aircraft.name.trim()?data.aircraft.name.trim():(typeof data?.aircraft?.icaocode==='string'?data.aircraft.icaocode:'Aeronave')),
+      rate,gForce,
+      quality:(title.split('·')[0].split(':')[0]||'Touchdown').trim(),
+      qualityDetail:title,
+      touchDistance:toNumber(distMatch?.[1]),
+      centerAvg:toNumber(avgMatch?.[1]),
+      centerMax:toNumber(maxMatch?.[1]),
+      rating:row.rating,
+      day:row.day,
+      minutes:row.minutes
+    };
+  }
+  async function fetchLandingDetail(row){
+    const url=`https://newsky.app/api/flight/${encodeURIComponent(row.id)}/5`;
+    try{
+      const r=await fetch(url,{credentials:'include',cache:'no-store',mode:'cors',signal:AbortSignal.timeout(15000)});
+      if(r.status===401){landingState.unauth=true;return;}
+      if(r.status===403){landingState.forbidden=true;return;}
+      if(!r.ok){landingState.errors++;return;}
+      const parsed=parseLandingDetail(await r.json(),row);
+      if(parsed){landingCache.set(row.id,parsed);}else landingState.errors++;
+    }catch(_e){landingState.errors++;}
+  }
+  async function ensureLandingData(scope,rows){
+    if(!$('landing-performance-intelligence')||landingState.loading||landingState.unauth||landingState.forbidden)return;
+    const missing=rows.filter(r=>!landingCache.has(r.id));
+    if(!missing.length){landingState.total=rows.length;landingState.processed=rows.filter(r=>landingCache.has(r.id)).length;return;}
+    landingState.loading=true;landingState.scope=scope;landingState.total=rows.length;landingState.processed=rows.length-missing.length;landingState.errors=0;
+    renderLanding(scope,getView(scope));
+    const queue=[...missing];
+    const workers=Array.from({length:Math.min(6,queue.length)},()=> (async()=>{while(queue.length&&!landingState.unauth&&!landingState.forbidden){const row=queue.shift();if(!row)break;await fetchLandingDetail(row);landingState.processed++;if(landingState.processed%3===0)renderLanding(scope,getView(scope));}})());
+    await Promise.all(workers);
+    landingState.loading=false;persistLandingCache();renderLanding(scope,getView(scope));
+  }
+  function getLandingRows(view){return view.rows.map(r=>landingCache.get(r.id)).filter(Boolean).map(item=>({...item}));}
+  function landingCoverage(list){if(!list.length)return ''; const ordered=list.map(x=>x.day).sort(); return `Registros disponíveis: ${date(ordered[0])} a ${date(ordered.at(-1))}`;}
+  function landingMetric(item,order,mode){return order==='gforce' ? item.gForce : (mode==='pilot'?item.avgRate:item.rate);}
+  function renderLanding(scope,view){
+    if(!$('landing-performance-intelligence'))return;
+    const mode=$('vpf-landing-mode').value, order=$('vpf-landing-order').value, limit=$('vpf-landing-limit').value;
+    const from=$('vpf-landing-start').value, to=$('vpf-landing-end').value, minCount=Math.max(1,Number($('vpf-landing-min').value)||2);
+    $('vpf-landing-scope').textContent=labels[scope];
+    $('vpf-landing-coverage').textContent=landingCoverage(view.rows);
+    $('vpf-landing-min-wrap').style.opacity=mode==='pilot'?'1':'.65';
+    $('vpf-landing-min').disabled=mode!=='pilot';
+    const status=$('vpf-landing-status'),message=$('vpf-landing-message');
+    let items=getLandingRows(view).filter(x=>(!from||x.day>=from)&&(!to||x.day<=to));
+    const badRange=from&&to&&from>to;
+    const notes=[];
+    if(landingState.loading){status.className='partial';status.textContent=`Consultando pousos… ${fmt.format(Math.min(landingState.processed,landingState.total))}/${fmt.format(landingState.total||0)}`;notes.push('Buscando os detalhes dos voos recentes no NewSky.');}
+    else if(landingState.unauth){status.className='error';status.textContent='Acesso ao NewSky necessário';notes.push('Faça login no NewSky no mesmo navegador e clique em Atualizar dados para habilitar a análise de pousos.');}
+    else if(landingState.forbidden){status.className='error';status.textContent='Detalhamento não autorizado';notes.push('O NewSky não autorizou a consulta detalhada de alguns voos nesta sessão.');}
+    else if(!view.ready.length){status.className='error';status.textContent='Histórico indisponível';notes.push('Não foi possível carregar a base de voos recentes para iniciar a análise de pousos.');}
+    else if(!items.length){status.className='partial';status.textContent='Aguardando dados de pouso';notes.push('Os voos recentes foram carregados, mas ainda não há detalhamento de pouso suficiente para exibir o ranking.');}
+    else {const expected=view.rows.length; status.className=items.length<expected?'partial':'ready'; status.textContent=items.length<expected?`Dados parciais · ${fmt.format(items.length)}/${fmt.format(expected)} pousos`: 'Landing performance disponível';}
+    if(badRange)notes.push('A data inicial deve ser anterior ou igual à data final.');
+    let data=[];
+    if(!badRange){
+      if(mode==='flight'){
+        data=items.filter(x=>landingMetric(x,order,'flight')!==null).sort((a,b)=>(landingMetric(a,order,'flight')??9999)-(landingMetric(b,order,'flight')??9999)||(a.rate??9999)-(b.rate??9999)||a.flightCode.localeCompare(b.flightCode));
+        data=data.map((x,i,arr)=>({...x,pos:i>0&&landingMetric(x,order,'flight')===landingMetric(arr[i-1],order,'flight')?arr[i-1].pos:i+1}));
+      }else{
+        const groups=new Map();
+        for(const item of items){
+          const key=item.pilotId||item.pilotName;
+          if(!groups.has(key))groups.set(key,{pilotId:item.pilotId,pilotName:item.pilotName,companies:new Set(),count:0,rateSum:0,gSum:0,ratingSum:0,ratingCount:0,bestRate:null,bestG:null,bestFlight:null,latestDay:item.day});
+          const g=groups.get(key);g.companies.add(item.company);g.count++;g.rateSum+=(item.rate??0);g.gSum+=(item.gForce??0);if(item.rating!==null){g.ratingSum+=item.rating;g.ratingCount++;}
+          g.bestRate=g.bestRate===null||((item.rate??9999)<g.bestRate)?item.rate:g.bestRate; g.bestG=g.bestG===null||((item.gForce??9999)<g.bestG)?item.gForce:g.bestG;
+          if(!g.bestFlight||((order==='gforce'?item.gForce:item.rate)??9999) < ((order==='gforce'?g.bestFlight.gForce:g.bestFlight.rate)??9999)) g.bestFlight=item;
+          if(item.day>g.latestDay)g.latestDay=item.day;
+        }
+        data=[...groups.values()].filter(g=>g.count>=minCount).map(g=>({
+          ...g, company:[...g.companies].sort().join(' + '), avgRate:g.count?g.rateSum/g.count:null, avgG:g.count?g.gSum/g.count:null, avgRating:g.ratingCount?g.ratingSum/g.ratingCount:null,
+          route:g.bestFlight?.route||'—', aircraft:g.bestFlight?.aircraft||'—', quality:g.bestFlight?.quality||'Touchdown'
+        })).filter(g=>landingMetric(g,order,'pilot')!==null).sort((a,b)=>(landingMetric(a,order,'pilot')??9999)-(landingMetric(b,order,'pilot')??9999)||(a.count-b.count)||a.pilotName.localeCompare(b.pilotName));
+        data=data.map((x,i,arr)=>({...x,pos:i>0&&landingMetric(x,order,'pilot')===landingMetric(arr[i-1],order,'pilot')?arr[i-1].pos:i+1}));
+      }
+    }
+    const shown=limit==='all'?data:data.slice(0,Number(limit));
+    const totalFlights=items.length;
+    const expected=view.rows.length;
+    const bestFlight=data[0]||null;
+    const bestPilot=mode==='pilot'?(data[0]?.pilotName||'—'):((()=>{const map=new Map();items.forEach(x=>map.set(x.pilotName,(map.get(x.pilotName)||0)+1));return [...map.entries()].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]))[0]?.[0]||'—';})());
+    $('vpf-landing-kpis').innerHTML=[
+      ['Pousos analisados', view.ready.length&&!badRange?fmt.format(totalFlights):'—'],
+      ['Melhor referência', bestFlight ? (mode==='pilot'?bestPilot:bestFlight.flightCode) : '—'],
+      ['Melhor FPM', bestFlight&&((mode==='pilot'?bestFlight.avgRate:bestFlight.rate)!==null)?landingFmt(mode==='pilot'?bestFlight.avgRate:bestFlight.rate):'—'],
+      ['Melhor G-Force', bestFlight&&((mode==='pilot'?bestFlight.avgG:bestFlight.gForce)!==null)?gFmt(mode==='pilot'?bestFlight.avgG:bestFlight.gForce):'—']
+    ].map(([l,v])=>`<div><small>${esc(l)}</small><strong>${esc(v)}</strong></div>`).join('');
+    if(!landingState.loading&&view.ready.length&&expected&&items.length<expected&&!landingState.unauth&&!landingState.forbidden)notes.push(`Painel em construção dinâmica: ${fmt.format(items.length)} de ${fmt.format(expected)} voos recentes já tiveram o pouso detalhado processado nesta sessão.`);
+    if(mode==='pilot')notes.push(`Ranking de pilotos considera média de pouso e mínimo de ${fmt.format(minCount)} pousos válidos.`);
+    if(landingState.errors)notes.push(`${fmt.format(landingState.errors)} consulta(s) de detalhe não retornaram um pouso utilizável.`);
+    if(!shown.length && !landingState.loading && !landingState.unauth && !landingState.forbidden && view.ready.length)notes.push('Nenhum resultado elegível para os filtros selecionados.');
+    message.textContent=notes.join(' '); message.className=notes.length?'warn':'';
+    $('vpf-landing-results').hidden=!shown.length;
+    $('vpf-landing-count').textContent=shown.length?`${fmt.format(shown.length)} de ${fmt.format(data.length)} ${mode==='pilot'?'pilotos':'pousos'}`:'';
+    $('vpf-landing-chart-title').textContent=mode==='pilot'?(order==='gforce'?'Pilotos com menor média de G-Force':'Pilotos com menor média de FPM'):(order==='gforce'?'Pousos com menor G-Force':'Pousos com menor FPM');
+    const metricValue=x=>landingMetric(x,order,mode);
+    const vals=shown.map(metricValue).filter(v=>v!==null); const max=Math.max(1,...vals), min=Math.min(...vals,0); const span=Math.max(1,max-min);
+    const width=v=>Math.max(14,100-((v-min)/span)*86);
+    $('vpf-landing-chart').classList.toggle('vax',scope==='vax');
+    $('vpf-landing-chart').innerHTML=shown.map(item=>{
+      const primary=mode==='pilot'?item.pilotName:item.flightCode;
+      const secondary=mode==='pilot'?`${item.company} · ${fmt.format(item.count)} pousos · melhor voo ${item.bestFlight?.flightCode||'—'}`:`${item.pilotName} · ${item.route} · ${item.aircraft}`;
+      const badge=mode==='pilot'?`<span class="vpf-landing-badge"><i class="fas fa-award" aria-hidden="true"></i>${esc(item.quality||'Melhor toque')}</span>`:`<span class="vpf-landing-badge"><i class="fas fa-award" aria-hidden="true"></i>${esc(item.quality||'Touchdown')}</span>`;
+      const right=order==='gforce'?gFmt(mode==='pilot'?item.avgG:item.gForce):landingFmt(mode==='pilot'?item.avgRate:item.rate);
+      return `<div class="vpf-landing-bar-row${item.pos===1?' first':''}"><span class="vpf-landing-position">${item.pos===null?'—':item.pos+'º'}</span><div><b>${esc(primary)}</b><small>${esc(secondary)}</small>${badge}</div><div class="vpf-landing-track" aria-hidden="true"><span style="width:${width(metricValue(item))}%"></span></div><strong>${esc(right)}</strong></div>`;
+    }).join('');
+    if(mode==='flight'){
+      $('vpf-landing-table-head').innerHTML='<tr><th>Pos.</th><th>Voo</th><th>Piloto</th><th>Rota</th><th>FPM</th><th>G-Force</th><th>Rating</th><th>Toque</th><th>Dist. toque</th></tr>';
+      $('vpf-landing-table-body').innerHTML=shown.map(item=>`<tr><td>${item.pos===null?'—':item.pos+'º'}</td><td><b>${esc(item.flightCode)}</b><br><small>${esc(item.aircraft)}</small></td><td>${esc(item.pilotName)}</td><td>${esc(item.route)}</td><td>${esc(landingFmt(item.rate))}</td><td>${esc(gFmt(item.gForce))}</td><td>${esc(ratingFmt(item.rating))}</td><td>${esc(item.quality||'Touchdown')}</td><td>${item.touchDistance!=null?esc(fmt.format(item.touchDistance)+' m'):'—'}</td></tr>`).join('');
+    }else{
+      $('vpf-landing-table-head').innerHTML='<tr><th>Pos.</th><th>Piloto</th><th>Vínculo</th><th>Pousos</th><th>Média FPM</th><th>Melhor FPM</th><th>Média G</th><th>Rating médio</th><th>Melhor voo</th></tr>';
+      $('vpf-landing-table-body').innerHTML=shown.map(item=>`<tr><td>${item.pos===null?'—':item.pos+'º'}</td><td><b>${esc(item.pilotName)}</b></td><td>${esc(item.company)}</td><td>${esc(fmt.format(item.count))}</td><td>${esc(landingFmt(item.avgRate))}</td><td>${esc(landingFmt(item.bestRate))}</td><td>${esc(gFmt(item.avgG))}</td><td>${esc(ratingFmt(item.avgRating))}</td><td>${esc(item.bestFlight?.flightCode||'—')}</td></tr>`).join('');
+    }
+  }
+  function refreshLanding(){const scope=$('scope').value,view=getView(scope);renderLanding(scope,view);if(view.ready.length&&!landingState.unauth&&!landingState.forbidden)ensureLandingData(scope,view.rows);}
+  if($('landing-performance-intelligence')){
+    ['mode','order','limit','min','start','end'].forEach(k=>$('vpf-landing-'+k).addEventListener('change',refreshLanding));
+    $('vpf-landing-reset').addEventListener('click',()=>{for(const [k,v] of Object.entries({mode:'flight',order:'rate',limit:'10',min:'2',start:'',end:''}))$('vpf-landing-'+k).value=v;refreshLanding();});
+  }
+
   function render(){
     const scope=$('scope').value,view=getView(scope), {group,buckets}=aggregate(view);
     renderRoutes(scope,view);
+    renderLanding(scope,view);
+    if(view.ready.length&&!landingState.loading&&!landingState.unauth&&!landingState.forbidden)ensureLandingData(scope,view.rows);
     const status=$('vpf-evo-status');
     status.className=view.loading?'':!view.ready.length?'error':view.partial?'partial':'ready';
     status.textContent=view.loading?'Consultando histórico…':!view.ready.length?'Histórico indisponível':view.partial?'Dados parciais · '+view.ready.length+'/'+(scope==='all'?2:1)+' fontes':'Histórico disponível';
