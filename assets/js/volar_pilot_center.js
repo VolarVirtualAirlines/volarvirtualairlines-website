@@ -1,4 +1,4 @@
-/* VOLAR PILOT CENTER V1.6.5 — integração VVX / VAX, perfil global e Experience Badge */
+/* VOLAR PILOT CENTER V1.6.6 — integração VVX / VAX, perfil global, Experience Badge e Network Participation */
 document.addEventListener('DOMContentLoaded', async () => {
   const $ = (id) => document.getElementById(id);
   const esc = (v) => String(v ?? '—').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -239,6 +239,39 @@ $('vpc-stats').innerHTML = [
     const s = x.stats ?? {};
     const rating = num(s.rating);
 
+    // V1.6.6 — Participação por rede
+    const totalFlights = num(s.flights);
+    const ivaoFlights = num(s.online?.ivao);
+    const vatsimFlights = num(s.online?.vatsim);
+
+    const newskyFlights =
+        totalFlights !== null &&
+        ivaoFlights !== null &&
+        vatsimFlights !== null &&
+        totalFlights >= ivaoFlights + vatsimFlights
+            ? totalFlights - ivaoFlights - vatsimFlights
+            : null;
+
+    const networkInconsistent =
+        totalFlights !== null &&
+        ivaoFlights !== null &&
+        vatsimFlights !== null &&
+        ivaoFlights + vatsimFlights > totalFlights;
+
+    const participation = (flights) => {
+        if (
+            totalFlights === null ||
+            totalFlights <= 0 ||
+            flights === null ||
+            flights > totalFlights ||
+            networkInconsistent
+        ) {
+            return '—';
+        }
+
+        return (100 * flights / totalFlights).toFixed(1) + '%';
+    };
+    
     return `
       <section class="vpc-company ${key} vpc-company-flip">
         <div class="vpc-company-summary">
@@ -260,23 +293,26 @@ $('vpc-stats').innerHTML = [
         </div>
         <div class="vpc-company-details" hidden>
           <h3>${label}</h3><small>Operational Performance</small>
-
+          
           <dl>${[
             ['Voos regulares', s.schedules],
             ['Charters', s.charters],
-            ['IVAO', s.online?.ivao],
-            ['VATSIM', s.online?.vatsim],
-            ['NEWSKY',
-                num(s.flights) !== null &&
-                num(s.online?.ivao) !== null &&
-                num(s.online?.vatsim) !== null &&
-                num(s.flights) >= num(s.online.ivao) + num(s.online.vatsim)
-                    ? num(s.flights) - num(s.online.ivao) - num(s.online.vatsim)
-                    : null
-            ]
-        ].map(([l,v])=>`<dt>${l}</dt><dd>${fmt(num(v))}</dd>`).join('')}          
+            ['IVAO', ivaoFlights],
+            ['VATSIM', vatsimFlights],
+            ['NEWSKY', newskyFlights]
+          ].map(([l,v])=>`<dt>${l}</dt><dd>${fmt(num(v))}</dd>`).join('')}
+
+            <dt>Participação IVAO</dt>
+            <dd>${participation(ivaoFlights)}</dd>
+
+            <dt>Participação VATSIM</dt>
+            <dd>${participation(vatsimFlights)}</dd>
+
+            <dt>Participação NEWSKY</dt>
+            <dd>${participation(newskyFlights)}</dd>
+
+          </dl>
           
-          <dt>Participação IVAO</dt><dd>${num(s.flights)>0&&num(s.online?.ivao)!==null?(100*num(s.online.ivao)/num(s.flights)).toFixed(1)+'%':'—'}</dd></dl>
           <button type="button" class="vpc-company-toggle" data-company-toggle aria-expanded="true">← Voltar ao resumo</button>
         </div>
       </section>
