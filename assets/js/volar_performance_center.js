@@ -1,4 +1,4 @@
-/* VOLAR PERFORMANCE CENTER V1.2.12 — Landing Performance Intelligence refinado */
+/* VOLAR PERFORMANCE CENTER V1.2.13 — Landing Performance Intelligence: avaliação compacta */
  document.addEventListener('DOMContentLoaded', () => {
  'use strict';
  const $=id=>document.getElementById(id), esc=v=>String(v??'—').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -383,7 +383,8 @@ document.addEventListener('DOMContentLoaded', () => {
   const companyTags=c=>String(c).split(' + ').filter(x=>x==='VVX'||x==='VAX').map(x=>`<span class="vpf-landing-company ${x.toLowerCase()}">${x}</span>`).join(' ');
   const medal=x=>x.pos===1?'gold':x.pos===2?'silver':x.pos===3?'bronze':'';
   const position=x=>`<span class="vpf-landing-position ${medal(x)}">${x.pos}º</span>`;
-  const qualityLabel=x=>`<span class="vpf-landing-quality ${x.status}" title="${esc(x.qualityDetail)}">${esc(x.quality)}</span>${x.issues.length?`<small class="vpf-landing-issue">${esc(x.issues.join(' · '))}</small>`:''}`;
+  // V1.2.13 — avaliação e ocorrências na mesma linha, com quebra natural em telas estreitas.
+  const qualityLabel=x=>`<span class="vpf-landing-assessment"><span class="vpf-landing-quality ${x.status}" title="${esc(x.qualityDetail)}">${esc(x.quality)}</span>${x.issues.length?`<span class="vpf-landing-separator"> · </span><span class="vpf-landing-issue">${esc(x.issues.join(' · '))}</span>`:''}</span>`;
   function renderLanding(scope,view){
     if(!$('landing-performance-intelligence'))return;
     const mode=$('vpf-landing-mode').value, order=$('vpf-landing-order').value, limit=$('vpf-landing-limit').value, excellent=order==='excellence';
