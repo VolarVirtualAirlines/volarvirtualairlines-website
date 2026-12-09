@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- Volar Live Operations V7.3.1 — Fullscreen Flight Cards: altitude e velocidade | Base V7.3 preservada -->
+<!-- Volar Live Operations V7.3.3 — Dynamic Flight Status | Base V7.3.2 preservada -->
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8">
@@ -884,6 +884,41 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
   .vlo .vlo-fc-card{padding:8px 9px}
 }
 
+
+/* V7.3.2 — Altitude e velocidade logo abaixo de “Em andamento”.
+   Exclusivo dos cards normais, sem alterar o painel fullscreen. */
+.vlo .flight-operational-row .flight-status-block{
+  display:flex;flex-direction:column;align-items:flex-end;justify-content:center;
+  gap:4px;min-width:0;text-align:right;
+}
+.vlo .flight-operational-row .flight-card-telemetry{
+  display:block;max-width:100%;color:#9cc9d9;
+  font-size:10px;font-weight:750;line-height:1.25;white-space:nowrap;
+  font-variant-numeric:tabular-nums;
+}
+@media(max-width:420px){
+  .vlo .flight-operational-row .flight-card-telemetry{font-size:9px;}
+}
+
+/* V7.3.3 — Status NewSky nos cards normal e fullscreen; sem inferir fase da IVAO. */
+.vlo .flight-status-active.status-enroute{color:#86e6b7}
+.vlo .flight-status-active.status-landed{color:#8dcafa}
+.vlo .flight-status-active.status-closed{color:#b0c4d3}
+.vlo .flight-status-active.status-open{color:#ffd392}
+.vlo .vlo-fc-status-row{
+  display:flex;align-items:center;justify-content:space-between;
+  flex-wrap:wrap;column-gap:8px;row-gap:5px;margin-top:7px;
+}
+.vlo .vlo-fc-status-row .vlo-fc-telemetry{margin-top:0;margin-left:auto;white-space:nowrap}
+.vlo .vlo-fc-status{
+  display:inline-flex;align-items:center;width:max-content;
+  border:1px solid #43637a;background:#183347;color:#d4e5ef;
+  border-radius:5px;padding:3px 6px;font-size:9px;font-weight:800;line-height:1.25;
+}
+.vlo .vlo-fc-status.status-enroute{border-color:#327c61;background:#103b30;color:#93edba}
+.vlo .vlo-fc-status.status-landed{border-color:#38719d;background:#112f47;color:#a3dbff}
+.vlo .vlo-fc-status.status-closed{border-color:#415366;background:#1b2938;color:#bdcddd}
+.vlo .vlo-fc-status.status-open{border-color:#81663f;background:#3b2d1c;color:#ffda98}
   </style>
   <link rel="stylesheet" href="assets/js/raov-modal.css">
 </head>
@@ -1366,6 +1401,7 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
         detailCache.set(f.id,{value:{error:detailFailures[f.id]},expires:Date.now()+15000});
         return detailCache.get(f.id).value;
       }finally{clearTimeout(timer);detailPending.delete(f.id);
+        updateOperationalCardTelemetry(f.id);
         if(pinnedFlightId===f.id){
           drawSelectedRoute();
           showSelectedPanel(f);
@@ -1544,6 +1580,23 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
     }catch(e){return {airline:source.airline,rows:[],error:e.name==='AbortError'?'Tempo limite excedido':String(e.message||e),elapsedMs:Date.now()-started};}
     finally{clearTimeout(timeout);}
   }
+  /* V7.3.3 — O NewSky (bydate) mostra enroute/landed/closed a partir dos
+     eventos reais do voo. Na lista /voos, usa exatamente esses eventos quando
+     disponíveis, sem tentar inferir fase por altitude, VS ou velocidade. */
+  function flightOperationalStatus(row){
+    const hasEvent=value=>value!==null && value!==undefined && value!=='' && value!==false;
+    const explicit=typeof row?.status==='string'?row.status:
+      typeof row?.flightStatus==='string'?row.flightStatus:
+      typeof row?.status?.flight==='string'?row.status.flight:'';
+    const code=String(explicit||'').trim().toLowerCase();
+    // Fechamento é prioritário, seguido de pouso e decolagem.
+    if(hasEvent(row?.close)||code==='closed')return {key:'closed',label:'Encerrado'};
+    if(hasEvent(row?.arrTimeAct)||code==='landed')return {key:'landed',label:'Pousado'};
+    if(hasEvent(row?.takeoffTimeAct)||code==='enroute'||code==='en-route')return {key:'enroute',label:'Em rota'};
+    if(hasEvent(row?.open)||code==='open')return {key:'open',label:'Aberto'};
+    // Não afirma fase que o JSON resumido do NewSky não forneceu.
+    return {key:'unknown',label:'Em andamento'};
+  }
   function normalize(row,airline,index){
     const declared = firstText(row?.airline?.icao).toUpperCase();
     const va=(declared==='VVX'||declared==='VAX')?declared:airline;
@@ -1552,6 +1605,7 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
     const callsign=possibleCallsign || (flightNumber.toUpperCase().startsWith(va)?flightNumber:va+flightNumber) || va;
     return { id:va+':'+firstText(row?._id,row?.id,callsign+'-'+index),
       newskyId:firstText(row?._id,row?.id),airline:va,callsign,
+      operationalStatus:flightOperationalStatus(row),
       pilot:firstText(row?.pilot?.fullname,row?.pilot?.name,row?.pilotName,'Piloto não informado'),
       dep:firstText(row?.dep?.icao,row?.departure?.icao,'---'),arr:firstText(row?.arr?.icao,row?.arrival?.icao,'---'),
       aircraft:firstText(row?.aircraft?.airframe?.ident,row?.aircraft?.ident,row?.aircraft?.type,'N/D'),
@@ -2026,7 +2080,7 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
         sidebarDataRow('Piloto',f.pilot)+sidebarDataRow('Aeronave',f.aircraft)+
         sidebarDataRow('Rede',String(f.network||'NewSky').toUpperCase())+
         sidebarDataRow('Simulador',f.simulator||'—')+
-        sidebarDataRow('Status','Em andamento')+
+        sidebarDataRow('Status',f.operationalStatus?.label||'Em andamento')+
       `</dl>`+
       `<div class="vlo-ts-section-title"><i class="fas fa-tachometer-alt" aria-hidden="true"></i> TELEMETRIA</div>`+
       `<div class="vlo-ts-metrics">`+
@@ -2195,6 +2249,7 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
     const telemetry=fullscreenCardFlightTelemetry(entry);
     const alt=fullscreenCardAltitude(telemetry.altitude);
     const speed=sidebarValue(telemetry.speed,'kt');
+    const operationalStatus=entry.source==='newsky'?(f.operationalStatus||{key:'unknown',label:'Em andamento'}):null;
     const active=entry.source==='newsky'?pinnedFlightId===f.id:
       !!ivaoSelected&&entry.key==='ivao:'+flightCallsignKey(ivaoSelected.callsign);
     const button=document.createElement('button');
@@ -2202,12 +2257,14 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
     button.dataset.company=entry.company;
     button.dataset.flightKey=entry.key;
     button.setAttribute('aria-pressed',String(active));
-    button.setAttribute('aria-label',`${code}, ${entry.company}, ${dep} para ${arr}, ${aircraft}, altitude ${alt}, velocidade solo ${speed}. Clique para abrir a telemetria à esquerda.`);
+    button.setAttribute('aria-label',`${code}, ${entry.company}, ${dep} para ${arr}, ${aircraft}, ${operationalStatus?'status '+operationalStatus.label+', ':''}altitude ${alt}, velocidade solo ${speed}. Clique para abrir a telemetria à esquerda.`);
     button.innerHTML=`<span class="vlo-fc-main"><span class="vlo-fc-call">${safe(code)}</span>`+
       `<span class="vlo-fc-badge ${entry.source==='ivao'?'ivao':''}">${entry.source==='ivao'?'IVAO':'NEWSKY'}</span></span>`+
       `<span class="vlo-fc-route">${safe(dep)} <span class="arrow">→</span> ${safe(arr)}</span>`+
       `<span class="vlo-fc-meta" title="${safe(pilot)} · ${safe(aircraft)}">${safe(aircraft)} · ${safe(pilot)}</span>`+
-      `<span class="vlo-fc-telemetry">${safe(alt)} · ${safe(speed)}</span>`;
+      `<span class="vlo-fc-status-row">`+
+        (operationalStatus?`<span class="vlo-fc-status status-${safe(operationalStatus.key)}">${safe(operationalStatus.label)}</span>`:'')+
+        `<span class="vlo-fc-telemetry">${safe(alt)} · ${safe(speed)}</span></span>`;
     button.addEventListener('click',event=>{event.stopPropagation();chooseFullscreenFlight(entry);});
     return button;
   }
@@ -2389,13 +2446,78 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
     updateFullscreenTelemetry();
     updateFullscreenFlightCards();
   }
+
+  /* V7.3.2 — Telemetria nos cards normais de "Voos em andamento".
+     Reutiliza os mesmos valores e formatos dos cards fullscreen. */
+  function operationalCardTelemetry(f){
+    const data=fullscreenCardFlightTelemetry({source:'newsky',flight:f});
+    const altitude=fullscreenCardAltitude(data.altitude);
+    const speed=sidebarValue(data.speed,'kt');
+    return {altitude,speed,text:altitude+' · '+speed};
+  }
+  function updateOperationalCardTelemetry(flightId){
+    const f=flights.find(item=>item.id===flightId);
+    const list=el('flight-list');
+    if(!f||!list)return;
+    const telemetry=operationalCardTelemetry(f);
+    for(const card of list.querySelectorAll('.flight[data-flight-id]')){
+      if(card.dataset.flightId!==flightId)continue;
+      const target=card.querySelector('.flight-card-telemetry');
+      if(!target)continue;
+      target.textContent=telemetry.text;
+      target.setAttribute('aria-label','Altitude '+telemetry.altitude+'; velocidade solo '+telemetry.speed);
+    }
+  }
+  // Consulta complementar somente quando o resumo do NewSky é insuficiente.
+  // Usa /api/operacoes-detalhe já existente, com concorrência limitada,
+  // respeitando cache e evitando requisições desnecessárias.
+  const operationalCardDetailQueue=[];
+  const operationalCardDetailQueued=new Set();
+  const operationalCardRetryAfter=new Map();
+  let operationalCardDetailActive=0;
+  const OPERATIONAL_CARD_DETAIL_CONCURRENCY=2;
+  const OPERATIONAL_CARD_DETAIL_COOLDOWN_MS=90000;
+  function drainOperationalCardDetailQueue(){
+    while(operationalCardDetailActive<OPERATIONAL_CARD_DETAIL_CONCURRENCY && operationalCardDetailQueue.length){
+      const flight=operationalCardDetailQueue.shift();
+      if(!flights.some(f=>f.id===flight.id) || detailCached(flight.id)){
+        operationalCardDetailQueued.delete(flight.id);
+        updateOperationalCardTelemetry(flight.id);
+        continue;
+      }
+      // fetchDetails já deduplica com a seleção do mapa e cards fullscreen.
+      operationalCardDetailActive++;
+      operationalCardRetryAfter.set(flight.id,Date.now()+OPERATIONAL_CARD_DETAIL_COOLDOWN_MS);
+      void fetchDetails(flight).catch(error=>{
+        console.warn('[Volar Operational Cards] Telemetria indisponível:',error);
+      }).finally(()=>{
+        operationalCardDetailActive--;
+        operationalCardDetailQueued.delete(flight.id);
+        updateOperationalCardTelemetry(flight.id);
+        drainOperationalCardDetailQueue();
+      });
+    }
+  }
+  function requestOperationalCardDetails(){
+    for(const f of visibleFlights()){
+      if(!/^[a-f0-9]{24}$/i.test(f.newskyId))continue;
+      const telemetry=fullscreenCardFlightTelemetry({source:'newsky',flight:f});
+      if(num(telemetry.altitude)!==null && num(telemetry.speed)!==null)continue;
+      if(detailCached(f.id)||detailPending.has(f.id)||operationalCardDetailQueued.has(f.id))continue;
+      if(Date.now()<(operationalCardRetryAfter.get(f.id)||0))continue;
+      operationalCardDetailQueued.add(f.id);
+      operationalCardDetailQueue.push(f);
+    }
+    drainOperationalCardDetailQueue();
+  }
   function createFlightElement(f){
     const button=document.createElement('button');
     button.type='button';
     button.className='flight';
+    button.dataset.flightId=f.id;
     button.setAttribute('aria-label',
       `${f.callsign}, ${f.pilot}, de ${f.dep} para ${f.arr}, aeronave ${f.aircraft}, rede ${String(f.network).toUpperCase()}, `+
-      `em andamento, ${f.position?'posição disponível; clique para localizar':'posição indisponível no mapa'}`);
+      `${f.operationalStatus?.label||'Em andamento'}, ${f.position?'posição disponível; clique para localizar':'posição indisponível no mapa'}`);
     // V6.6: cabeçalho único, duas colunas operacionais e status compacto.
     // Maiúsculas somente na apresentação: o valor original continua disponível nos dados da API.
     const networkDisplay=String(f.network || 'NEWSKY').toLocaleUpperCase('pt-BR');
@@ -2406,6 +2528,9 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
         networkDisplay === 'VATSIM' ? 'rede-vatsim' :
         networkDisplay === 'NEWSKY' ? 'rede-newsky' :
         'rede-outra';
+
+    // V7.3.2 - Mesma altitude e velocidade exibidas nos cards fullscreen.
+    const cardTelemetry=operationalCardTelemetry(f);
 
     // V6.7 - Formatação do simulador
     const simulatorRaw = String(f.simulator || '').trim();
@@ -2440,7 +2565,8 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
             ? `<span class="flight-simulator-badge" title="Simulador: ${safe(simulatorDisplay)}">${safe(simulatorDisplay)}</span>`
             : '')+
         `</span>`+
-        `<span class="flight-status-active">Em andamento</span>`+
+        `<span class="flight-status-block"><span class="flight-status-active status-${safe(f.operationalStatus?.key||'unknown')}">${safe(f.operationalStatus?.label||'Em andamento')}</span>`+
+        `<span class="flight-card-telemetry" aria-label="Altitude ${safe(cardTelemetry.altitude)}; velocidade solo ${safe(cardTelemetry.speed)}">${safe(cardTelemetry.text)}</span></span>`+
       `</div>`+
       
       `<span class="flight-position ${f.position?'':'missing'}">`+
@@ -2458,6 +2584,7 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
     if(!shown.length){const div=document.createElement('div');div.className='empty';div.textContent='Nenhum voo em andamento encontrado para a seleção atual.';list.append(div);}
     else shown.forEach(f=>list.append(createFlightElement(f)));
     updateMap(recenter);
+    requestOperationalCardDetails();
   }
   async function refresh(){
     if(isFetching)return;
