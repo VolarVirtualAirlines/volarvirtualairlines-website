@@ -1,4 +1,4 @@
-/* VOLAR PILOT CENTER V1.7.0 — Pilot Awards & Achievements + baseline V1.6.6 */
+/* VOLAR PILOT CENTER V1.7.1 — Volar Awards Gallery + baseline V1.7.0 */
 document.addEventListener('DOMContentLoaded', async () => {
   const $ = (id) => document.getElementById(id);
   const esc = (v) => String(v ?? '—').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -473,7 +473,7 @@ $('vpc-stats').innerHTML = [
     return `<div class="vpc-awards-alert"><i class="fas ${auth?'fa-lock':'fa-triangle-exclamation'}" aria-hidden="true"></i><strong>${title}</strong><small>${msg}</small><div class="vpc-history-actions">${auth?'<a href="https://newsky.app/" target="_blank" rel="noopener noreferrer">Acessar NewSky ↗</a>':''}<button type="button" ${retryAttr}>Tentar novamente</button></div></div>`;
   }
   function awardButton() {
-    return `<button type="button" class="vpc-awards-button" data-awards aria-expanded="false" title="Consultar conquistas e progresso"><i class="fas fa-trophy" aria-hidden="true"></i><span>Awards</span></button>`;
+    return `<button type="button" class="vpc-awards-button" data-awards aria-haspopup="dialog" aria-controls="vpc-awards-gallery" aria-expanded="false" title="Consultar conquistas e progresso"><i class="fas fa-trophy" aria-hidden="true"></i><span>Awards</span></button>`;
   }
   function awardItem(a,p) {
     const s=awardState(a,p), pct=awardPct(p.pct), legs=a.legs!==null&&p.legs!==null?`${fmt(p.legs)} de ${fmt(a.legs)} etapas`:'';
@@ -482,12 +482,14 @@ $('vpc-stats').innerHTML = [
   function awardDetails(items, errors) {
     const won=items.filter(x=>awardState(x.a,x.p).kind==='won').sort((a,b)=>Date.parse(b.p.completed)-Date.parse(a.p.completed));
     const ongoing=items.filter(x=>awardState(x.a,x.p).kind!=='won').sort((a,b)=>(b.p.pct??-1)-(a.p.pct??-1));
-    const section=(label,items)=>`<section class="vpc-awards-section"><h3>${label}</h3>${items.length?items.map(x=>awardItem(x.a,x.p)).join(''):`<small>${errors.length?'Nenhum registro confirmado nesta consulta parcial.':'Nenhum Award nesta categoria.'}</small>`}</section>`;
-    return `<div class="vpc-awards-metrics"><div><strong>${won.length}</strong><small>Conquistados${errors.length?' · parcial':''}</small></div><div><strong>${ongoing.filter(x=>['progress','pending'].includes(awardState(x.a,x.p).kind)).length}</strong><small>Em andamento${errors.length?' · parcial':''}</small></div></div>${errors.length?`<small class="vpc-awards-warning">Dados parciais: ${errors.length} consulta(s) indisponível(is).</small>${awardAlert(errors.find(e=>e?.status===401)||errors.find(e=>e?.status===403)||errors[0])}`:''}${section('Conquistados',won)}${section('Participações e progresso',ongoing)}<small>Fonte: NewSky · VVX + VAX</small>`;
+    const section=(label,items)=>`<section class="vpc-awards-section"><h3>${label}</h3>${items.length?`<div class="vpc-awards-gallery-grid">${items.map(x=>awardItem(x.a,x.p)).join('')}</div>`:`<small>${errors.length?'Nenhum registro confirmado nesta consulta parcial.':'Nenhum Award nesta categoria.'}</small>`}</section>`;
+    return `<div class="vpc-awards-metrics"><div><strong>${items.length}</strong><small>Participações${errors.length?' · parcial':''}</small></div><div><strong>${won.length}</strong><small>Conquistados${errors.length?' · parcial':''}</small></div><div><strong>${ongoing.filter(x=>['progress','pending'].includes(awardState(x.a,x.p).kind)).length}</strong><small>Em andamento${errors.length?' · parcial':''}</small></div></div>${errors.length?`<small class="vpc-awards-warning">Dados parciais: ${errors.length} consulta(s) indisponível(is).</small>${awardAlert(errors.find(e=>e?.status===401)||errors.find(e=>e?.status===403)||errors[0])}`:''}${section('Conquistados',won)}${section('Participações e progresso',ongoing)}<small>Fonte: NewSky · VVX + VAX</small>`;
   }
-  async function showAwards(article,p,retry=false) {
-    const body=article.querySelector('.vpc-awards-body');
+  async function showAwards(p,retry=false) {
+    const body=gallery.querySelector('.vpc-awards-body');
+    const ticket=++galleryTicket;
     if (retry) awardAuthRequired=false;
+    body.setAttribute('aria-busy','true');
     body.innerHTML='<small>Consultando Awards VVX e VAX…</small>';
     const catalogs=await Promise.allSettled(Object.keys(awardAirlines).map(getAwardCatalog));
     const errors=catalogs.filter(x=>x.status==='rejected').map(x=>x.reason);
@@ -495,9 +497,11 @@ $('vpc-stats').innerHTML = [
     const responses=await Promise.allSettled(awards.map(getAwardPilots));
     const items=[];
     responses.forEach((r,i)=>{if(r.status==='rejected') errors.push(r.reason);else if(r.value.has(p.id))items.push({a:awards[i],p:r.value.get(p.id)});});
+    if (!gallery.open || ticket!==galleryTicket) return;
     if (awardAuthRequired || errors.some(e=>e?.status===401)) body.innerHTML=awardAlert(awardError(401));
     else if (errors.length && !responses.some(r=>r.status==='fulfilled') && !items.length) body.innerHTML=awardAlert(errors.find(e=>e?.status===403)||errors[0]);
     else body.innerHTML=awardDetails(items,errors);
+    body.setAttribute('aria-busy','false');
     body.querySelectorAll('img').forEach(img=>{const fallback=()=>img.remove();img.addEventListener('error',fallback,{once:true});if(img.complete&&!img.naturalWidth)fallback();});
   }
   async function showPilotCheck(article,p,retry=false) {
@@ -515,14 +519,53 @@ $('vpc-stats').innerHTML = [
       el.innerHTML=`<strong>${e.status===401?'Conecte-se ao NewSky':e.status===403?'Consulta não autorizada':'Consulta indisponível'}</strong><div class="vpc-history-actions">${e.status===401?'<a href="https://newsky.app/" target="_blank" rel="noopener noreferrer">Acessar NewSky ↗</a>':''}<button type="button" data-check-retry>Tentar novamente</button></div>`;
     }
   }
+  // V1.7.1 — modal nativo: uma galeria para todos os pilotos, fora do grid.
+  const gallery=$('vpc-awards-gallery');
+  let galleryPilot=null, galleryTrigger=null, galleryTicket=0, galleryProfileTicket=0, previousOverflow='', outsideDown=false;
+  function openGallery(p,trigger) {
+    if (gallery.open) return;
+    galleryPilot=p; galleryTrigger=trigger;
+    const name=profile(p,'fullname'), avatar=profile(p,'avatar');
+    const initials=name.split(/\s+/).slice(0,2).map(x=>x[0]||'').join('').toUpperCase();
+    const company=p.vvx&&p.vax?'VVX + VAX':p.vvx?'VVX':'VAX';
+    const head=gallery.querySelector('.vpc-gallery-pilot');
+    head.innerHTML=`<div class="vpc-avatar"><span>${esc(initials)}</span>${avatar!=='—'?`<img src="https://newsky.app/api/pilot/avatar/${encodeURIComponent(avatar)}" alt="">`:''}</div><div class="vpc-gallery-person"><h2>${esc(name)}</h2><small>${esc(profile(p,'countryCode'))} · ${esc(profile(p,'homeIcao'))} · ${company}</small>${starLine(sum(p,'time'),partial)}</div><div class="vpc-gallery-rating"><small>Rating Geral</small><strong>${ratingText(globalCache.get(p.id)?.rating)}</strong><small>NewSky</small></div>`;
+    const img=head.querySelector('img'); if(img){const fallback=()=>img.remove();img.addEventListener('error',fallback,{once:true});if(img.complete&&!img.naturalWidth)fallback();}
+    const profileTicket=++galleryProfileTicket;
+    if(pendingProfiles.has(p.id)) pendingProfiles.get(p.id).then(data=>{if(gallery.open&&profileTicket===galleryProfileTicket)head.querySelector('.vpc-gallery-rating strong').textContent=ratingText(data.rating);},()=>{});
+    trigger.setAttribute('aria-expanded','true');
+    previousOverflow=document.documentElement.style.overflow;
+    gallery.showModal();
+    document.documentElement.style.overflow='hidden';
+    gallery.querySelector('.vpc-gallery-scroll').scrollTop=0;
+    gallery.querySelector('[data-awards-close]').focus({preventScroll:true});
+    showAwards(p);
+  }
+  function finishGallery() {
+    if(gallery.open || !galleryPilot) return;
+    ++galleryTicket; ++galleryProfileTicket;
+    document.documentElement.style.overflow=previousOverflow;
+    gallery.querySelector('.vpc-awards-body').replaceChildren();
+    gallery.querySelector('.vpc-gallery-pilot').replaceChildren();
+    if(galleryTrigger){galleryTrigger.setAttribute('aria-expanded','false');if(galleryTrigger.isConnected)galleryTrigger.focus({preventScroll:true});}
+    galleryPilot=null;galleryTrigger=null;
+  }
+  function closeGallery(){if(gallery.open){gallery.close();finishGallery();}}
+  gallery.addEventListener('cancel',e=>{e.preventDefault();closeGallery();});
+  gallery.addEventListener('close',finishGallery);
+  gallery.addEventListener('click',e=>{
+    if(e.target.closest('[data-awards-close]')) {closeGallery();return;}
+    if(e.target.closest('[data-awards-retry]')&&galleryPilot){gallery.querySelector('[data-awards-close]').focus({preventScroll:true});showAwards(galleryPilot,true);}
+  });
+  function outsideGallery(e){const r=gallery.getBoundingClientRect();return e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom;}
+  gallery.addEventListener('pointerdown',e=>{outsideDown=e.target===gallery&&outsideGallery(e);});
+  gallery.addEventListener('pointerup',e=>{if(outsideDown&&e.target===gallery&&outsideGallery(e))closeGallery();outsideDown=false;});
   function setPilotPanel(article,mode) {
-    const global=mode==='global', awards=mode==='awards';
+    const global=mode==='global';
     article.querySelector('.vpc-global-panel').hidden=!global;
-    article.querySelector('.vpc-awards-panel').hidden=!awards;
-    article.querySelector('.vpc-companies').hidden=global||awards;
-    article.querySelector('.vpc-total').hidden=global||awards;
+    article.querySelector('.vpc-companies').hidden=global;
+    article.querySelector('.vpc-total').hidden=global;
     article.querySelector('[data-global]').setAttribute('aria-expanded',String(global));
-    article.querySelector('[data-awards]').setAttribute('aria-expanded',String(awards));
   }
 
   const historyEndpoint = 'https://newsky.app/api/pilot/flights';
@@ -687,7 +730,6 @@ $('vpc-stats').innerHTML = [
         </div>
 
         <div class="vpc-global-panel" hidden><div class="vpc-back-head"><h3>NewSky Global Performance</h3><button type="button" data-global-close>← Voltar</button></div><div class="vpc-global-body" aria-live="polite"></div></div>
-        <section class="vpc-awards-panel" hidden aria-label="Pilot Awards & Achievements"><div class="vpc-back-head"><div><h3><i class="fas fa-trophy" aria-hidden="true"></i> Pilot Awards &amp; Achievements</h3><small>VVX + VAX · NewSky</small></div><button type="button" data-awards-close>← Voltar</button></div><div class="vpc-awards-body" aria-live="polite"></div></section>
         <div class="vpc-companies">
           ${block(p, 'vvx')}
           ${block(p, 'vax')}
@@ -783,12 +825,10 @@ $('vpc-stats').innerHTML = [
   $('vpc-grid').addEventListener('click',e=>{
     const company=e.target.closest('[data-company-toggle]') || (!e.target.closest('button,a,input') && e.target.closest('.vpc-company-flip')?.querySelector('.vpc-company-summary:not([hidden]) button, .vpc-company-details:not([hidden]) button'));
     if(company){const section=company.closest('.vpc-company'), a=section.querySelector('.vpc-company-summary'), b=section.querySelector('.vpc-company-details'); const open=b.hidden; a.hidden=open;b.hidden=!open;const face=open?b:a;face.classList.remove('vpc-turn');void face.offsetWidth;face.classList.add('vpc-turn');face.querySelector('button').focus();return;}
-    const award=e.target.closest('[data-awards],[data-awards-close],[data-awards-retry],[data-check-retry]');
-    if(award){const article=award.closest('.vpc-card'),p=map.get(article.dataset.pilot),panel=article.querySelector('.vpc-awards-panel');
+    const award=e.target.closest('[data-awards],[data-check-retry]');
+    if(award){const article=award.closest('.vpc-card'),p=map.get(article.dataset.pilot);
       if(award.hasAttribute('data-check-retry')){showPilotCheck(article,p,true);return;}
-      if(award.hasAttribute('data-awards-retry')){showAwards(article,p,true);return;}
-      const open=panel.hidden&&!award.hasAttribute('data-awards-close');setPilotPanel(article,open?'awards':'summary');
-      if(open){showAwards(article,p);panel.querySelector('[data-awards-close]').focus();}else article.querySelector('[data-awards]').focus();return;
+      openGallery(p,award);return;
     }
     const global=e.target.closest('[data-global],[data-global-close],[data-global-retry]');
     if(global){const article=global.closest('.vpc-card'),p=map.get(article.dataset.pilot),panel=article.querySelector('.vpc-global-panel');
