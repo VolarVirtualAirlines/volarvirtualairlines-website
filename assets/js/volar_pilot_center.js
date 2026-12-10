@@ -1,4 +1,4 @@
-/* VOLAR PILOT CENTER V1.7.2 — Volar Awards Gallery | High Resolution Images */
+/* VOLAR PILOT CENTER V1.7.3 — Volar Awards Gallery | Adaptive Display Experience */
 document.addEventListener('DOMContentLoaded', async () => {
   const $ = (id) => document.getElementById(id);
   const esc = (v) => String(v ?? '—').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
