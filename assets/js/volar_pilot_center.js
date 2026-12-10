@@ -1,4 +1,4 @@
-/* VOLAR PILOT CENTER V1.7.1 — Volar Awards Gallery + baseline V1.7.0 */
+/* VOLAR PILOT CENTER V1.7.2 — Volar Awards Gallery | High Resolution Images */
 document.addEventListener('DOMContentLoaded', async () => {
   const $ = (id) => document.getElementById(id);
   const esc = (v) => String(v ?? '—').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -477,7 +477,7 @@ $('vpc-stats').innerHTML = [
   }
   function awardItem(a,p) {
     const s=awardState(a,p), pct=awardPct(p.pct), legs=a.legs!==null&&p.legs!==null?`${fmt(p.legs)} de ${fmt(a.legs)} etapas`:'';
-    return `<article class="vpc-award-item ${s.kind}"><div class="vpc-award-art"><i class="fas fa-trophy" aria-hidden="true"></i>${a.image?`<img loading="lazy" src="${awardBase}award/image/${encodeURIComponent(a.image)}_xs" alt="">`:''}</div><div class="vpc-award-info"><div class="vpc-award-meta"><span class="vpc-award-company ${a.company}">${a.company.toUpperCase()}</span><span>${esc(a.type==='tour'?'Tour':a.type||'Award')}</span></div><strong>${esc(a.title)}</strong><div class="vpc-award-status"><span>${s.kind==='won'?'<i class="fas fa-check-circle" aria-hidden="true"></i> ':''}${s.label}</span><b>${pct}</b></div>${p.pct!==null?`<div class="vpc-award-progress" role="progressbar" aria-label="Progresso do Award" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${p.pct*100}"><span style="width:${p.pct*100}%"></span></div>`:''}<small>${esc(legs)}${legs&&p.started?' · ':''}${p.started?'Início: '+date(p.started):''}</small>${s.kind==='won'?`<small class="vpc-award-date">Conquistado em ${date(p.completed)}</small>`:''}</div></article>`;
+    return `<article class="vpc-award-item ${s.kind}"><div class="vpc-award-art"><i class="fas fa-trophy" aria-hidden="true"></i>${a.image?`<img loading="lazy" data-award-src="${awardBase}award/image/${encodeURIComponent(a.image)}" alt="">`:''}</div><div class="vpc-award-info"><div class="vpc-award-meta"><span class="vpc-award-company ${a.company}">${a.company.toUpperCase()}</span><span>${esc(a.type==='tour'?'Tour':a.type||'Award')}</span></div><strong>${esc(a.title)}</strong><div class="vpc-award-status"><span>${s.kind==='won'?'<i class="fas fa-check-circle" aria-hidden="true"></i> ':''}${s.label}</span><b>${pct}</b></div>${p.pct!==null?`<div class="vpc-award-progress" role="progressbar" aria-label="Progresso do Award" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${p.pct*100}"><span style="width:${p.pct*100}%"></span></div>`:''}<small>${esc(legs)}${legs&&p.started?' · ':''}${p.started?'Início: '+date(p.started):''}</small>${s.kind==='won'?`<small class="vpc-award-date">Conquistado em ${date(p.completed)}</small>`:''}</div></article>`;
   }
   function awardDetails(items, errors) {
     const won=items.filter(x=>awardState(x.a,x.p).kind==='won').sort((a,b)=>Date.parse(b.p.completed)-Date.parse(a.p.completed));
@@ -502,7 +502,17 @@ $('vpc-stats').innerHTML = [
     else if (errors.length && !responses.some(r=>r.status==='fulfilled') && !items.length) body.innerHTML=awardAlert(errors.find(e=>e?.status===403)||errors[0]);
     else body.innerHTML=awardDetails(items,errors);
     body.setAttribute('aria-busy','false');
-    body.querySelectorAll('img').forEach(img=>{const fallback=()=>img.remove();img.addEventListener('error',fallback,{once:true});if(img.complete&&!img.naturalWidth)fallback();});
+    // V1.7.2 — usar a arte maior do NewSky, com uma única tentativa da miniatura.
+    body.querySelectorAll('img[data-award-src]').forEach(img=>{
+      const original=img.dataset.awardSrc;
+      let triedThumbnail=false;
+      img.addEventListener('error',()=>{
+        if (!triedThumbnail) { triedThumbnail=true; img.src=original+'_xs'; }
+        else img.remove(); // mantém o troféu de reserva já presente no card
+      });
+      // Instala o tratamento de erro antes de iniciar a requisição.
+      img.src=original;
+    });
   }
   async function showPilotCheck(article,p,retry=false) {
     const el=article.querySelector('[data-pilot-check]');
