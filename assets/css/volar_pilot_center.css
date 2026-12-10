@@ -608,3 +608,43 @@ html:has(#vpc-awards-gallery){scrollbar-gutter:stable}
   #vpc .vpc-gallery-footer{padding:7px 10px}
   #vpc .vpc-gallery-scroll{padding:10px 14px}
 }
+
+/* V1.7.4 — Header Alignment: mesma largura e altura para os controles. */
+#vpc .vpc-card .vpc-person{
+    grid-template-columns:58px minmax(0,1fr) 84px 84px;
+    align-items:start;
+    gap:8px;
+}
+#vpc .vpc-card .vpc-person-main{grid-column:2;grid-row:1;min-width:0}
+#vpc .vpc-card .vpc-person > button.vpc-global-rating{
+    grid-column:3;grid-row:1;
+    width:100%;height:80px;justify-self:stretch;
+    align-content:center;align-items:center;gap:3px;
+    padding:5px 3px;
+}
+#vpc .vpc-card .vpc-awards-head{
+    grid-column:4;grid-row:1;
+    width:100%;height:80px;
+    grid-template-rows:26px minmax(0,1fr);
+    gap:5px;justify-items:stretch;justify-self:stretch;
+}
+#vpc .vpc-card .vpc-awards-head .vpc-tag{
+    grid-column:auto;grid-row:auto;
+    display:flex;align-items:center;justify-content:center;
+    align-self:stretch;justify-self:stretch;
+    width:100%;padding:0 3px;margin:0;text-align:center;
+}
+#vpc .vpc-card .vpc-awards-head button.vpc-awards-button{
+    width:100%;min-width:0;height:100%;padding:3px 4px;
+    align-content:center;justify-content:center;gap:3px;
+}
+@media(max-width:600px){
+    #vpc .vpc-card .vpc-person{grid-template-columns:48px minmax(0,1fr) 84px 84px;min-height:87px}
+}
+@media(max-width:480px){
+    #vpc .vpc-card .vpc-person{grid-template-columns:repeat(4,minmax(0,1fr));min-height:0;gap:8px}
+    #vpc .vpc-card .vpc-avatar-wrap{grid-column:1;grid-row:1}
+    #vpc .vpc-card .vpc-person-main{grid-column:2 / 5;grid-row:1}
+    #vpc .vpc-card .vpc-person > button.vpc-global-rating{grid-column:1 / 3;grid-row:2}
+    #vpc .vpc-card .vpc-awards-head{grid-column:3 / 5;grid-row:2}
+}
