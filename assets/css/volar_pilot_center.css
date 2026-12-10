@@ -521,3 +521,45 @@
     }
 
 }
+/* V1.7.0 — Pilot Awards & Achievements */
+#vpc .vpc-awards-head{display:grid;justify-items:end;align-content:start;gap:6px;min-width:0}
+#vpc .vpc-awards-head .vpc-tag{margin:0;justify-self:end}
+#vpc button.vpc-awards-button{display:grid;justify-items:center;gap:3px;padding:5px 8px;min-width:64px;border:1px solid #957740;border-radius:7px;background:linear-gradient(145deg,#423522,#292921);color:#f4d58a;box-shadow:inset 0 1px 0 #ffe2a022,0 2px 6px #0003;font:700 10px Montserrat,sans-serif;line-height:1.2}
+#vpc .vpc-awards-button i{font-size:19px;color:#f4cb67}
+#vpc .vpc-awards-button:hover,#vpc .vpc-awards-button[aria-expanded=true]{border-color:#e9c467;background:#49391c}
+#vpc .vpc-awards-panel{background:#14283b;border:1px solid #665735;border-radius:10px;padding:12px;flex:1;min-width:0}
+#vpc .vpc-awards-panel>.vpc-back-head h3{color:#efd18c;font-size:13px;line-height:1.4}
+#vpc .vpc-awards-body{display:grid;gap:12px;margin-top:12px;min-width:0}
+#vpc .vpc-awards-metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#vpc .vpc-awards-metrics>div{padding:9px 4px;background:#172d42;border-radius:8px;text-align:center}
+#vpc .vpc-awards-metrics strong{display:block;color:#efd18c;font:800 24px Montserrat,sans-serif}
+#vpc .vpc-awards-metrics>div+div strong{color:#63d9df}
+#vpc .vpc-awards-section{display:grid;gap:7px;min-width:0}
+#vpc .vpc-awards-section h3{margin:0;color:#efd18c}
+#vpc .vpc-awards-section+.vpc-awards-section h3{color:#63d9df}
+#vpc .vpc-award-item{display:grid;grid-template-columns:minmax(65px,105px) minmax(0,1fr);gap:10px;align-items:center;border:1px solid #30495f;border-radius:8px;padding:9px;background:#102238;min-width:0}
+#vpc .vpc-award-item.won{border-color:#806c40}
+#vpc .vpc-award-art{position:relative;display:grid;place-items:center;aspect-ratio:1.65;overflow:hidden;background:#263446;border-radius:5px;color:#eac673;font-size:23px}
+#vpc .vpc-award-art img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#102238}
+#vpc .vpc-award-info{display:grid;gap:5px;min-width:0}
+#vpc .vpc-award-info>strong{font:700 11px/1.4 Montserrat,sans-serif;overflow-wrap:anywhere;color:#eef5fb}
+#vpc .vpc-award-meta{display:flex;align-items:center;gap:6px;color:#b7cadc;font-size:10px}
+#vpc .vpc-award-company{border-radius:4px;padding:2px 5px;font-weight:700;background:#174756;color:#8ce4eb}
+#vpc .vpc-award-company.vax{background:#3d3055;color:#d9c3ff}
+#vpc .vpc-award-status{display:flex;justify-content:space-between;gap:5px;align-items:center;font-size:11px;color:#63d9df;overflow-wrap:anywhere}
+#vpc .vpc-award-item.won .vpc-award-status,#vpc .vpc-award-date{color:#efd18c}
+#vpc .vpc-award-item.pending .vpc-award-status,#vpc .vpc-award-item.unknown .vpc-award-status,#vpc .vpc-award-item.closed .vpc-award-status{color:#e7ab61}
+#vpc .vpc-award-progress{height:6px;background:#294258;border-radius:6px;overflow:hidden}
+#vpc .vpc-award-progress span{display:block;height:100%;background:#49c8d6}
+#vpc .vpc-award-item.won .vpc-award-progress span{background:#eac673}
+#vpc .vpc-award-info small{font-size:10px;line-height:1.4;overflow-wrap:anywhere}
+#vpc .vpc-awards-alert{display:grid;justify-items:center;text-align:center;gap:8px;padding:15px 10px;border:1px solid #77633f;border-radius:9px;background:#192d42;color:#efd18c}
+#vpc .vpc-awards-alert>i{font-size:25px}
+#vpc .vpc-awards-alert small{line-height:1.5}
+#vpc .vpc-awards-alert .vpc-history-actions{justify-content:center;margin-top:2px}
+#vpc .vpc-awards-warning{color:#f1cc76}
+#vpc .vpc-check-state{display:grid;justify-items:end;gap:4px;min-width:0;text-align:right}
+#vpc .vpc-check-state .vpc-history-actions{justify-content:flex-end;margin:0}
+#vpc .vpc-check-state .vpc-history-actions a,#vpc .vpc-check-state .vpc-history-actions button{font-size:10px;padding:5px}
+@media(max-width:600px){#vpc .vpc-awards-head{grid-column:3;grid-row:2;justify-items:end}#vpc .vpc-awards-head .vpc-tag{grid-column:auto;justify-self:end}#vpc .vpc-person-main{grid-column:2;grid-row:1 / span 2}#vpc .vpc-awards-button i{font-size:17px}}
+@media(max-width:360px){#vpc .vpc-person-main{grid-row:auto}#vpc .vpc-awards-head{grid-column:2;grid-row:auto;justify-items:start;justify-self:start}#vpc .vpc-awards-head .vpc-tag{justify-self:start}#vpc .vpc-award-item{grid-template-columns:65px minmax(0,1fr);gap:7px}}
