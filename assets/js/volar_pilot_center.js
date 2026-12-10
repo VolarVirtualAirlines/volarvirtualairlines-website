@@ -1,4 +1,4 @@
-/* VOLAR PILOT CENTER V1.7.3 — Volar Awards Gallery | Adaptive Display Experience */
+/* VOLAR PILOT CENTER V1.7.4 — Volar Awards Gallery | Header Alignment */
 document.addEventListener('DOMContentLoaded', async () => {
   const $ = (id) => document.getElementById(id);
   const esc = (v) => String(v ?? '—').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
