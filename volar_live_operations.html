@@ -1,4 +1,6 @@
 <!DOCTYPE html>
+<!-- V7.4.4 — IVAO Pilot Status | Base V7.4.3 preservada -->
+<!-- V7.4.3 — Fullscreen IVAO Highlight | Base V7.4.2 preservada -->
 <!-- V7.4.2 — Unified Flight Cards | Base V7.4.1 preservada; adiciona voos apenas IVAO aos cards normais -->
 <!-- V7.4.1 — NewSky Identity Badge | Base V7.4 integralmente preservada -->
 <!-- Volar Live Operations V7.3.3 — Dynamic Flight Status | Base V7.3.2 preservada -->
@@ -962,6 +964,61 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
 .vlo .flight-status-active.status-ivao{color:#a5cfff}
 .vlo .flight.ivao-only .flight-position{color:#a5cfff}
 .vlo .flight.ivao-only .flight-position-dot{background:#4f8dff;box-shadow:0 0 0 3px #4f8dff20}
+
+/* ============================================================
+   V7.4.3 — FULLSCREEN IVAO HIGHLIGHT
+   Mesma diferenciação da tela normal: azul para voo VVX/VAX
+   exclusivo IVAO; VAX mantém a borda roxa institucional.
+   Não altera cards NewSky nem a seleção/telemetria do radar.
+   ============================================================ */
+.vlo .vlo-fc-card.ivao-only{
+  border-left-color:#4f8dff;
+  background:linear-gradient(120deg,#122b43,#0c2034);
+}
+.vlo .vlo-fc-card.ivao-only[data-company="VAX"]{border-left-color:#b58cff}
+.vlo .vlo-fc-card.ivao-only .vlo-fc-badge.ivao{
+  background:#2563eb;border-color:#4f8dff;color:#fff;
+}
+.vlo .vlo-fc-card.ivao-only .vlo-fc-telemetry{color:#a5cfff}
+.vlo .vlo-fc-card.ivao-only .vlo-fc-status.status-ivao{
+  border-color:#467ac2;background:#17395b;color:#a5cfff;
+}
+.vlo .vlo-fc-card.ivao-only:hover{border-color:#4f8dff}
+.vlo .vlo-fc-card.ivao-only[data-company="VAX"]:hover{border-left-color:#b58cff}
+.vlo .vlo-fc-card.ivao-only[aria-pressed="true"]{
+  border-color:#4f8dff;
+  box-shadow:inset 0 0 0 1px #4f8dff55;
+  background:#173852;
+}
+.vlo .vlo-fc-card.ivao-only[data-company="VAX"][aria-pressed="true"]{
+  border-left-color:#b58cff;
+}
+/* ============================================================
+   V7.4.4 — IVAO PILOT STATUS
+   Mensagem informativa exclusivamente em cards VVX/VAX IVAO-only.
+   Cards NewSky, cores, altura e seleção existentes preservados.
+   ============================================================ */
+.vlo .flight.ivao-only .flight-compact-grid{align-items:start}
+.vlo .flight.ivao-only .vlo-ivao-pilot-note{
+  display:flex;flex-direction:column;align-items:flex-start;gap:3px;
+  min-width:0;white-space:normal;overflow-wrap:anywhere;
+}
+.vlo .vlo-ivao-pilot-note .vlo-ivao-pilot-main{
+  display:block;color:#d9edff;font-size:11px;font-weight:750;line-height:1.35;
+}
+.vlo .vlo-ivao-pilot-note .vlo-ivao-pilot-sub{
+  display:block;color:#89b7e7;font-size:10px;font-weight:650;line-height:1.3;
+}
+.vlo .vlo-fc-card.ivao-only .vlo-fc-ivao-note{
+  display:flex;flex-direction:column;gap:3px;min-width:0;margin-top:5px;
+  white-space:normal;overflow-wrap:anywhere;
+}
+.vlo .vlo-fc-card.ivao-only .vlo-fc-ivao-note .vlo-ivao-pilot-main{
+  display:block;color:#d7ebff;font-size:10px;font-weight:750;line-height:1.4;
+}
+.vlo .vlo-fc-card.ivao-only .vlo-fc-ivao-note .vlo-ivao-pilot-sub{
+  display:block;color:#92bce9;font-size:9px;font-weight:650;line-height:1.3;
+}
   </style>
   <link rel="stylesheet" href="assets/js/raov-modal.css">
 </head>
@@ -2450,7 +2507,7 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
     const code=f?.callsign||p?.callsign||'—';
     const dep=f?.dep||p?.dep||'---',arr=f?.arr||p?.arr||'---';
     const aircraft=f?.aircraft||p?.aircraft||'—';
-    const pilot=f?.pilot||'Piloto não informado';
+    const pilot=f?.pilot||'Piloto não informado'; // Usado exclusivamente quando NewSky informa um voo
     const telemetry=fullscreenCardFlightTelemetry(entry);
     const alt=fullscreenCardAltitude(telemetry.altitude);
     const speed=sidebarValue(telemetry.speed,'kt');
@@ -2458,17 +2515,27 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
     const active=entry.source==='newsky'?pinnedFlightId===f.id:
       !!ivaoSelected&&entry.key==='ivao:'+flightCallsignKey(ivaoSelected.callsign);
     const button=document.createElement('button');
-    button.type='button';button.className='vlo-fc-card';
+    button.type='button';button.className='vlo-fc-card'+(entry.source==='ivao'?' ivao-only':'');
     button.dataset.company=entry.company;
     button.dataset.flightKey=entry.key;
     button.setAttribute('aria-pressed',String(active));
-    button.setAttribute('aria-label',`${code}, ${entry.company}, ${dep} para ${arr}, ${aircraft}, ${operationalStatus?'status '+operationalStatus.label+', ':''}altitude ${alt}, velocidade solo ${speed}. Clique para abrir a telemetria à esquerda.`);
+    button.setAttribute('aria-label',`${code}, ${entry.company}, ${dep} para ${arr}, ${aircraft}, `+
+      (entry.source==='ivao'?'Piloto conectado somente à IVAO, sem voo ativo no NewSky, online na IVAO, ':
+        `${pilot}, status ${operationalStatus?.label||'Em andamento'}, `)+
+      `altitude ${alt}, velocidade solo ${speed}. Clique para abrir a telemetria à esquerda.`);
     button.innerHTML=`<span class="vlo-fc-main"><span class="vlo-fc-call">${safe(code)}</span>`+
       `<span class="vlo-fc-badge ${entry.source==='ivao'?'ivao':''}">${entry.source==='ivao'?'IVAO':'NEWSKY'}</span></span>`+
       `<span class="vlo-fc-route">${safe(dep)} <span class="arrow">→</span> ${safe(arr)}</span>`+
-      `<span class="vlo-fc-meta" title="${safe(pilot)} · ${safe(aircraft)}">${safe(aircraft)} · ${safe(pilot)}</span>`+
+      (entry.source==='ivao'
+        ? `<span class="vlo-fc-meta" title="${safe(aircraft)}">${safe(aircraft)}</span>`+
+          `<span class="vlo-fc-ivao-note">`+
+            `<span class="vlo-ivao-pilot-main">Piloto conectado somente à IVAO</span>`+
+            `<span class="vlo-ivao-pilot-sub">Sem voo ativo no NewSky</span>`+
+          `</span>`
+        : `<span class="vlo-fc-meta" title="${safe(pilot)} · ${safe(aircraft)}">${safe(aircraft)} · ${safe(pilot)}</span>`)+
       `<span class="vlo-fc-status-row">`+
-        (operationalStatus?`<span class="vlo-fc-status status-${safe(operationalStatus.key)}">${safe(operationalStatus.label)}</span>`:'')+
+        (operationalStatus?`<span class="vlo-fc-status status-${safe(operationalStatus.key)}">${safe(operationalStatus.label)}</span>`:
+          entry.source==='ivao'?'<span class="vlo-fc-status status-ivao">Online na IVAO</span>':'')+
         `<span class="vlo-fc-telemetry">${safe(alt)} · ${safe(speed)}</span></span>`;
     button.addEventListener('click',event=>{event.stopPropagation();chooseFullscreenFlight(entry);});
     return button;
@@ -2809,7 +2876,7 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
     button.dataset.ivaoId=String(p?.id??callsign);
     button.setAttribute('aria-label',
       `${callsign}, ${company}, somente IVAO, de ${dep} para ${arr}, aeronave ${aircraft}, `+
-      `piloto não informado, online na IVAO, altitude ${altitude}, velocidade solo ${speed}. `+
+      `piloto conectado somente à IVAO, sem voo ativo no NewSky, online na IVAO, altitude ${altitude}, velocidade solo ${speed}. `+
       `Clique para localizar e consultar as informações IVAO disponíveis.`);
     button.innerHTML=
       `<div class="flight-title">`+
@@ -2822,7 +2889,10 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
         `<span class="airline ${company.toLowerCase()}">${safe(company)}</span>`+
       `</div>`+
       `<div class="flight-compact-grid">`+
-        `<span class="flight-compact-cell" title="Nome do piloto indisponível na fonte IVAO">Piloto não informado</span>`+
+        `<span class="flight-compact-cell vlo-ivao-pilot-note" title="Piloto conectado somente à IVAO · Sem voo ativo no NewSky">`+
+          `<span class="vlo-ivao-pilot-main">Piloto conectado somente à IVAO</span>`+
+          `<span class="vlo-ivao-pilot-sub">Sem voo ativo no NewSky</span>`+
+        `</span>`+
         `<span class="flight-compact-cell align-right" title="${safe(aircraft)}">${safe(aircraft)}</span>`+
       `</div>`+
       `<div class="flight-operational-row">`+
