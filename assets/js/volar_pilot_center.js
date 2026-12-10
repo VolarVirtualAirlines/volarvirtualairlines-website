@@ -1,4 +1,4 @@
-/* VOLAR PILOT CENTER V1.6.6 — integração VVX / VAX, perfil global, Experience Badge e Network Participation */
+/* VOLAR PILOT CENTER V1.7.0 — Pilot Awards & Achievements + baseline V1.6.6 */
 document.addEventListener('DOMContentLoaded', async () => {
   const $ = (id) => document.getElementById(id);
   const esc = (v) => String(v ?? '—').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -366,6 +366,165 @@ $('vpc-stats').innerHTML = [
   }
 
   const eligible = p => both && !partial && !!p.vax && !p.vvx;
+  // V1.7.0 — Pilot Awards & Achievements (cache compartilhado por página).
+  const awardAirlines = {vvx:'68e565033f0641c7f6546693',vax:'6a3ab801a5e61d69a7f42cf0'};
+  const vaxPilotCheckId = '6a3b49e0a5e61d69a7ff29ef';
+  const awardBase = 'https://newsky.app/api/';
+  const awardCache = new Map(), awardPending = new Map();
+  const awardQueue = [];
+  let awardActive = 0, awardAuthRequired = false;
+  const awardError = (status) => Object.assign(new Error('Consulta de Awards indisponível'), {status});
+  const awardId = v => typeof v === 'string' && /^[a-f0-9]{24}$/i.test(v);
+  const awardDate = v => typeof v === 'string' && Number.isFinite(Date.parse(v));
+  function drainAwards() {
+    while (awardActive < 2 && awardQueue.length) {
+      awardActive++;
+      awardQueue.shift()().finally(() => {awardActive--; drainAwards();});
+    }
+  }
+  async function awardPages(path, params, signal) {
+    const all = new Map(), count = 50;
+    let skip = 0;
+    for (let page = 0; page < 100; page++) {
+      if (awardAuthRequired) throw awardError(401);
+      const r = await fetch(awardBase + path, {method:'POST', credentials:'include', cache:'no-store',
+        headers:{'Content-Type':'application/json','Accept':'application/json'},
+        body:JSON.stringify({...params,skip,count}),signal:AbortSignal.any([signal,AbortSignal.timeout(15000)])});
+      if (!r.ok) {
+        if (r.status === 401) {
+          awardAuthRequired = true;
+          // Não reutilizar respostas de participantes depois de uma falha de sessão.
+          for (const key of awardCache.keys()) if (key.startsWith('pilots:')) awardCache.delete(key);
+        }
+        throw awardError(r.status);
+      }
+      const j = await r.json();
+      if (awardAuthRequired) throw awardError(401);
+      if (!Array.isArray(j?.results) || !Number.isInteger(j.totalResults) || j.totalResults < 0) throw awardError(0);
+      for (const row of j.results) {
+        if (!awardId(row?._id) || all.has(row._id)) throw awardError(0);
+        all.set(row._id,row);
+      }
+      skip += j.results.length;
+      if (skip >= j.totalResults) return [...all.values()];
+      if (!j.results.length) throw awardError(0);
+    }
+    throw awardError(0); // Limite de segurança: nunca apresentar consulta incompleta como vazia.
+  }
+  function getAwardData(key, path, params, normalize) {
+    if (awardAuthRequired) return Promise.reject(awardError(401));
+    const cached = awardCache.get(key);
+    if (cached && Date.now()-cached.at < 300000) return Promise.resolve(cached.data);
+    if (awardPending.has(key)) return awardPending.get(key);
+    const request = new Promise((resolve,reject) => {
+      awardQueue.push(async () => {
+        try {
+          const controller = new AbortController();
+          const rows = await awardPages(path,params,controller.signal);
+          const data = normalize(rows);
+          if (awardAuthRequired) throw awardError(401);
+          awardCache.set(key,{data,at:Date.now()}); resolve(data);
+        } catch(e) { reject(e); }
+      });
+    });
+    awardPending.set(key,request);
+    request.then(()=>awardPending.delete(key),()=>awardPending.delete(key));
+    drainAwards();
+    return request;
+  }
+  function getAwardCatalog(company) {
+    return getAwardData('catalog:'+company,`airline/${awardAirlines[company]}/awards`,
+      {needle:'',sort:'start',order:-1,activeOnly:false,showClosed:true}, rows => {
+        if (rows.some(a=>a.airline!==awardAirlines[company] || typeof a.title!=='string')) throw awardError(0);
+        return rows.filter(a=>a.deleted!==true && a.started===true).map(a=>({id:a._id,company,title:a.title,
+          image:typeof a.image==='string' && /^[a-z0-9_-]{1,160}$/i.test(a.image)?a.image:'',
+          type:a.type,closed:a.closed===true,end:a.end,legs:Array.isArray(a.details?.legs)?a.details.legs.length:null}));
+      });
+  }
+  function getAwardPilots(award) {
+    return getAwardData('pilots:'+award.id,`award/${award.id}/pilots`,{needle:'',sort:'createdAt',order:1},rows=>{
+      const members = new Map();
+      for (const p of rows) {
+        members.set(p._id,{pct:typeof p.progressPct==='number' && Number.isFinite(p.progressPct) && p.progressPct>=0 && p.progressPct<=1?p.progressPct:null,
+          completed:awardDate(p.completed)?p.completed:null,invalidCompletion:p.completed!=null&&!awardDate(p.completed),
+          started:awardDate(p.createdAt)?p.createdAt:null,
+          legs:Array.isArray(p.progress?.legs)?new Set(p.progress.legs.filter(l=>awardDate(l?.completed)&&Number.isInteger(l.id)).map(l=>l.id)).size:null});
+      }
+      return members;
+    });
+  }
+  function awardState(a,p) {
+    if (!p) return {kind:'none',label:'Não iniciado'};
+    if (p.pct===null || p.invalidCompletion || (p.completed && p.pct!==1)) return {kind:'unknown',label:'Dados inconsistentes'};
+    if (p.pct===1 && p.completed) return {kind:'won',label:'Conquistado'};
+    if (p.pct===1) return {kind:'pending',label:'Aguardando confirmação'};
+    if (a.closed || (awardDate(a.end)&&Date.parse(a.end)<Date.now())) return {kind:'closed',label:'Encerrado sem conclusão'};
+    return {kind:'progress',label:p.pct===0?'Iniciado':'Em andamento'};
+  }
+  function awardPct(p) {
+    if (p===null) return '—';
+    // Progresso incompleto nunca aparece arredondado para 100%.
+    return (p===1?100:Math.min(99.9,Math.round(p*1000)/10)).toLocaleString('pt-BR',{maximumFractionDigits:1})+'%';
+  }
+  function awardAlert(e, retryAttr='data-awards-retry') {
+    const auth=e?.status===401, forbidden=e?.status===403;
+    const title=auth?'Conecte-se ao NewSky':forbidden?'Consulta não autorizada':'Consulta indisponível';
+    const msg=auth?'Para consultar os Awards e o progresso dos pilotos, conecte-se à sua conta NewSky e tente novamente.':forbidden?'O NewSky não autorizou esta consulta para sua sessão.':'Não foi possível consultar todos os dados agora. Tente novamente.';
+    return `<div class="vpc-awards-alert"><i class="fas ${auth?'fa-lock':'fa-triangle-exclamation'}" aria-hidden="true"></i><strong>${title}</strong><small>${msg}</small><div class="vpc-history-actions">${auth?'<a href="https://newsky.app/" target="_blank" rel="noopener noreferrer">Acessar NewSky ↗</a>':''}<button type="button" ${retryAttr}>Tentar novamente</button></div></div>`;
+  }
+  function awardButton() {
+    return `<button type="button" class="vpc-awards-button" data-awards aria-expanded="false" title="Consultar conquistas e progresso"><i class="fas fa-trophy" aria-hidden="true"></i><span>Awards</span></button>`;
+  }
+  function awardItem(a,p) {
+    const s=awardState(a,p), pct=awardPct(p.pct), legs=a.legs!==null&&p.legs!==null?`${fmt(p.legs)} de ${fmt(a.legs)} etapas`:'';
+    return `<article class="vpc-award-item ${s.kind}"><div class="vpc-award-art"><i class="fas fa-trophy" aria-hidden="true"></i>${a.image?`<img loading="lazy" src="${awardBase}award/image/${encodeURIComponent(a.image)}_xs" alt="">`:''}</div><div class="vpc-award-info"><div class="vpc-award-meta"><span class="vpc-award-company ${a.company}">${a.company.toUpperCase()}</span><span>${esc(a.type==='tour'?'Tour':a.type||'Award')}</span></div><strong>${esc(a.title)}</strong><div class="vpc-award-status"><span>${s.kind==='won'?'<i class="fas fa-check-circle" aria-hidden="true"></i> ':''}${s.label}</span><b>${pct}</b></div>${p.pct!==null?`<div class="vpc-award-progress" role="progressbar" aria-label="Progresso do Award" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${p.pct*100}"><span style="width:${p.pct*100}%"></span></div>`:''}<small>${esc(legs)}${legs&&p.started?' · ':''}${p.started?'Início: '+date(p.started):''}</small>${s.kind==='won'?`<small class="vpc-award-date">Conquistado em ${date(p.completed)}</small>`:''}</div></article>`;
+  }
+  function awardDetails(items, errors) {
+    const won=items.filter(x=>awardState(x.a,x.p).kind==='won').sort((a,b)=>Date.parse(b.p.completed)-Date.parse(a.p.completed));
+    const ongoing=items.filter(x=>awardState(x.a,x.p).kind!=='won').sort((a,b)=>(b.p.pct??-1)-(a.p.pct??-1));
+    const section=(label,items)=>`<section class="vpc-awards-section"><h3>${label}</h3>${items.length?items.map(x=>awardItem(x.a,x.p)).join(''):`<small>${errors.length?'Nenhum registro confirmado nesta consulta parcial.':'Nenhum Award nesta categoria.'}</small>`}</section>`;
+    return `<div class="vpc-awards-metrics"><div><strong>${won.length}</strong><small>Conquistados${errors.length?' · parcial':''}</small></div><div><strong>${ongoing.filter(x=>['progress','pending'].includes(awardState(x.a,x.p).kind)).length}</strong><small>Em andamento${errors.length?' · parcial':''}</small></div></div>${errors.length?`<small class="vpc-awards-warning">Dados parciais: ${errors.length} consulta(s) indisponível(is).</small>${awardAlert(errors.find(e=>e?.status===401)||errors.find(e=>e?.status===403)||errors[0])}`:''}${section('Conquistados',won)}${section('Participações e progresso',ongoing)}<small>Fonte: NewSky · VVX + VAX</small>`;
+  }
+  async function showAwards(article,p,retry=false) {
+    const body=article.querySelector('.vpc-awards-body');
+    if (retry) awardAuthRequired=false;
+    body.innerHTML='<small>Consultando Awards VVX e VAX…</small>';
+    const catalogs=await Promise.allSettled(Object.keys(awardAirlines).map(getAwardCatalog));
+    const errors=catalogs.filter(x=>x.status==='rejected').map(x=>x.reason);
+    const awards=catalogs.flatMap(x=>x.status==='fulfilled'?x.value:[]);
+    const responses=await Promise.allSettled(awards.map(getAwardPilots));
+    const items=[];
+    responses.forEach((r,i)=>{if(r.status==='rejected') errors.push(r.reason);else if(r.value.has(p.id))items.push({a:awards[i],p:r.value.get(p.id)});});
+    if (awardAuthRequired || errors.some(e=>e?.status===401)) body.innerHTML=awardAlert(awardError(401));
+    else if (errors.length && !responses.some(r=>r.status==='fulfilled') && !items.length) body.innerHTML=awardAlert(errors.find(e=>e?.status===403)||errors[0]);
+    else body.innerHTML=awardDetails(items,errors);
+    body.querySelectorAll('img').forEach(img=>{const fallback=()=>img.remove();img.addEventListener('error',fallback,{once:true});if(img.complete&&!img.naturalWidth)fallback();});
+  }
+  async function showPilotCheck(article,p,retry=false) {
+    const el=article.querySelector('[data-pilot-check]');
+    if (!el)return;
+    if(retry) awardAuthRequired=false;
+    el.innerHTML='<strong>Consultando…</strong>';
+    try {
+      // Consulta direta ao Award conhecido; compartilha o mesmo cache dos participantes.
+      const a=(await getAwardCatalog('vax')).find(x=>x.id===vaxPilotCheckId);
+      if (!a) throw awardError(0);
+      const member=(await getAwardPilots(a)).get(p.id), state=awardState(a,member);
+      el.innerHTML=`<strong class="${state.kind==='won'?'vpc-met':''}">${state.label}${member&&state.kind==='progress'?' · '+awardPct(member.pct):''}</strong>${state.kind==='won'?`<small>${date(member.completed)}</small>`:''}`;
+    } catch(e) {
+      el.innerHTML=`<strong>${e.status===401?'Conecte-se ao NewSky':e.status===403?'Consulta não autorizada':'Consulta indisponível'}</strong><div class="vpc-history-actions">${e.status===401?'<a href="https://newsky.app/" target="_blank" rel="noopener noreferrer">Acessar NewSky ↗</a>':''}<button type="button" data-check-retry>Tentar novamente</button></div>`;
+    }
+  }
+  function setPilotPanel(article,mode) {
+    const global=mode==='global', awards=mode==='awards';
+    article.querySelector('.vpc-global-panel').hidden=!global;
+    article.querySelector('.vpc-awards-panel').hidden=!awards;
+    article.querySelector('.vpc-companies').hidden=global||awards;
+    article.querySelector('.vpc-total').hidden=global||awards;
+    article.querySelector('[data-global]').setAttribute('aria-expanded',String(global));
+    article.querySelector('[data-awards]').setAttribute('aria-expanded',String(awards));
+  }
+
   const historyEndpoint = 'https://newsky.app/api/pilot/flights';
   // Consulta sob demanda, usando somente a sessão autorizada do navegador.
   async function getHistory(pilotId) {
@@ -414,7 +573,7 @@ $('vpc-stats').innerHTML = [
     return `<section class="vpc-back" hidden aria-label="Evolução VAX"><div class="vpc-back-head"><div><h3>VAX · Performance &amp; Evolution</h3><small>Road to VVX · ${esc(profile(p,'fullname'))}</small></div><button type="button" data-return aria-label="Voltar ao perfil">← Voltar</button></div>
       <div class="vpc-evo-metrics">${metric('Rating Geral',valid?r.toFixed(2):'—')}${metric('Meta VVX','8.00')}${metric('Faltam',valid?Math.max(0,8-r).toFixed(2):'—')}</div>
       <div class="vpc-progress" role="progressbar" aria-label="Progresso em relação à meta de rating" aria-valuemin="0" aria-valuemax="100" ${valid?`aria-valuenow="${Math.min(100,r/8*100)}"`:''}><span style="width:${valid?Math.min(100,r/8*100):0}%"></span></div>
-      <ul class="vpc-requirements">${requirement('Rating mínimo 8.0',valid?(r>=8?'Atingido':r.toFixed(2)+' / 8.00'):'NewSky indisponível',valid&&r>=8)}${requirement('Mínimo de 10 voos',n===null?'—':fmt(n)+' / 10',n!==null&&n>=10)}${requirement('Mínimo de 10 horas',t===null?'—':time(t)+' / 10h',t!==null&&t>=600)}${requirement('VAX Pilot Check','A confirmar',false)}</ul>
+      <ul class="vpc-requirements">${requirement('Rating mínimo 8.0',valid?(r>=8?'Atingido':r.toFixed(2)+' / 8.00'):'NewSky indisponível',valid&&r>=8)}${requirement('Mínimo de 10 voos',n===null?'—':fmt(n)+' / 10',n!==null&&n>=10)}${requirement('Mínimo de 10 horas',t===null?'—':time(t)+' / 10h',t!==null&&t>=600)}<li><span>VAX Pilot Check</span><div class="vpc-check-state" data-pilot-check aria-live="polite"><strong>Consultando…</strong></div></li></ul>
       <div class="vpc-history" aria-live="polite"><h3>Histórico de voos</h3><small>Histórico individual via NewSky.</small></div>
       <div class="vpc-simulator"><h3>Simulador de rating</h3><label>Média dos próximos voos: <output>9.00</output><input type="range" min="8" max="10" step="0.1" value="9" data-sim></label><div class="vpc-projection" aria-live="polite"></div><small>Estimativa por média simples, usando o total global de voos como aproximação. Não reproduz necessariamente o cálculo NewSky.</small></div></section>`;
   }
@@ -524,10 +683,11 @@ $('vpc-stats').innerHTML = [
           </div>
 
           ${globalButton(p)}
-          <span class="vpc-tag">${p.vvx && p.vax ? 'VVX + VAX' : p.vvx ? 'VVX' : 'VAX'}</span>
+          <div class="vpc-awards-head"><span class="vpc-tag">${p.vvx && p.vax ? 'VVX + VAX' : p.vvx ? 'VVX' : 'VAX'}</span>${awardButton()}</div>
         </div>
 
         <div class="vpc-global-panel" hidden><div class="vpc-back-head"><h3>NewSky Global Performance</h3><button type="button" data-global-close>← Voltar</button></div><div class="vpc-global-body" aria-live="polite"></div></div>
+        <section class="vpc-awards-panel" hidden aria-label="Pilot Awards & Achievements"><div class="vpc-back-head"><div><h3><i class="fas fa-trophy" aria-hidden="true"></i> Pilot Awards &amp; Achievements</h3><small>VVX + VAX · NewSky</small></div><button type="button" data-awards-close>← Voltar</button></div><div class="vpc-awards-body" aria-live="polite"></div></section>
         <div class="vpc-companies">
           ${block(p, 'vvx')}
           ${block(p, 'vax')}
@@ -623,12 +783,17 @@ $('vpc-stats').innerHTML = [
   $('vpc-grid').addEventListener('click',e=>{
     const company=e.target.closest('[data-company-toggle]') || (!e.target.closest('button,a,input') && e.target.closest('.vpc-company-flip')?.querySelector('.vpc-company-summary:not([hidden]) button, .vpc-company-details:not([hidden]) button'));
     if(company){const section=company.closest('.vpc-company'), a=section.querySelector('.vpc-company-summary'), b=section.querySelector('.vpc-company-details'); const open=b.hidden; a.hidden=open;b.hidden=!open;const face=open?b:a;face.classList.remove('vpc-turn');void face.offsetWidth;face.classList.add('vpc-turn');face.querySelector('button').focus();return;}
+    const award=e.target.closest('[data-awards],[data-awards-close],[data-awards-retry],[data-check-retry]');
+    if(award){const article=award.closest('.vpc-card'),p=map.get(article.dataset.pilot),panel=article.querySelector('.vpc-awards-panel');
+      if(award.hasAttribute('data-check-retry')){showPilotCheck(article,p,true);return;}
+      if(award.hasAttribute('data-awards-retry')){showAwards(article,p,true);return;}
+      const open=panel.hidden&&!award.hasAttribute('data-awards-close');setPilotPanel(article,open?'awards':'summary');
+      if(open){showAwards(article,p);panel.querySelector('[data-awards-close]').focus();}else article.querySelector('[data-awards]').focus();return;
+    }
     const global=e.target.closest('[data-global],[data-global-close],[data-global-retry]');
     if(global){const article=global.closest('.vpc-card'),p=map.get(article.dataset.pilot),panel=article.querySelector('.vpc-global-panel');
       if(global.hasAttribute('data-global-retry')){showGlobal(article,p,true);return;}
-      const open=panel.hidden&&!global.hasAttribute('data-global-close');panel.hidden=!open;
-      article.querySelector('.vpc-companies').hidden=open;article.querySelector('.vpc-total').hidden=open;
-      article.querySelector('[data-global]').setAttribute('aria-expanded',String(open));
+      const open=panel.hidden&&!global.hasAttribute('data-global-close');setPilotPanel(article,open?'global':'summary');
       if(open){showGlobal(article,p);panel.querySelector('[data-global-close]').focus();}else{article.querySelector('[data-global]').focus();}return;
     }
     const button=e.target.closest('[data-evolve],[data-return],[data-history-retry]'); if(!button)return;
@@ -637,9 +802,10 @@ $('vpc-stats').innerHTML = [
     const back=article.querySelector('.vpc-back'), front=article.querySelector('.vpc-front'), open=button.hasAttribute('data-evolve');
     front.hidden=open;back.hidden=!open;article.classList.toggle('vpc-flipped',open);
     const face=open?back:front;face.classList.remove('vpc-turn');void face.offsetWidth;face.classList.add('vpc-turn');
-    if(open){simulate(article,p);showHistory(article,p);back.querySelector('[data-return]').focus();getGlobal(p).then(()=>{
+    if(open){simulate(article,p);showHistory(article,p);showPilotCheck(article,p);back.querySelector('[data-return]').focus();getGlobal(p).then(()=>{
       if(!article.isConnected||back.hidden)return; const fresh=document.createElement('div');fresh.innerHTML=evolution(p);const updated=fresh.firstElementChild;
-      for(const selector of ['.vpc-evo-metrics','.vpc-progress','.vpc-requirements']) back.querySelector(selector).replaceWith(updated.querySelector(selector));simulate(article,p);
+      for(const selector of ['.vpc-evo-metrics','.vpc-progress']) back.querySelector(selector).replaceWith(updated.querySelector(selector));
+       back.querySelector('.vpc-requirements li:first-child').replaceWith(updated.querySelector('.vpc-requirements li:first-child'));simulate(article,p);
     },()=>{});}else{front.querySelector('[data-evolve]').focus();}
   });
   $('vpc-grid').addEventListener('input',e=>{if(!e.target.matches('[data-sim]'))return;const article=e.target.closest('.vpc-card');simulate(article,map.get(article.dataset.pilot));});
