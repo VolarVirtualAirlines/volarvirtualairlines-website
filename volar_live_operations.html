@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- V7.4 — Airline Identity Layer | Base V7.3.3 integralmente preservada -->
+<!-- V7.4.1 — NewSky Identity Badge | Base V7.4 integralmente preservada -->
 <!-- Volar Live Operations V7.3.3 — Dynamic Flight Status | Base V7.3.2 preservada -->
 <html lang="pt-BR">
 <head>
@@ -664,7 +664,14 @@ main.vlo{
 .vlo .ivao-logo-card.vax{background:#33274c;border-color:#b58cff;color:#e3c9ff}
 .vlo .ivao-logo-card.vvx img{background:#0d3943}
 .vlo .ivao-logo-card.vax img{background:#33274c}
-@media(max-width:640px){.vlo .ivao-logo-card{width:70px;height:29px}.vlo .ivao-logo-code{font-size:11px}}
+/* V7.4.1 — Identidade NewSky apenas para aeronaves VVX/VAX sem par IVAO. */
+.vlo .ivao-logo-card.newsky{width:34px;height:34px;border-radius:50%;
+  border:1px solid #88acd9;background:#2c58a0;color:#fff}
+.vlo .ivao-logo-card.newsky img{inset:0;width:100%;height:100%;
+  border-radius:50%;background:transparent;object-fit:contain}
+.vlo .ivao-logo-card.newsky .ivao-logo-code{font-size:9px;letter-spacing:0}
+@media(max-width:640px){.vlo .ivao-logo-card{width:70px;height:29px}.vlo .ivao-logo-code{font-size:11px}
+  .vlo .ivao-logo-card.newsky{width:31px;height:31px}}
 
 /* V6.8.1 — Posições de controle IVAO: discretas e independentes. */
 .vlo .ivao-atc-option-dot{width:10px;height:10px;display:inline-block;border-radius:2px;background:#36d0ad;border:1px solid #99ffdf;flex:0 0 auto}
@@ -1802,16 +1809,19 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
     return match?match[1]:'';
   }
   function ivaoLogoIcon(code){
-    const kind=code==='VVX'?'vvx':code==='VAX'?'vax':'';
-    // Logo oficial VVX já utilizado pelo site; demais imagens via API IVAO.
-    // Se a imagem não existir, permanece visível apenas a sigla da companhia.
-    const src=code==='VVX'?'assets/LOGO_WEBSITE.png':
+    const isNewsky=code==='NEWSKY';
+    const kind=isNewsky?'newsky':code==='VVX'?'vvx':code==='VAX'?'vax':'';
+    // NewSky: favicon oficial da plataforma, apenas como indicador de fonte.
+    // Os logos das companhias mantêm integralmente as origens da V7.4.
+    // Se a imagem não carregar, preserva-se o texto de fallback.
+    const src=isNewsky?'https://newsky.app/favicon.png':
+      code==='VVX'?'assets/LOGO_WEBSITE.png':
       '/api/ivao-logo?icao='+encodeURIComponent(code);
     const html=`<span class="ivao-logo-card ${kind}">`+
-      `<span class="ivao-logo-code">${safe(code)}</span>`+
+      `<span class="ivao-logo-code">${safe(isNewsky?'NS':code)}</span>`+
       `<img src="${safe(src)}" alt="" loading="lazy" decoding="async">`+
       `</span>`;
-    return L.divIcon({className:'ivao-logo-map-icon',iconSize:[82,33],
+    return L.divIcon({className:'ivao-logo-map-icon',iconSize:isNewsky?[34,34]:[82,33],
       // Cartão acima e à direita da aeronave, sem sobrepor o ponto de clique.
       iconAnchor:[-11,42],html});
   }
@@ -1827,7 +1837,9 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
     ivaoLogoStatus('');
     const bounds=map.getBounds().pad(.06);
     const currentNewsky=new Map(flights.map(f=>[flightCallsignKey(f.callsign),f]));
-    const visibleNewsky=new Set(visibleFlights().filter(f=>f.position).map(f=>f.id));
+    const visibleNewskyFlights=visibleFlights().filter(f=>f.position);
+    const visibleNewsky=new Set(visibleNewskyFlights.map(f=>f.id));
+    const ivaoCallsigns=new Set(ivaoPilots.map(p=>flightCallsignKey(p.callsign)).filter(Boolean));
     const candidates=[];
     for(const p of ivaoPilots){
       const code=ivaoAirlineCode(p);
@@ -1844,10 +1856,22 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
       candidates.push({id:(newsky?'ns:':'ivao:')+(newsky?.id||p.id),
         code,lat,lon,priority:(code==='VVX'||code==='VAX')?0:1});
     }
+    // V7.4.1: identificar somente VVX/VAX existentes exclusivamente no NewSky.
+    // Callsign existente na IVAO mantém o logo da companhia (sem duplicidade).
+    for(const f of visibleNewskyFlights){
+      if(f.airline!=='VVX'&&f.airline!=='VAX')continue;
+      const callsign=flightCallsignKey(f.callsign);
+      if(!callsign||ivaoCallsigns.has(callsign))continue;
+      const {lat,lon}=f.position;
+      if(!bounds.contains([lat,lon]))continue;
+      candidates.push({id:'ns:'+f.id,code:'NEWSKY',lat,lon,priority:0});
+    }
     // Em alta densidade o número de logos é limitado para manter o radar legível.
     candidates.sort((a,b)=>a.priority-b.priority||a.id.localeCompare(b.id));
     const seen=new Set();
-    for(const item of candidates.slice(0,IVAO_LOGO_MAX_VISIBLE)){
+    for(const item of candidates){
+      if(seen.size>=IVAO_LOGO_MAX_VISIBLE)break;
+      if(seen.has(item.id))continue;
       seen.add(item.id);
       let marker=ivaoLogoMarkersById.get(item.id);
       if(marker){
