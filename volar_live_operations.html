@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- V7.4 — Airline Identity Layer | Base V7.3.3 integralmente preservada -->
 <!-- Volar Live Operations V7.3.3 — Dynamic Flight Status | Base V7.3.2 preservada -->
 <html lang="pt-BR">
 <head>
@@ -642,6 +643,29 @@ main.vlo{
 .vlo .leaflet-tooltip.ivao-tooltip{background:#0c2336;color:#f0f9ff;border:1px solid #3763a0;border-radius:8px;box-shadow:0 5px 15px #0007;font:11px/1.5 Inter,system-ui,sans-serif}
 .vlo .leaflet-tooltip-top.ivao-tooltip:before{border-top-color:#0c2336}
 
+/* ============================================================
+   V7.4 — AIRLINE IDENTITY LAYER (opcional; dependente de IVAO)
+   Marcadores de logo independentes, não interativos, sem alterar
+   avião, clique, seleção, rota e prioridade NewSky.
+   ============================================================ */
+.vlo .ivao-logo-option{transition:opacity .15s ease}
+.vlo .ivao-logo-option:has(input:disabled){opacity:.5;cursor:not-allowed}
+.vlo .ivao-logo-option input{accent-color:#21d6d7}
+.vlo .ivao-logo-option-symbol{display:inline-grid;place-items:center;width:14px;height:14px;
+  border:1px solid #6de1dc;border-radius:3px;background:#173b4b;color:#9cfaf1;font-size:10px;font-weight:900}
+.vlo .ivao-logo-map-icon{background:transparent;border:0;pointer-events:none}
+.vlo .ivao-logo-card{position:relative;display:grid;place-items:center;width:82px;height:33px;
+  border:1px solid #bbcbd6;border-radius:5px;background:#fffffff5;color:#15283b;
+  box-shadow:0 3px 11px #000b;overflow:hidden;pointer-events:none}
+.vlo .ivao-logo-card img{position:absolute;inset:2px;width:calc(100% - 4px);height:calc(100% - 4px);
+  object-fit:contain;display:block;background:#fff}
+.vlo .ivao-logo-code{font:900 12px/1.1 Montserrat,Inter,Arial,sans-serif;letter-spacing:.015em}
+.vlo .ivao-logo-card.vvx{background:#0d3943;border-color:#21d6d7;color:#21d6d7}
+.vlo .ivao-logo-card.vax{background:#33274c;border-color:#b58cff;color:#e3c9ff}
+.vlo .ivao-logo-card.vvx img{background:#0d3943}
+.vlo .ivao-logo-card.vax img{background:#33274c}
+@media(max-width:640px){.vlo .ivao-logo-card{width:70px;height:29px}.vlo .ivao-logo-code{font-size:11px}}
+
 /* V6.8.1 — Posições de controle IVAO: discretas e independentes. */
 .vlo .ivao-atc-option-dot{width:10px;height:10px;display:inline-block;border-radius:2px;background:#36d0ad;border:1px solid #99ffdf;flex:0 0 auto}
 .vlo .ivao-atc-map-icon{background:transparent;border:0}
@@ -988,6 +1012,7 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
     <label class="route-option"><input id="show-fixes" type="checkbox" checked> Mostrar fixos</label>
     <label class="route-option"><input id="show-hubs" type="checkbox" checked><span class="hub-option-symbol" aria-hidden="true">♛</span> Hubs Volar</label>
     <label class="route-option" title="Exibir ou ocultar aeronaves da IVAO no mapa"><input id="show-ivao" type="checkbox"><span class="ivao-option-dot" aria-hidden="true"></span> Tráfego IVAO <small id="ivao-layer-status" class="ivao-option-status" aria-live="polite"></small></label>
+    <label class="route-option ivao-logo-option" title="Disponível somente quando Tráfego IVAO estiver ativado. Logos exibidos conforme disponibilidade, a partir do zoom 5."><input id="show-ivao-logos" type="checkbox" disabled><span class="ivao-logo-option-symbol" aria-hidden="true">▣</span> Logos das companhias <small id="ivao-logo-layer-status" class="ivao-option-status" aria-live="polite"></small></label>
     <label class="route-option" title="Mostrar controladores IVAO conectados: solo, torre, aproximação, centro e outros"><input id="show-ivao-atc" type="checkbox"><span class="ivao-atc-option-dot" aria-hidden="true"></span> ATC IVAO <small id="ivao-atc-layer-status" class="ivao-option-status" aria-live="polite"></small></label>
     <span class="route-help">Passe o mouse: resumo do voo · Clique: rota e telemetria</span>
   </div>
@@ -1190,6 +1215,12 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
   // V6.8 — IVAO opera em camadas independentes das aeronaves NewSky.
   let ivaoMarkerLayer = null;
   let ivaoRouteLayer = null;
+  // V7.4 — Camada de identidade visual alimentada pela IVAO; desligada por padrão.
+  let ivaoLogoLayer = null;
+  let ivaoLogoMarkersById = new Map();
+  const IVAO_LOGO_MIN_ZOOM = 5;
+  const IVAO_LOGO_MAX_VISIBLE = 45;
+
   let ivaoAtcMarkerLayer = null;
   let ivaoAtcMarkersByKey = new Map();
   let ivaoAtcs = [];
@@ -1644,12 +1675,18 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
     createHubLayer();
     // IVAO fica abaixo dos marcadores institucionais VVX/VAX.
     map.createPane('ivaoPane').style.zIndex='590';
+    // Logos acima dos símbolos, mas sem capturar clique, mouse ou teclado.
+    const ivaoLogoPane=map.createPane('ivaoLogoPane');
+    ivaoLogoPane.style.zIndex='610';
+    ivaoLogoPane.style.pointerEvents='none';
     ivaoMarkerLayer=L.layerGroup();
+    ivaoLogoLayer=L.layerGroup();
     ivaoRouteLayer=L.layerGroup();
     ivaoAtcMarkerLayer=L.layerGroup();
     markerLayer=L.layerGroup().addTo(map);
     map.on('moveend',()=>{
       if(el('show-ivao').checked)renderIvaoTraffic();
+      if(el('show-ivao-logos').checked)renderIvaoLogos();
       if(el('show-ivao-atc').checked)renderIvaoAtc();
     });
     map.on('click',()=>{pinnedFlightId=null;
@@ -1734,6 +1771,122 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
   function ivaoTrafficColor(p){
     const kind=ivaoFlightKind(p);
     return kind==='vvx'?'#21d6d7':kind==='vax'?'#b58cff':'#4f8dff';
+  }
+
+  /* ===========================================================
+     V7.4 — Logos somente com Tráfego IVAO ativo.
+     Usa a API de imagens da IVAO via Cloudflare Pages Function.
+     Mantém fallback por ICAO quando não houver imagem oficial.
+     O Whazzup não fornece arquivos de logotipo no feed.
+     =========================================================== */
+  function ivaoLogoStatus(text){
+    const target=el('ivao-logo-layer-status');
+    if(target)target.textContent=text;
+  }
+  function syncIvaoLogoControl(){
+    const logos=el('show-ivao-logos');
+    const traffic=el('show-ivao');
+    if(!logos||!traffic)return;
+    logos.disabled=!traffic.checked;
+    if(!traffic.checked){
+      logos.checked=false;
+      if(ivaoLogoLayer){ivaoLogoLayer.clearLayers();if(map?.hasLayer(ivaoLogoLayer))map.removeLayer(ivaoLogoLayer);}
+      ivaoLogoMarkersById.clear();
+      ivaoLogoStatus('');
+    }
+  }
+  function ivaoAirlineCode(p){
+    // Prefixo ICAO com exatamente três letras: evita tratar números livres como companhia.
+    const callsign=flightCallsignKey(p?.callsign);
+    const match=callsign.match(/^([A-Z]{3})(?=[A-Z0-9])/);
+    return match?match[1]:'';
+  }
+  function ivaoLogoIcon(code){
+    const kind=code==='VVX'?'vvx':code==='VAX'?'vax':'';
+    // Logo oficial VVX já utilizado pelo site; demais imagens via API IVAO.
+    // Se a imagem não existir, permanece visível apenas a sigla da companhia.
+    const src=code==='VVX'?'assets/LOGO_WEBSITE.png':
+      '/api/ivao-logo?icao='+encodeURIComponent(code);
+    const html=`<span class="ivao-logo-card ${kind}">`+
+      `<span class="ivao-logo-code">${safe(code)}</span>`+
+      `<img src="${safe(src)}" alt="" loading="lazy" decoding="async">`+
+      `</span>`;
+    return L.divIcon({className:'ivao-logo-map-icon',iconSize:[82,33],
+      // Cartão acima e à direita da aeronave, sem sobrepor o ponto de clique.
+      iconAnchor:[-11,42],html});
+  }
+  function renderIvaoLogos(){
+    if(!map||!ivaoLogoLayer)return;
+    if(!el('show-ivao').checked||!el('show-ivao-logos').checked){
+      ivaoLogoLayer.clearLayers();ivaoLogoMarkersById.clear();ivaoLogoStatus('');return;
+    }
+    if(map.getZoom()<IVAO_LOGO_MIN_ZOOM){
+      ivaoLogoLayer.clearLayers();ivaoLogoMarkersById.clear();
+      ivaoLogoStatus('Aproxime o mapa');return;
+    }
+    ivaoLogoStatus('');
+    const bounds=map.getBounds().pad(.06);
+    const currentNewsky=new Map(flights.map(f=>[flightCallsignKey(f.callsign),f]));
+    const visibleNewsky=new Set(visibleFlights().filter(f=>f.position).map(f=>f.id));
+    const candidates=[];
+    for(const p of ivaoPilots){
+      const code=ivaoAirlineCode(p);
+      if(!code)continue;
+      // Mesma prioridade da V6.8.3: se existe no NewSky, mostrar UMA
+      // identidade na posição NewSky, mas só quando esse voo está visível.
+      const newsky=currentNewsky.get(flightCallsignKey(p.callsign));
+      let lat=p.lat,lon=p.lon;
+      if(newsky){
+        if(!newsky.position||!visibleNewsky.has(newsky.id))continue;
+        lat=newsky.position.lat;lon=newsky.position.lon;
+      }
+      if(!bounds.contains([lat,lon]))continue;
+      candidates.push({id:(newsky?'ns:':'ivao:')+(newsky?.id||p.id),
+        code,lat,lon,priority:(code==='VVX'||code==='VAX')?0:1});
+    }
+    // Em alta densidade o número de logos é limitado para manter o radar legível.
+    candidates.sort((a,b)=>a.priority-b.priority||a.id.localeCompare(b.id));
+    const seen=new Set();
+    for(const item of candidates.slice(0,IVAO_LOGO_MAX_VISIBLE)){
+      seen.add(item.id);
+      let marker=ivaoLogoMarkersById.get(item.id);
+      if(marker){
+        marker.setLatLng([item.lat,item.lon]);
+        if(marker._vloLogoCode!==item.code){marker.setIcon(ivaoLogoIcon(item.code));marker._vloLogoCode=item.code;}
+        continue;
+      }
+      marker=L.marker([item.lat,item.lon],{icon:ivaoLogoIcon(item.code),
+        pane:'ivaoLogoPane',interactive:false,keyboard:false,zIndexOffset:0});
+      marker._vloLogoCode=item.code;
+      marker.addTo(ivaoLogoLayer);
+      ivaoLogoMarkersById.set(item.id,marker);
+    }
+    for(const [id,marker] of ivaoLogoMarkersById){
+      if(!seen.has(id)){ivaoLogoLayer.removeLayer(marker);ivaoLogoMarkersById.delete(id);}
+    }
+    // O fallback ICAO já está sob a imagem; se o logo não carregar,
+    // remove-se o IMG sem afetar o avião ou os eventos do Leaflet.
+    for(const marker of ivaoLogoMarkersById.values()){
+      const img=marker.getElement()?.querySelector('img');
+      if(img&&!img.dataset.vloLogoBound){
+        img.dataset.vloLogoBound='1';
+        img.addEventListener('error',()=>img.remove(),{once:true});
+        if(img.complete&&img.naturalWidth===0)img.remove();
+      }
+    }
+    if(candidates.length>IVAO_LOGO_MAX_VISIBLE)ivaoLogoStatus('Mais logos ao aproximar');
+  }
+  function toggleIvaoLogos(){
+    if(!map||!ivaoLogoLayer)return;
+    syncIvaoLogoControl();
+    if(el('show-ivao').checked && el('show-ivao-logos').checked){
+      if(!map.hasLayer(ivaoLogoLayer))map.addLayer(ivaoLogoLayer);
+      renderIvaoLogos();
+    }else{
+      ivaoLogoLayer.clearLayers();ivaoLogoMarkersById.clear();
+      if(map.hasLayer(ivaoLogoLayer))map.removeLayer(ivaoLogoLayer);
+      ivaoLogoStatus('');
+    }
   }
 
   function ivaoIcon(p){
@@ -1965,6 +2118,7 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
         Number.isFinite(a.lat)&&Number.isFinite(a.lon)&&a.lat>=-90&&a.lat<=90&&a.lon>=-180&&a.lon<=180);
       if(el('show-ivao').checked){
         renderIvaoTraffic();
+        if(el('show-ivao-logos').checked)renderIvaoLogos();
         ivaoStatus(ivaoPilots.length?'':'Sem tráfego');
         if(ivaoSelected){
           const current=ivaoPilots.find(p=>p.id===ivaoSelected.id);
@@ -2002,6 +2156,8 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
       drawSelectedRoute();
       updateFullscreenTelemetry();
     }
+    syncIvaoLogoControl();
+    if(el('show-ivao').checked&&el('show-ivao-logos').checked)renderIvaoLogos();
     updateFullscreenFlightCards();
   }
   // ====================== FIM · CAMADA IVAO ======================
@@ -2441,6 +2597,7 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
     drawSelectedRoute();
     if(el('show-ivao').checked){
       renderIvaoTraffic();
+      if(el('show-ivao-logos').checked)renderIvaoLogos();
       if(ivaoSelected)drawIvaoRoute(false);
     }
     updateFullscreenTelemetry();
@@ -2632,10 +2789,11 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
   }
   el('show-hubs').addEventListener('change',toggleHubs);
   el('show-ivao').addEventListener('change',toggleIvaoTraffic);
+  el('show-ivao-logos').addEventListener('change',toggleIvaoLogos);
   el('show-ivao-atc').addEventListener('change',toggleIvaoAtc);
   el('fit-map').addEventListener('click',fitMap);
   el('refresh').addEventListener('click',refresh);
-  initMap();setupMapFullscreen();refresh();setInterval(refresh,REFRESH_MS);
+  initMap();syncIvaoLogoControl();setupMapFullscreen();refresh();setInterval(refresh,REFRESH_MS);
   setInterval(updateStaleHealth,REFRESH_MS);
   // A consulta IVAO só acontece se pelo menos uma das camadas externas estiver ativa.
   setInterval(()=>{if(el('show-ivao').checked||el('show-ivao-atc').checked)void loadIvaoTraffic();},60000);
