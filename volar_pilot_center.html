@@ -24,7 +24,7 @@
         rel="stylesheet"
         href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css"
     >
-    <link rel="stylesheet" href="assets/css/volar_pilot_center.css?v=1.7.0">
+    <link rel="stylesheet" href="assets/css/volar_pilot_center.css?v=1.7.1">
 </head>
 
 <body>
@@ -74,7 +74,20 @@
 <label>Ordenar por<select id="sort"><option value="name">Nome</option><option value="hours">Mais horas</option><option value="flights">Mais voos</option><option value="vvx">Rating VVX</option><option value="vax">Rating VAX</option><option value="globalRating">Rating Geral NewSky</option><option value="recent">Ingresso mais recente</option><option value="old">Ingresso mais antigo</option></select></label>
 <button type="submit">Filtrar</button><button type="reset">Limpar</button>
 </form><p id="vpc-count" aria-live="polite"></p><div id="vpc-grid" class="vpc-grid"></div>
-</section></main>
+</section>
+<dialog id="vpc-awards-gallery" class="vpc-awards-gallery" aria-labelledby="vpc-gallery-title">
+    <header class="vpc-gallery-header">
+        <i class="fas fa-trophy" aria-hidden="true"></i>
+        <div><h2 id="vpc-gallery-title">Volar Awards Gallery</h2><small>Pilot Awards &amp; Achievements</small></div>
+        <button type="button" data-awards-close aria-label="Fechar galeria" autofocus><i class="fas fa-times" aria-hidden="true"></i></button>
+    </header>
+    <div class="vpc-gallery-scroll">
+        <div class="vpc-gallery-pilot"></div>
+        <div class="vpc-awards-body" aria-live="polite"></div>
+    </div>
+    <div class="vpc-gallery-footer">VOLAR VIRTUAL AIRLINES · FLY BEYOND.</div>
+</dialog>
+</main>
 
 
 <div id="footer-container"></div>
@@ -269,7 +282,7 @@ document.addEventListener("DOMContentLoaded", () => {
 <!-- Integração a implementar após análise dos scripts e APIs atuais. -->
 
 
-<script src="assets/js/volar_pilot_center.js?v=1.7.0"></script>
+<script src="assets/js/volar_pilot_center.js?v=1.7.1"></script>
 </body>
 
 </html>
