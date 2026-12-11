@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- V7.4.8 — Unified Flight Progress Cards | Base V7.4.7 preservada -->
 <!-- V7.4.7 — NewSky Flight Progress | Base V7.4.6 preservada -->
 <!-- V7.4.6 — Unified Network Identification | Base V7.4.5 preservada -->
 <!-- V7.4.5 — Layer Consistency & Reliability | Base V7.4.4 preservada -->
@@ -1055,6 +1056,29 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
 .vlo .vlo-flight-progress-note{display:block;margin-top:7px;color:#8facbe;font-size:10px;line-height:1.4}
 .vlo .vlo-flight-progress-slot[hidden]{display:none!important}
 @media(prefers-reduced-motion:reduce){.vlo .vlo-flight-progress-fill{transition:none}}
+
+/* ============================================================
+   V7.4.8 — UNIFIED FLIGHT PROGRESS CARDS
+   Barra compacta usando exclusivamente o mesmo cálculo da V7.4.7.
+   Exibida somente nos cards NewSky com posição e aeroportos válidos.
+   ============================================================ */
+.vlo .vlo-card-progress-slot{display:block;min-width:0}
+.vlo .vlo-card-progress-slot[hidden]{display:none!important}
+.vlo .vlo-card-progress{display:block;margin-top:9px;padding-top:7px;
+  border-top:1px solid #294659;min-width:0}
+.vlo .vlo-card-progress-head{display:flex;align-items:center;justify-content:space-between;
+  gap:8px;margin-bottom:5px;color:#9bbfd2;font-size:9px;font-weight:750;
+  line-height:1.3;letter-spacing:.035em}
+.vlo .vlo-card-progress-head strong{color:#e7f7ff;font-size:10px;font-weight:850;
+  letter-spacing:0;font-variant-numeric:tabular-nums}
+.vlo .vlo-card-progress-track{display:block;width:100%;height:5px;
+  border-radius:99px;background:#274358;overflow:hidden}
+.vlo .vlo-card-progress-fill{display:block;height:100%;width:0;
+  background:#21d6d7;border-radius:inherit;transition:width .3s ease}
+.vlo .vlo-card-progress-fill.vax{background:#b58cff}
+.vlo .vlo-fc-card .vlo-card-progress{margin-top:8px;padding-top:7px}
+.vlo .vlo-fc-card .vlo-card-progress-head{font-size:9px}
+@media(prefers-reduced-motion:reduce){.vlo .vlo-card-progress-fill{transition:none}}
   </style>
   <link rel="stylesheet" href="assets/js/raov-modal.css">
 </head>
@@ -1597,6 +1621,49 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
         `<span class="vlo-flight-progress-fill ${company}" style="width:${percent}%"></span>`+
       `</div><span class="vlo-flight-progress-note">${note}</span></div>`;
   }
+
+  // V7.4.8 — Mesma origem do cálculo dos painéis, sem API adicional.
+  // HTML curto para cards; não cria barra se faltarem coordenadas confiáveis.
+  function newskyCardProgressHtml(f){
+    const percent=newskyFlightProgress(f);
+    if(percent===null)return '';
+    const company=f.airline==='VAX'?'vax':'vvx';
+    const note=f.sourceStale?'Estimativa da última posição NewSky conhecida':
+      'Estimativa geográfica pela posição NewSky';
+    return `<span class="vlo-card-progress" title="${safe(note)}">`+
+      `<span class="vlo-card-progress-head"><span>PROGRESSO ESTIMADO</span><strong>${percent}%</strong></span>`+
+      `<span class="vlo-card-progress-track" role="progressbar" aria-label="Progresso geográfico estimado do voo" `+
+        `aria-valuemin="0" aria-valuemax="100" aria-valuenow="${percent}" `+
+        `aria-valuetext="${percent}% estimado entre origem e destino">`+
+        `<span class="vlo-card-progress-fill ${company}" style="width:${percent}%"></span>`+
+      `</span></span>`;
+  }
+  // As coordenadas de aeroportos e os detalhes NewSky podem chegar após os cards.
+  // Atualizamos só o pequeno trecho necessário, sem recriar botões nem perder scroll/foco.
+  function updateNewskyCardProgress(f){
+    if(!f)return;
+    const html=newskyCardProgressHtml(f);
+    const percent=newskyFlightProgress(f);
+    const selectors=[['flight-list','data-flight-id',f.id],
+      ['vlo-fc-list','data-flight-key','newsky:'+f.id]];
+    for(const [parentId,attr,value] of selectors){
+      const root=el(parentId);
+      if(!root)continue;
+      for(const card of root.querySelectorAll('.flight, .vlo-fc-card')){
+        if(card.getAttribute(attr)!==value)continue;
+        const slot=card.querySelector('.vlo-card-progress-slot');
+        if(!slot)continue;
+        slot.hidden=!html;
+        slot.innerHTML=html;
+        // O botão é a unidade de interação; inclui o progresso em seu nome acessível.
+        const base=card.getAttribute('aria-label')?.replace(/; progresso estimado: [0-9]+%/,'')||'';
+        card.setAttribute('aria-label',base+(percent===null?'':`; progresso estimado: ${percent}%`));
+      }
+    }
+  }
+  function refreshNewskyCardProgressBars(){
+    for(const f of visibleFlights())updateNewskyCardProgress(f);
+  }
   function updateSelectedFlightProgress(f){
     const target=el('vlo-selected-progress');
     if(!target)return;
@@ -1608,6 +1675,7 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
     const selected=pinnedFlightId?flights.find(f=>f.id===pinnedFlightId):null;
     if(selected)updateSelectedFlightProgress(selected);
     updateFullscreenTelemetry();
+    refreshNewskyCardProgressBars();
   }
   async function fetchDetails(f,force=false){
     if(!f || !/^[a-f0-9]{24}$/i.test(f.newskyId))return null;
@@ -1635,6 +1703,7 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
         return detailCache.get(f.id).value;
       }finally{clearTimeout(timer);detailPending.delete(f.id);
         updateOperationalCardTelemetry(f.id);
+        updateNewskyCardProgress(f);
         if(pinnedFlightId===f.id){
           drawSelectedRoute();
           showSelectedPanel(f);
@@ -2668,6 +2737,7 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
     const operationalStatus=entry.source==='newsky'?(f.sourceStale?{key:'stale',label:'Dados NewSky em cache'}:(f.operationalStatus||{key:'unknown',label:'Em andamento'})):null;
     const active=entry.source==='newsky'?pinnedFlightId===f.id:
       !!ivaoSelected&&entry.key==='ivao:'+flightCallsignKey(ivaoSelected.callsign);
+    const progressMarkup=entry.source==='newsky'?newskyCardProgressHtml(f):'';
     const button=document.createElement('button');
     button.type='button';button.className='vlo-fc-card'+(entry.source==='ivao'?' ivao-only':f.sourceStale?' newsky-stale':'');
     button.dataset.company=entry.company;
@@ -2691,7 +2761,14 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
       `<span class="vlo-fc-status-row">`+
         (operationalStatus?`<span class="vlo-fc-status status-${safe(operationalStatus.key)}">${safe(operationalStatus.label)}</span>`:
           entry.source==='ivao'?'<span class="vlo-fc-status status-ivao">Online na IVAO</span>':'')+
-        `<span class="vlo-fc-telemetry">${safe(alt)} · ${safe(speed)}</span></span>`;
+        `<span class="vlo-fc-telemetry">${safe(alt)} · ${safe(speed)}</span></span>`+
+      (entry.source==='newsky'
+        ? `<span class="vlo-card-progress-slot"${progressMarkup?'':' hidden'}>${progressMarkup}</span>`
+        : '');
+    if(entry.source==='newsky'){
+      const percent=newskyFlightProgress(f);
+      if(percent!==null)button.setAttribute('aria-label',button.getAttribute('aria-label')+`; progresso estimado: ${percent}%`);
+    }
     button.addEventListener('click',event=>{event.stopPropagation();chooseFullscreenFlight(entry);});
     return button;
   }
@@ -2962,6 +3039,7 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
 
     // V7.3.2 - Mesma altitude e velocidade exibidas nos cards fullscreen.
     const cardTelemetry=operationalCardTelemetry(f);
+    const progressMarkup=newskyCardProgressHtml(f);
 
     // V6.7 - Formatação do simulador
     const simulatorRaw = String(f.simulator || '').trim();
@@ -3003,7 +3081,10 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
       `<span class="flight-position ${f.position?'':'missing'}">`+
         `<span class="flight-position-dot" aria-hidden="true"></span>`+
         `${f.sourceStale?(f.position?'Última posição conhecida · dados em cache':'Dados NewSky em cache · sem localização'):f.position?'Posição disponível · clique para localizar':'Posição indisponível · sem localização no mapa'}`+
-      `</span>`;
+      `</span>`+
+      `<span class="vlo-card-progress-slot"${progressMarkup?'':' hidden'}>${progressMarkup}</span>`;
+    const percent=newskyFlightProgress(f);
+    if(percent!==null)button.setAttribute('aria-label',button.getAttribute('aria-label')+`; progresso estimado: ${percent}%`);
     button.addEventListener('click',()=>pinFlight(f));
     return button;
   }
