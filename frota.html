@@ -13,7 +13,7 @@
   <style>
 
 /* ============================================================
-   VOLAR FLEET OPERATIONS — v1.2
+   VOLAR FLEET OPERATIONS — v1.3 | Fleet Utilization Intelligence
    Isolado sob vvxf- para preservar style.css, menu e suporte.
    ============================================================ */
 .vvxf-root{--f-bg:#07111f;--f-panel:#0e2135;--f-panel-2:#11283e;--f-border:rgba(128,178,212,.18);--f-cyan:#44d6df;--f-soft:#9cb6ca;--f-text:#edf6fd;--f-gold:#e4c686;color:var(--f-text);font-family:'Inter',sans-serif;background:linear-gradient(180deg,#08172a 0%,#071523 42%,#091625 100%);text-align:left;min-height:70vh;isolation:isolate;padding:clamp(20px,2.5vw,52px) 0 clamp(60px,6vw,120px);overflow:hidden}
@@ -155,6 +155,43 @@ dialog.vvxf-dialog:not([open]){display:none!important}
 @media(max-width:540px){dialog.vvxf-dialog[open]{width:calc(100vw - 20px)!important;max-width:calc(100vw - 20px)!important;max-height:88dvh!important;border-radius:14px}.vvxf-dialog-header{padding:17px 16px 14px}.vvxf-dialog-body{padding:14px 16px 17px}.vvxf-dialog-header h2{font-size:23px}.vvxf-detail-item{min-height:58px;padding:10px 11px}.vvxf-detail-item span{font-size:10px}.vvxf-detail-item strong{font-size:12px}}
 @media(prefers-reduced-motion:reduce){.vvxf-root *, .vvxf-dialog *{transition:none!important;animation:none!important}}
 
+
+/* Fleet Utilization Intelligence — rankings independentes do inventário */
+.vvxf-rankings{margin-bottom:clamp(16px,1.5vw,28px)}
+.vvxf-rank-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:0 0 13px}
+.vvxf-rank-heading h2{font:800 clamp(16px,1.15vw,22px) 'Montserrat',sans-serif;color:#fff;margin:0;display:flex;align-items:center;gap:9px}
+.vvxf-rank-heading h2 i{color:var(--f-cyan)}
+.vvxf-rank-heading p{color:var(--f-soft);font-size:11px;margin:0}
+.vvxf-rank-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(12px,1vw,22px)}
+.vvxf-rank-panel{--rank-accent:var(--f-cyan);padding:clamp(15px,1.4vw,26px);min-width:0}
+.vvxf-rank-panel[data-rank=least]{--rank-accent:var(--f-gold)}
+.vvxf-rank-title{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+.vvxf-rank-title>i{width:38px;height:38px;display:grid;place-items:center;flex-shrink:0;border-radius:11px;color:var(--rank-accent);background:rgba(132,177,201,.09);border:1px solid var(--f-border);font-size:16px}
+.vvxf-rank-title h3{font:800 clamp(14px,1vw,18px) 'Montserrat',sans-serif;color:#fff;margin:0 0 4px}
+.vvxf-rank-title p{font-size:11px;color:var(--f-soft);margin:0;line-height:1.4}
+.vvxf-rank-columns{display:grid;grid-template-columns:32px minmax(0,1fr) minmax(55px,24%);gap:10px;padding:7px 8px;color:#8eadc4;font-size:10px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;border-bottom:1px solid var(--f-border)}
+.vvxf-rank-columns span:last-child{text-align:right}
+.vvxf-rank-list{list-style:none!important;margin:0!important;padding:0!important}
+.vvxf-rank-list li{margin:0!important;padding:0!important;list-style:none!important;border-bottom:1px solid rgba(134,187,209,.09)}
+.vvxf-rank-list li:last-child{border-bottom:0}
+.vvxf-root .vvxf-rank-row{display:grid;grid-template-columns:32px minmax(0,1fr) minmax(55px,24%);align-items:center;gap:10px;width:100%;text-align:left;border:0;border-radius:8px;background:transparent;color:var(--f-text);padding:8px;min-height:46px}
+.vvxf-root .vvxf-rank-row:hover{background:rgba(77,168,193,.10)}
+.vvxf-root .vvxf-rank-row:focus-visible{outline:2px solid var(--rank-accent);outline-offset:-2px}
+.vvxf-rank-position{color:#9cb6ca;font-size:11px;font-weight:800;font-variant-numeric:tabular-nums}
+.vvxf-rank-aircraft{min-width:0;display:flex;flex-direction:column;gap:4px}
+.vvxf-rank-identity{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;min-width:0;line-height:1.25}
+.vvxf-rank-identity strong{color:#f2fbff;font-size:12px;overflow-wrap:anywhere}
+.vvxf-rank-identity small{font-size:10px;font-weight:800;color:#9bb9ce}
+.vvxf-rank-model{font-size:11px;color:var(--f-soft);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vvxf-rank-metric{display:flex;flex-direction:column;align-items:stretch;gap:6px;min-width:0}
+.vvxf-rank-metric strong{color:var(--rank-accent);font-size:13px;font-weight:800;text-align:right;font-variant-numeric:tabular-nums}
+.vvxf-rank-track{display:block;height:4px;border-radius:6px;background:rgba(128,178,212,.13);overflow:hidden}
+.vvxf-rank-fill{display:block;height:100%;border-radius:inherit;background:var(--rank-accent)}
+.vvxf-rank-state{padding:24px 8px;color:var(--f-soft);font-size:12px;text-align:center;margin:0;line-height:1.5}
+.vvxf-rank-note{margin:9px 2px 0;color:#91aabd;font-size:11px;line-height:1.5}
+@media(max-width:760px){.vvxf-rank-grid{grid-template-columns:1fr}}
+@media(max-width:540px){.vvxf-rank-panel{border-radius:15px}.vvxf-rank-columns,.vvxf-root .vvxf-rank-row{grid-template-columns:25px minmax(0,1fr) minmax(50px,25%);gap:7px;padding-left:4px;padding-right:4px}}
+
   </style>
 </head>
 <body>
@@ -203,6 +240,28 @@ dialog.vvxf-dialog:not([open]){display:none!important}
       <span class="vvxf-info">* Inclui aeronaves executivas. Localização = aeroporto registrado, não posição em tempo real.</span>
     </div>
 
+    <section class="vvxf-rankings" id="vvxf-rankings" aria-labelledby="vvxf-rank-heading">
+      <div class="vvxf-rank-heading">
+        <h2 id="vvxf-rank-heading"><i class="fas fa-chart-simple" aria-hidden="true"></i> Volar Fleet Intelligence</h2>
+        <p>Utilização por matrícula · Frota completa · Voos acumulados</p>
+      </div>
+      <div class="vvxf-rank-grid">
+        <article class="vvxf-panel vvxf-rank-panel" data-rank="most" aria-labelledby="vvxf-rank-most-title">
+          <div class="vvxf-rank-title"><i class="fas fa-arrow-trend-up" aria-hidden="true"></i><div><h3 id="vvxf-rank-most-title">TOP 10 — Mais voadas</h3><p>Maior utilização operacional</p></div></div>
+          <div class="vvxf-rank-columns" aria-hidden="true"><span>#</span><span>Matrícula / ICAO / Modelo</span><span>Voos</span></div>
+          <p class="vvxf-rank-state" id="vvxf-rank-most-state" role="status">Consultando a frota...</p>
+          <ol class="vvxf-rank-list" id="vvxf-rank-most" hidden></ol>
+        </article>
+        <article class="vvxf-panel vvxf-rank-panel" data-rank="least" aria-labelledby="vvxf-rank-least-title">
+          <div class="vvxf-rank-title"><i class="fas fa-arrow-trend-down" aria-hidden="true"></i><div><h3 id="vvxf-rank-least-title">TOP 10 — Menos voadas</h3><p>Menor utilização operacional · Inclui zero voos</p></div></div>
+          <div class="vvxf-rank-columns" aria-hidden="true"><span>#</span><span>Matrícula / ICAO / Modelo</span><span>Voos</span></div>
+          <p class="vvxf-rank-state" id="vvxf-rank-least-state" role="status">Consultando a frota...</p>
+          <ol class="vvxf-rank-list" id="vvxf-rank-least" hidden></ol>
+        </article>
+      </div>
+      <p class="vvxf-rank-note">Rankings independentes dos filtros do inventário. Barras na mesma escala (maior número de voos da frota). Clique em uma aeronave para consultar seus detalhes.</p>
+    </section>
+
     <section class="vvxf-panel vvxf-filter-panel" aria-label="Filtros da frota">
       <div class="vvxf-section-head">
         <div><h2>Encontre sua aeronave</h2><p>Combine os filtros para refinar a frota por operação, modelo e localização.</p></div>
@@ -229,7 +288,7 @@ dialog.vvxf-dialog:not([open]){display:none!important}
       <div class="vvxf-list-header">
         <div class="vvxf-list-title"><h2>Inventário de aeronaves</h2><span class="vvxf-total-label" id="vvxf-count" aria-live="polite">Carregando...</span></div>
         <div class="vvxf-list-tools">
-          <label class="vvxf-field" for="vvxf-sort" style="display:block"><select id="vvxf-sort" aria-label="Ordenar aeronaves"><option value="registration">Matrícula A–Z</option><option value="model">Modelo A–Z</option><option value="location">Aeroporto A–Z</option><option value="flights">Mais voos</option><option value="distance">Maior distância</option><option value="seats">Maior capacidade</option></select></label>
+          <label class="vvxf-field" for="vvxf-sort" style="display:block"><select id="vvxf-sort" aria-label="Ordenar aeronaves"><option value="registration">Matrícula A–Z</option><option value="model">Modelo A–Z</option><option value="location">Aeroporto A–Z</option><option value="flights">Mais voos</option><option value="flights-asc">Menos voos</option><option value="distance">Maior distância</option><option value="distance-asc">Menor distância</option><option value="seats">Maior capacidade</option><option value="seats-asc">Menor capacidade</option></select></label>
           <label class="vvxf-field" for="vvxf-page-size" style="display:block"><select id="vvxf-page-size" aria-label="Registros por página"><option value="12">12 por página</option><option value="24" selected>24 por página</option><option value="48">48 por página</option><option value="all">Mostrar todas</option></select></label>
           <div class="vvxf-view-switch" role="group" aria-label="Visualização"><button type="button" data-view="table" aria-pressed="true"><i class="fas fa-list" aria-hidden="true"></i> Tabela</button><button type="button" data-view="cards" aria-pressed="false"><i class="fas fa-table-cells-large" aria-hidden="true"></i> Cards</button></div>
           <button class="vvxf-btn" id="vvxf-refresh" type="button" title="Atualizar dados da frota"><i class="fas fa-rotate" aria-hidden="true"></i> Atualizar</button>
@@ -371,6 +430,36 @@ document.addEventListener('DOMContentLoaded', () => {
     };
   }
 
+  // Rankings usam a frota inteira; nunca alteram a ordem de aircraft ou filtered.
+  const rankTie = (a,b) => reg(a).localeCompare(reg(b),'pt-BR',{numeric:true}) || a.id.localeCompare(b.id);
+  const flightOrder = (a,b,ascending=false) => (ascending ? a.flights-b.flights : b.flights-a.flights) || rankTie(a,b);
+
+  function setRankStatus(message) {
+    for (const key of ['most','least']) {
+      const list=$('vvxf-rank-'+key), state=$('vvxf-rank-'+key+'-state');
+      list.replaceChildren(); list.hidden=true;
+      state.textContent=message; state.hidden=false;
+    }
+  }
+
+  function updateRankings() {
+    if (!aircraft.length) {setRankStatus('Nenhuma aeronave cadastrada.');return;}
+    const maxFlights=aircraft.reduce((max,a)=>Math.max(max,a.flights),0);
+    for (const key of ['most','least']) {
+      const list=$('vvxf-rank-'+key), state=$('vvxf-rank-'+key+'-state');
+      const ranked=[...aircraft].sort((a,b)=>flightOrder(a,b,key==='least')).slice(0,10);
+      list.innerHTML=ranked.map((a,index)=>{
+        const width=maxFlights>0 ? Math.min(100,Math.max(0,100*a.flights/maxFlights)) : 0;
+        return `<li><button type="button" class="vvxf-rank-row vvxf-open" data-id="${escapeHTML(a.id)}" aria-label="${escapeHTML(`${index+1}º lugar, ${reg(a)}, ${a.icao}, ${formatInt(a.flights)} voos. Ver detalhes`)}">
+          <span class="vvxf-rank-position" aria-hidden="true">${String(index+1).padStart(2,'0')}</span>
+          <span class="vvxf-rank-aircraft"><span class="vvxf-rank-identity"><strong>${escapeHTML(reg(a))}</strong><small>${escapeHTML(a.icao)}</small></span><span class="vvxf-rank-model" title="${escapeHTML(a.model)}">${escapeHTML(a.model)}</span></span>
+          <span class="vvxf-rank-metric"><strong>${formatInt(a.flights)}</strong><span class="vvxf-rank-track" aria-hidden="true"><span class="vvxf-rank-fill" style="width:${width}%"></span></span></span>
+        </button></li>`;
+      }).join('');
+      state.hidden=true; list.hidden=false;
+    }
+  }
+
   function fillSelect(id, items) {
     const select = $(id);
     const old = select.value;
@@ -418,9 +507,12 @@ document.addEventListener('DOMContentLoaded', () => {
     });
     const mode=$('vvxf-sort').value;
     filtered.sort((a,b)=>{
-      if (mode==='flights') return b.flights-a.flights || reg(a).localeCompare(reg(b),'pt-BR');
+      if (mode==='flights') return flightOrder(a,b);
+      if (mode==='flights-asc') return flightOrder(a,b,true);
       if (mode==='distance') return b.distance-a.distance || reg(a).localeCompare(reg(b),'pt-BR');
+      if (mode==='distance-asc') return a.distance-b.distance || rankTie(a,b);
       if (mode==='seats') return b.passengers-a.passengers || reg(a).localeCompare(reg(b),'pt-BR');
+      if (mode==='seats-asc') return a.passengers-b.passengers || rankTie(a,b);
       if (mode==='model') return a.model.localeCompare(b.model,'pt-BR') || reg(a).localeCompare(reg(b),'pt-BR');
       if (mode==='location') return a.location.localeCompare(b.location,'pt-BR') || reg(a).localeCompare(reg(b),'pt-BR');
       return reg(a).localeCompare(reg(b),'pt-BR',{numeric:true});
@@ -498,6 +590,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   async function load() {
     $('vvxf-refresh').disabled=true;
+    setRankStatus('Consultando a frota...');
     setStatus({icon:'fas fa-circle-notch vvxf-spin',title:'Consultando a frota Volar',message:'Atualizando os dados operacionais da frota...'});
     const controller=new AbortController();
     const timer=setTimeout(()=>controller.abort(),20000);
@@ -512,12 +605,14 @@ document.addEventListener('DOMContentLoaded', () => {
       fillSelect('vvxf-model',aircraft.map(a=>a.icao));
       fillSelect('vvxf-location',aircraft.map(a=>a.location));
       updateKpis();
+      updateRankings();
       const updated = new Date().toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'});
       $('vvxf-updated-hero').textContent=`Consultado em ${updated}`;
       page=1;render();
     } catch(error) {
       console.error('Volar Frota: falha ao consultar API',error);
       setStatus({icon:'fas fa-triangle-exclamation',title:'Não foi possível carregar a frota',message:'Não foi possível obter as informações da frota. Tente atualizar a página em instantes.',canRetry:true});
+      setRankStatus('Dados da frota indisponíveis. Tente atualizar.');
       $('vvxf-count').textContent='Consulta indisponível';
       $('vvxf-export').disabled=true;
     } finally {clearTimeout(timer);$('vvxf-refresh').disabled=false;}
@@ -572,6 +667,7 @@ document.addEventListener('DOMContentLoaded', () => {
     $('vvxf-prev').addEventListener('click',()=>{if(page>1){page--;render();}});
     $('vvxf-next').addEventListener('click',()=>{page++;render();});
     $('vvxf-results').addEventListener('click',(event)=>{const btn=event.target.closest('.vvxf-open');if(!btn)return;const a=aircraft.find(item=>item.id===btn.dataset.id);if(a)detail(a,btn);});
+    $('vvxf-rankings').addEventListener('click',(event)=>{const btn=event.target.closest('.vvxf-open');if(!btn)return;const a=aircraft.find(item=>item.id===btn.dataset.id);if(a)detail(a,btn);});
     $('vvxf-detail-close').addEventListener('click',()=>$('vvxf-detail').close());
     $('vvxf-detail').addEventListener('click',(event)=>{if(event.target===$('vvxf-detail')) $('vvxf-detail').close();});
     $('vvxf-detail').addEventListener('close',()=>{if(lastFocus?.isConnected)lastFocus.focus();});
