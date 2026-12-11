@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- V7.4.5 — Layer Consistency & Reliability | Base V7.4.4 preservada -->
 <!-- V7.4.4 — IVAO Pilot Status | Base V7.4.3 preservada -->
 <!-- V7.4.3 — Fullscreen IVAO Highlight | Base V7.4.2 preservada -->
 <!-- V7.4.2 — Unified Flight Cards | Base V7.4.1 preservada; adiciona voos apenas IVAO aos cards normais -->
@@ -1017,8 +1018,15 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
   display:block;color:#d7ebff;font-size:10px;font-weight:750;line-height:1.4;
 }
 .vlo .vlo-fc-card.ivao-only .vlo-fc-ivao-note .vlo-ivao-pilot-sub{
-  display:block;color:#92bce9;font-size:9px;font-weight:650;line-height:1.3;
+   display:block;color:#92bce9;font-size:9px;font-weight:650;line-height:1.3;
 }
+/* V7.4.5 — Estado de fonte, sem modificar o leiaute homologado. */
+.vlo .flight-status-active.status-stale{color:#ffcf82}
+.vlo .vlo-fc-status.status-stale{border-color:#80653e;background:#3b2d1d;color:#ffdb9d}
+.vlo .flight.newsky-stale{border-left:3px solid #dca95b}
+.vlo .flight.newsky-stale .flight-position{color:#eac98e}
+.vlo .vlo-fc-card.newsky-stale{border-left-color:#dca95b}
+.vlo .vlo-fc-card.newsky-stale .vlo-fc-telemetry{color:#f0d7a0}
   </style>
   <link rel="stylesheet" href="assets/js/raov-modal.css">
 </head>
@@ -1067,7 +1075,7 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
     <article class="stat"><div class="label">Voos ativos no ecossistema</div><div class="num" id="stat-all">—</div></article>
     <article class="stat vvx"><div class="label">Operações VVX</div><div class="num" id="stat-vvx">—</div></article>
     <article class="stat vax"><div class="label">Operações VAX</div><div class="num" id="stat-vax">—</div></article>
-    <article class="stat"><div class="label">Aeronaves com posição no mapa</div><div class="num" id="stat-mapped">—</div></article>
+    <article class="stat"><div class="label">Aeronaves NewSky com posição</div><div class="num" id="stat-mapped">—</div></article>
   </section>
   <div class="toolbar">
     <div class="filters" role="group" aria-label="Filtrar companhia">
@@ -1280,6 +1288,29 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
   const el = id => document.getElementById(id);
   const safe = text => String(text ?? '').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
   let flights = [];
+  // V7.4.5 — Último snapshot NewSky válido por companhia (não confundir falha com "sem voo").
+  const NEWSKY_SNAPSHOT_TTL_MS = 5*60*1000;
+  const newskySnapshots = {
+    VVX:{flights:[],lastSuccess:0,healthy:false},
+    VAX:{flights:[],lastSuccess:0,healthy:false}
+  };
+  // Apenas uma consulta NewSky concluída com sucesso confirma a ausência de um voo.
+  function newskySourceVerified(company){return newskySnapshots[company]?.healthy===true;}
+  function newskyRowsForDisplay(result){
+    const snapshot=newskySnapshots[result.airline];
+    if(!result.error){
+      snapshot.flights=result.rows.map((row,i)=>normalize(row,result.airline,i));
+      snapshot.lastSuccess=Date.now();
+      snapshot.healthy=true;
+      return snapshot.flights;
+    }
+    snapshot.healthy=false;
+    // Cache só por 5 min, explicitamente sinalizado na interface.
+    if(snapshot.lastSuccess && Date.now()-snapshot.lastSuccess<=NEWSKY_SNAPSHOT_TTL_MS){
+      return snapshot.flights.map(f=>({...f,sourceStale:true}));
+    }
+    return [];
+  }
   // Permite atalhos externos: ?va=VAX ou ?va=VVX; mantém ALL como padrão.
   const requestedVA = new URLSearchParams(window.location.search).get('va');
   const initialVA = String(requestedVA || '').trim().toUpperCase();
@@ -1304,6 +1335,12 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
   let ivaoPilots = [];
   let ivaoSelected = null;
   let ivaoLoading = false;
+  // O feed IVAO precisa de ao menos uma resposta bem-sucedida e recente.
+  // Uma lista vazia CONFIRMADA difere de IVAO ainda não consultada/indisponível.
+  const IVAO_FEED_FRESHNESS_MS=2*60*1000;
+  let ivaoFeedLastSuccess=0;
+  let ivaoFeedHealthy=false;
+  function ivaoFeedVerified(){return ivaoFeedHealthy && ivaoFeedLastSuccess>0 && Date.now()-ivaoFeedLastSuccess<=IVAO_FEED_FRESHNESS_MS;}
   const IVAO_ENDPOINT = '/api/ivao-trafego';
   // V6.1 — Referência ARP (Airport Reference Point), AISWEB/DECEA AIP 2026 / WGS84.
   // Não dependemos do NewSky nem da base auxiliar de aeroportos para estes quatro pontos.
@@ -1621,7 +1658,7 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
     if(pinnedFlightId!==f.id)return;
     el('selected-panel').hidden=false;
     el('detail-title').textContent=f.callsign+' · '+f.dep+' → '+f.arr;
-    el('detail-description').textContent=f.pilot+' · '+f.aircraft+' · '+f.network;
+    el('detail-description').textContent=f.pilot+' · '+f.aircraft+' · '+f.network+(f.sourceStale?' · Dados NewSky em cache':'');
     el('detail-badge').textContent=f.airline+' · NewSky / SimBrief';
     const detail=detailCached(f.id);
     renderTelemetry(f,detail);
@@ -1650,7 +1687,8 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
     // Somente os três campos existentes: identificação, piloto e rota/aeronave.
     // O tooltip abre no hover e fecha no mouseout sem buscar dados detalhados.
     return `<b>${safe(f.callsign)} · ${safe(f.airline)}</b><div>${safe(f.pilot)}</div>`+
-      `<div>${safe(f.dep)} → ${safe(f.arr)} · ${safe(f.aircraft)}</div>`;
+      `<div>${safe(f.dep)} → ${safe(f.arr)} · ${safe(f.aircraft)}</div>`+
+      (f.sourceStale?'<div style="color:#ffcf82">NewSky · última posição conhecida (cache)</div>':'');
   }
   function pinFlight(f){
     if(!f?.position || !map)return;
@@ -1885,7 +1923,7 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
     // Se a imagem não carregar, preserva-se o texto de fallback.
     const src=isNewsky?'https://newsky.app/favicon.png':
       code==='VVX'?'assets/LOGO_WEBSITE.png':
-      '/api/ivao-logo?icao='+encodeURIComponent(code);
+      '/api/ivao-logo?icao='+encodeURIComponent(code)+'&v=745';
     const html=`<span class="ivao-logo-card ${kind}">`+
       `<span class="ivao-logo-code">${safe(isNewsky?'NS':code)}</span>`+
       `<img src="${safe(src)}" alt="" loading="lazy" decoding="async">`+
@@ -1904,6 +1942,7 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
       ivaoLogoStatus('Aproxime o mapa');return;
     }
     ivaoLogoStatus('');
+    const verifiedIvao=ivaoFeedVerified();
     const bounds=map.getBounds().pad(.06);
     const currentNewsky=new Map(flights.map(f=>[flightCallsignKey(f.callsign),f]));
     const visibleNewskyFlights=visibleFlights().filter(f=>f.position);
@@ -1929,6 +1968,9 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
     // Callsign existente na IVAO mantém o logo da companhia (sem duplicidade).
     for(const f of visibleNewskyFlights){
       if(f.airline!=='VVX'&&f.airline!=='VAX')continue;
+      // Uma fonte IVAO não confirmada não prova exclusividade NewSky.
+      // Posições NewSky em cache também não são evidência de um voo ainda ativo.
+      if(!verifiedIvao||f.sourceStale)continue;
       const callsign=flightCallsignKey(f.callsign);
       if(!callsign||ivaoCallsigns.has(callsign))continue;
       const {lat,lon}=f.position;
@@ -1967,7 +2009,8 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
         if(img.complete&&img.naturalWidth===0)img.remove();
       }
     }
-    if(candidates.length>IVAO_LOGO_MAX_VISIBLE)ivaoLogoStatus('Mais logos ao aproximar');
+    if(!verifiedIvao)ivaoLogoStatus(ivaoFeedLastSuccess?'IVAO desatualizada':'Aguardando IVAO');
+    else if(candidates.length>IVAO_LOGO_MAX_VISIBLE)ivaoLogoStatus('Mais logos ao aproximar');
   }
   function toggleIvaoLogos(){
     if(!map||!ivaoLogoLayer)return;
@@ -2206,6 +2249,8 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
       finally{clearTimeout(timer);}
       const json=await response.json().catch(()=>({}));
       if(!response.ok||!Array.isArray(json.pilots))throw Error(json.error||'Dados IVAO indisponíveis');
+    ivaoFeedLastSuccess=Date.now();
+    ivaoFeedHealthy=true;
       ivaoPilots=json.pilots.filter(p=>p && Number.isFinite(p.lat)&&Number.isFinite(p.lon)&&p.lat>=-90&&p.lat<=90&&p.lon>=-180&&p.lon<=180);
       ivaoAtcs=(Array.isArray(json.atcs)?json.atcs:[]).filter(a=>a &&
         Number.isFinite(a.lat)&&Number.isFinite(a.lon)&&a.lat>=-90&&a.lat<=90&&a.lon>=-180&&a.lon<=180);
@@ -2234,6 +2279,9 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
       updateFullscreenTelemetry();
       updateFullscreenFlightCards();
     }catch(error){
+      ivaoFeedHealthy=false;
+      // Retira badges NewSky cuja "exclusividade" deixou de estar confirmada.
+      if(el('show-ivao-logos').checked)renderIvaoLogos();
       if(el('show-ivao').checked)ivaoStatus('Indisponível',true);
       if(el('show-ivao-atc').checked)ivaoAtcStatus('Indisponível',true);
       console.warn('[Volar IVAO] Não foi possível consultar a camada opcional:',error);
@@ -2334,7 +2382,7 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
         `<div class="vlo-ts-company">${safe(companyName)}</div></div></div>`+
       `<div class="vlo-ts-route"><span>${safe(f.dep)}</span><i class="fas fa-long-arrow-alt-right" aria-hidden="true"></i><span>${safe(f.arr)}</span></div>`+
       `<div class="vlo-ts-badges"><span class="vlo-ts-badge ${company.toLowerCase()}">${company}</span>`+
-        `<span class="vlo-ts-badge">NEWSKY · AO VIVO</span></div>`+
+        `<span class="vlo-ts-badge">${f.sourceStale?'NEWSKY · DADOS EM CACHE':'NEWSKY · AO VIVO'}</span></div>`+
       `<div class="vlo-ts-section-title"><i class="fas fa-user-tie" aria-hidden="true"></i> INFORMAÇÕES DO VOO</div>`+
       `<dl class="vlo-ts-data">`+
         sidebarDataRow('Piloto',f.pilot)+sidebarDataRow('Aeronave',f.aircraft)+
@@ -2352,18 +2400,19 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
       `<dl class="vlo-ts-data">${sidebarDataRow('Posição (lat, lon)',location)}</dl>`+
       (planned?`<div class="vlo-ts-section-title"><i class="fas fa-route" aria-hidden="true"></i> PLANO SIMBRIEF</div><p class="vlo-ts-route-text">${safe(planned)}</p>`:
         `<p class="vlo-ts-source">${v?.error?'Plano detalhado temporariamente indisponível.':detailPending.has(f.id)?'Consultando dados detalhados já utilizados pelo radar...':'Plano detalhado não disponível para este voo.'}</p>`)+
-      `<p class="vlo-ts-source">Fonte: NewSky · dados sujeitos à disponibilidade da telemetria registrada.</p>`;
+      `<p class="vlo-ts-source">${f.sourceStale?'Dados NewSky da última consulta válida, temporariamente desatualizados.':'Fonte: NewSky · dados sujeitos à disponibilidade da telemetria registrada.'}</p>`;
   }
   function sidebarHtmlForIvao(p){
     const company=ivaoFlightKind(p)==='vax'?'VAX':'VVX';
     const companyName=company==='VAX'?'Volar Virtual Academy':'Volar Virtual Airlines';
+    const exclusive=newskySourceVerified(company);
     const position=Number(p.lat).toFixed(4)+', '+Number(p.lon).toFixed(4);
     return `<div class="vlo-ts-identity">`+
         `<span class="vlo-ts-plane ${company.toLowerCase()}"><i class="fas fa-plane" aria-hidden="true"></i></span>`+
         `<div><div class="vlo-ts-callsign ${company.toLowerCase()}">${safe(p.callsign)}</div>`+
         `<div class="vlo-ts-company">${safe(companyName)}</div></div></div>`+
       `<div class="vlo-ts-route"><span>${safe(p.dep||'---')}</span><i class="fas fa-long-arrow-alt-right" aria-hidden="true"></i><span>${safe(p.arr||'---')}</span></div>`+
-      `<div class="vlo-ts-badges"><span class="vlo-ts-badge ${company.toLowerCase()}">${company}</span><span class="vlo-ts-badge">IVAO · SOMENTE REDE</span></div>`+
+      `<div class="vlo-ts-badges"><span class="vlo-ts-badge ${company.toLowerCase()}">${company}</span><span class="vlo-ts-badge">${exclusive?'IVAO · SOMENTE REDE':'IVAO · NEWSKY NÃO CONFIRMADO'}</span></div>`+
       `<div class="vlo-ts-section-title"><i class="fas fa-plane-departure" aria-hidden="true"></i> INFORMAÇÕES DO VOO</div>`+
       `<dl class="vlo-ts-data">`+
         sidebarDataRow('Aeronave',p.aircraft||'—')+
@@ -2380,7 +2429,7 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
       `</div>`+
       `<div class="vlo-ts-section-title"><i class="fas fa-map-marker-alt" aria-hidden="true"></i> POSIÇÃO</div>`+
       `<dl class="vlo-ts-data">${sidebarDataRow('Latitude / longitude',position)}</dl>`+
-      `<p class="vlo-ts-source">Fonte: IVAO · voo não encontrado na camada NewSky. Dados complementares não disponíveis aparecem como —.</p>`;
+      `<p class="vlo-ts-source">${exclusive?'Fonte: IVAO · voo não encontrado na camada NewSky.':'Fonte: IVAO · consulta NewSky temporariamente indisponível; exclusividade ainda não confirmada.'} Dados complementares não disponíveis aparecem como —.</p>`;
   }
   function updateFullscreenTelemetry(reopen=false){
     const sidebar=el('vlo-telemetry-sidebar'),content=el('vlo-telemetry-content');
@@ -2417,7 +2466,8 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
         if(filter!=='ALL'&&filter!==company)continue;
         if(query && ![p.callsign,p.dep,p.arr,p.aircraft,'IVAO'].join(' ').toLowerCase().includes(query))continue;
         shown.add(key);
-        entries.push({key:'ivao:'+key,source:'ivao',company,pilot:p});
+        entries.push({key:'ivao:'+key,source:'ivao',company,pilot:p,
+          exclusivityConfirmed:newskySourceVerified(company)});
       }
     }
     entries.sort((a,b)=>a.company.localeCompare(b.company)||
@@ -2508,19 +2558,22 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
     const dep=f?.dep||p?.dep||'---',arr=f?.arr||p?.arr||'---';
     const aircraft=f?.aircraft||p?.aircraft||'—';
     const pilot=f?.pilot||'Piloto não informado'; // Usado exclusivamente quando NewSky informa um voo
+    const ivaoExclusivityConfirmed=entry.source==='ivao'&&entry.exclusivityConfirmed===true;
+    const ivaoMain='Piloto conectado à IVAO';
+    const ivaoSub=ivaoExclusivityConfirmed?'Sem voo ativo no NewSky':'Consulta NewSky indisponível';
     const telemetry=fullscreenCardFlightTelemetry(entry);
     const alt=fullscreenCardAltitude(telemetry.altitude);
     const speed=sidebarValue(telemetry.speed,'kt');
-    const operationalStatus=entry.source==='newsky'?(f.operationalStatus||{key:'unknown',label:'Em andamento'}):null;
+    const operationalStatus=entry.source==='newsky'?(f.sourceStale?{key:'stale',label:'Dados NewSky em cache'}:(f.operationalStatus||{key:'unknown',label:'Em andamento'})):null;
     const active=entry.source==='newsky'?pinnedFlightId===f.id:
       !!ivaoSelected&&entry.key==='ivao:'+flightCallsignKey(ivaoSelected.callsign);
     const button=document.createElement('button');
-    button.type='button';button.className='vlo-fc-card'+(entry.source==='ivao'?' ivao-only':'');
+    button.type='button';button.className='vlo-fc-card'+(entry.source==='ivao'?' ivao-only':f.sourceStale?' newsky-stale':'');
     button.dataset.company=entry.company;
     button.dataset.flightKey=entry.key;
     button.setAttribute('aria-pressed',String(active));
     button.setAttribute('aria-label',`${code}, ${entry.company}, ${dep} para ${arr}, ${aircraft}, `+
-      (entry.source==='ivao'?'Piloto conectado somente à IVAO, sem voo ativo no NewSky, online na IVAO, ':
+      (entry.source==='ivao'?`${ivaoMain}, ${ivaoSub}, online na IVAO, `:
         `${pilot}, status ${operationalStatus?.label||'Em andamento'}, `)+
       `altitude ${alt}, velocidade solo ${speed}. Clique para abrir a telemetria à esquerda.`);
     button.innerHTML=`<span class="vlo-fc-main"><span class="vlo-fc-call">${safe(code)}</span>`+
@@ -2529,8 +2582,8 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
       (entry.source==='ivao'
         ? `<span class="vlo-fc-meta" title="${safe(aircraft)}">${safe(aircraft)}</span>`+
           `<span class="vlo-fc-ivao-note">`+
-            `<span class="vlo-ivao-pilot-main">Piloto conectado somente à IVAO</span>`+
-            `<span class="vlo-ivao-pilot-sub">Sem voo ativo no NewSky</span>`+
+            `<span class="vlo-ivao-pilot-main">${safe(ivaoExclusivityConfirmed?'Piloto conectado somente à IVAO':ivaoMain)}</span>`+
+            `<span class="vlo-ivao-pilot-sub">${safe(ivaoSub)}</span>`+
           `</span>`
         : `<span class="vlo-fc-meta" title="${safe(pilot)} · ${safe(aircraft)}">${safe(aircraft)} · ${safe(pilot)}</span>`)+
       `<span class="vlo-fc-status-row">`+
@@ -2717,7 +2770,8 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
       if(shown.length===0){msg.innerHTML='<strong>Nenhum voo encontrado.</strong> Não há voos que correspondam ao filtro atual (ou as companhias estão sem operações).';}
       else{msg.innerHTML='<strong>Posição temporariamente indisponível.</strong> Os voos continuam na lista, mas não foi possível exibir sua posição atual no mapa.';}
     }
-    el('map-count-message').textContent='NewSky: '+plotted.length+' com posição · '+(shown.length-plotted.length)+' sem posição';
+    el('map-count-message').textContent='NewSky: '+plotted.length+' com posição · '+(shown.length-plotted.length)+' sem posição'+
+      (shown.some(f=>f.sourceStale)?' · inclui dados em cache':'');
     drawSelectedRoute();
     if(el('show-ivao').checked){
       renderIvaoTraffic();
@@ -2794,11 +2848,11 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
   function createFlightElement(f){
     const button=document.createElement('button');
     button.type='button';
-    button.className='flight';
+    button.className='flight'+(f.sourceStale?' newsky-stale':'');
     button.dataset.flightId=f.id;
     button.setAttribute('aria-label',
       `${f.callsign}, ${f.pilot}, de ${f.dep} para ${f.arr}, aeronave ${f.aircraft}, rede ${String(f.network).toUpperCase()}, `+
-      `${f.operationalStatus?.label||'Em andamento'}, ${f.position?'posição disponível; clique para localizar':'posição indisponível no mapa'}`);
+      `${f.sourceStale?'Dados NewSky em cache':(f.operationalStatus?.label||'Em andamento')}, ${f.sourceStale?'última posição conhecida':(f.position?'posição disponível; clique para localizar':'posição indisponível no mapa')}`);
     // V6.6: cabeçalho único, duas colunas operacionais e status compacto.
     // Maiúsculas somente na apresentação: o valor original continua disponível nos dados da API.
     const networkDisplay=String(f.network || 'NEWSKY').toLocaleUpperCase('pt-BR');
@@ -2846,13 +2900,13 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
             ? `<span class="flight-simulator-badge" title="Simulador: ${safe(simulatorDisplay)}">${safe(simulatorDisplay)}</span>`
             : '')+
         `</span>`+
-        `<span class="flight-status-block"><span class="flight-status-active status-${safe(f.operationalStatus?.key||'unknown')}">${safe(f.operationalStatus?.label||'Em andamento')}</span>`+
+        `<span class="flight-status-block"><span class="flight-status-active status-${safe(f.sourceStale?'stale':f.operationalStatus?.key||'unknown')}">${safe(f.sourceStale?'Dados NewSky em cache':f.operationalStatus?.label||'Em andamento')}</span>`+
         `<span class="flight-card-telemetry" aria-label="Altitude ${safe(cardTelemetry.altitude)}; velocidade solo ${safe(cardTelemetry.speed)}">${safe(cardTelemetry.text)}</span></span>`+
       `</div>`+
       
       `<span class="flight-position ${f.position?'':'missing'}">`+
         `<span class="flight-position-dot" aria-hidden="true"></span>`+
-        `${f.position?'Posição disponível · clique para localizar':'Posição indisponível · sem localização no mapa'}`+
+        `${f.sourceStale?(f.position?'Última posição conhecida · dados em cache':'Dados NewSky em cache · sem localização'):f.position?'Posição disponível · clique para localizar':'Posição indisponível · sem localização no mapa'}`+
       `</span>`;
     button.addEventListener('click',()=>pinFlight(f));
     return button;
@@ -2862,11 +2916,13 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
   /* V7.4.2 — Card normal para voo exclusivamente IVAO da VVX/VAX.
      Exibe apenas campos realmente disponíveis no feed da IVAO.
      Não dispara a consulta detalhada NewSky e usa a seleção IVAO existente. */
-  function createIvaoFlightElement(p){
+  function createIvaoFlightElement(p,exclusivityConfirmed=true){
     const company=ivaoFlightKind(p).toUpperCase();
     const callsign=flightCallsignKey(p?.callsign);
     const dep=firstText(p?.dep,'---'),arr=firstText(p?.arr,'---');
     const aircraft=firstText(p?.aircraft,'N/D');
+    const pilotMain=exclusivityConfirmed?'Piloto conectado somente à IVAO':'Piloto conectado à IVAO';
+    const pilotSub=exclusivityConfirmed?'Sem voo ativo no NewSky':'Consulta NewSky indisponível';
     const altitude=fullscreenCardAltitude(p?.altitude);
     const speed=sidebarValue(p?.speed,'kt');
     const button=document.createElement('button');
@@ -2876,7 +2932,7 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
     button.dataset.ivaoId=String(p?.id??callsign);
     button.setAttribute('aria-label',
       `${callsign}, ${company}, somente IVAO, de ${dep} para ${arr}, aeronave ${aircraft}, `+
-      `piloto conectado somente à IVAO, sem voo ativo no NewSky, online na IVAO, altitude ${altitude}, velocidade solo ${speed}. `+
+      `${pilotMain}, ${pilotSub}, online na IVAO, altitude ${altitude}, velocidade solo ${speed}. `+
       `Clique para localizar e consultar as informações IVAO disponíveis.`);
     button.innerHTML=
       `<div class="flight-title">`+
@@ -2889,14 +2945,14 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
         `<span class="airline ${company.toLowerCase()}">${safe(company)}</span>`+
       `</div>`+
       `<div class="flight-compact-grid">`+
-        `<span class="flight-compact-cell vlo-ivao-pilot-note" title="Piloto conectado somente à IVAO · Sem voo ativo no NewSky">`+
-          `<span class="vlo-ivao-pilot-main">Piloto conectado somente à IVAO</span>`+
-          `<span class="vlo-ivao-pilot-sub">Sem voo ativo no NewSky</span>`+
+        `<span class="flight-compact-cell vlo-ivao-pilot-note" title="${safe(pilotMain)} · ${safe(pilotSub)}">`+
+          `<span class="vlo-ivao-pilot-main">${safe(pilotMain)}</span>`+
+          `<span class="vlo-ivao-pilot-sub">${safe(pilotSub)}</span>`+
         `</span>`+
         `<span class="flight-compact-cell align-right" title="${safe(aircraft)}">${safe(aircraft)}</span>`+
       `</div>`+
       `<div class="flight-operational-row">`+
-        `<span class="flight-compact-network flight-network-badge rede-ivao" title="Somente IVAO: este voo não consta na camada NewSky">IVAO</span>`+
+        `<span class="flight-compact-network flight-network-badge rede-ivao" title="${safe(exclusivityConfirmed?'Somente IVAO: sem registro correspondente no NewSky':'IVAO ativa; situação NewSky ainda não confirmada')}">IVAO</span>`+
         `<span class="flight-simulator-slot"></span>`+
         `<span class="flight-status-block">`+
           `<span class="flight-status-active status-ivao">Online na IVAO</span>`+
@@ -2928,7 +2984,7 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
     const content=document.createDocumentFragment();
     for(const entry of entries){
       content.append(entry.source==='ivao'
-        ?createIvaoFlightElement(entry.pilot)
+        ?createIvaoFlightElement(entry.pilot,entry.exclusivityConfirmed)
         :createFlightElement(entry.flight));
     }
     list.append(content);
@@ -2948,13 +3004,13 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
       const results=[vvx,vax];
       failures={};
       for(const r of results){failures[r.airline]=r.error;setStatus(r.airline,r.error,r.elapsedMs); }
-      const voosVVX=vvx.rows.map((row,i)=>normalize(row,'VVX',i));
-      const voosVAX=vax.rows.map((row,i)=>normalize(row,'VAX',i));
+      const voosVVX=newskyRowsForDisplay(vvx);
+      const voosVAX=newskyRowsForDisplay(vax);
       flights=voosVVX.concat(voosVAX);
       // Em caso de erro em uma VA, as operações da outra continuam disponíveis.
       el('stat-all').textContent=flights.length;
-      el('stat-vvx').textContent=vvx.rows.length;
-      el('stat-vax').textContent=vax.rows.length;
+      el('stat-vvx').textContent=voosVVX.length;
+      el('stat-vax').textContent=voosVAX.length;
       el('stat-mapped').textContent=flights.filter(f=>f.position).length;
       if(flights.some(f=>f.position && (!f.depPosition || !f.arrPosition)))void loadAirports();
       redraw(false);
@@ -2962,7 +3018,14 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
       if(pinned){showSelectedPanel(pinned);fetchDetails(pinned);}
       else if(pinnedFlightId){pinnedFlightId=null;el('selected-panel').hidden=true;}
       const timestamp=new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
-      el('last-updated').textContent=(vvx.error||vax.error?'Consulta parcial':'Atualizado')+' · '+timestamp;
+      const staleCompanies=[vvx,vax].filter(r=>r.error&&newskySnapshots[r.airline].lastSuccess&&
+        Date.now()-newskySnapshots[r.airline].lastSuccess<=NEWSKY_SNAPSHOT_TTL_MS).map(r=>r.airline);
+      const unavailableCompanies=[vvx,vax].filter(r=>r.error&&!staleCompanies.includes(r.airline)).map(r=>r.airline);
+      el('last-updated').textContent=(vvx.error||vax.error?
+        (vvx.error&&vax.error?'NewSky indisponível':'Consulta parcial')+
+          (staleCompanies.length?' · cache '+staleCompanies.join('/'):'')+
+          (unavailableCompanies.length?' · indisponível '+unavailableCompanies.join('/'):''):
+        'Atualizado')+' · '+timestamp;
       el('service-sync').textContent=(vvx.error&&vax.error?'Última tentativa: ':vvx.error||vax.error?'Sincronização parcial: ':'Última sincronização: ')+timestamp;
       updateFullscreenTelemetry();
     }finally{isFetching=false;el('refresh').disabled=false;el('refresh').textContent='↻ Atualizar agora';}
