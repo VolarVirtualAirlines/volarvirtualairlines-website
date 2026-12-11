@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- V7.5.0 — Volar Flight Phase Intelligence | Base V7.4.8 preservada -->
 <!-- V7.4.8 — Unified Flight Progress Cards | Base V7.4.7 preservada -->
 <!-- V7.4.7 — NewSky Flight Progress | Base V7.4.6 preservada -->
 <!-- V7.4.6 — Unified Network Identification | Base V7.4.5 preservada -->
@@ -1079,6 +1080,23 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
 .vlo .vlo-fc-card .vlo-card-progress{margin-top:8px;padding-top:7px}
 .vlo .vlo-fc-card .vlo-card-progress-head{font-size:9px}
 @media(prefers-reduced-motion:reduce){.vlo .vlo-card-progress-fill{transition:none}}
+  /* V7.5.0 — Identificação visual das fases calculadas pela Volar.
+     Não altera badges IVAO-only, identidade da rede ou estado de cache. */
+  .vlo .flight-status-active.status-preparation,.vlo .vlo-fc-status.status-preparation{color:#ffdb9d}
+  .vlo .flight-status-active.status-taxi,.vlo .vlo-fc-status.status-taxi{color:#e7d09c}
+  .vlo .flight-status-active.status-takeoff,.vlo .vlo-fc-status.status-takeoff{color:#ffa96c}
+  .vlo .flight-status-active.status-climb,.vlo .vlo-fc-status.status-climb{color:#90c8ff}
+  .vlo .flight-status-active.status-level,.vlo .vlo-fc-status.status-level{color:#b6d4ee}
+  .vlo .flight-status-active.status-cruise,.vlo .vlo-fc-status.status-cruise{color:#84e8ba}
+  .vlo .flight-status-active.status-descent,.vlo .vlo-fc-status.status-descent{color:#ffc381}
+  .vlo .flight-status-active.status-approach,.vlo .vlo-fc-status.status-approach{color:#ffd69d}
+  .vlo .vlo-fc-status.status-preparation,.vlo .vlo-fc-status.status-taxi{background:#332b22;border-color:#766142}
+  .vlo .vlo-fc-status.status-takeoff{background:#402a20;border-color:#956248}
+  .vlo .vlo-fc-status.status-climb{background:#16314d;border-color:#3b79ac}
+  .vlo .vlo-fc-status.status-level{background:#26394a;border-color:#526c80}
+  .vlo .vlo-fc-status.status-cruise{background:#123c30;border-color:#2b8462}
+  .vlo .vlo-fc-status.status-descent,.vlo .vlo-fc-status.status-approach{background:#3f3020;border-color:#947247}
+  .vlo .vlo-fc-status.status-stale{color:#ffdb9d}
   </style>
   <link rel="stylesheet" href="assets/js/raov-modal.css">
 </head>
@@ -1552,6 +1570,9 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
           }
           airportIndex=data;
           airportError=null;
+          // A distância aos aeroportos pode refinar a interpretação da fase.
+          refreshFlightPhases();
+          for(const f of flights)updateFlightPhaseCards(f.id);
           drawSelectedRoute();
           refreshNewskyFlightProgressPanels();
           return;
@@ -1695,6 +1716,8 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
         recordHealth('DETAILS',null,Date.now()-started);
         detailFailures[f.id]=null;
         detailCache.set(f.id,{value:detail,expires:Date.now()+DETAIL_TTL_MS});
+        const liveFlight=flights.find(item=>item.id===f.id);
+        if(liveFlight){updateFlightPhase(liveFlight);updateFlightPhaseCards(liveFlight.id);}
         return detail;
       }catch(error){
         detailFailures[f.id]=error.name==='AbortError'?'Tempo limite da consulta detalhada.':String(error.message||error);
@@ -1704,6 +1727,7 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
       }finally{clearTimeout(timer);detailPending.delete(f.id);
         updateOperationalCardTelemetry(f.id);
         updateNewskyCardProgress(f);
+        updateFlightPhaseCards(f.id);
         if(pinnedFlightId===f.id){
           drawSelectedRoute();
           showSelectedPanel(f);
@@ -1816,7 +1840,7 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
     if(pinnedFlightId!==f.id)return;
     el('selected-panel').hidden=false;
     el('detail-title').textContent=f.callsign+' · '+f.dep+' → '+f.arr;
-    el('detail-description').textContent=f.pilot+' · '+f.aircraft+' · '+f.network+(f.sourceStale?' · Dados NewSky em cache':'');
+    el('detail-description').textContent=f.pilot+' · '+f.aircraft+' · '+f.network+' · '+flightDisplayStatus(f).label+(f.sourceStale?' · Dados NewSky em cache':'');
     el('detail-badge').textContent=f.airline+' · NewSky / SimBrief';
     updateSelectedFlightProgress(f);
     const detail=detailCached(f.id);
@@ -1901,6 +1925,218 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
     // Não afirma fase que o JSON resumido do NewSky não forneceu.
     return {key:'unknown',label:'Em andamento'};
   }
+  /* ============================================================
+     V7.5.0 — VOLAR FLIGHT PHASE INTELLIGENCE
+     Calcula fases a partir de amostras NewSky reais. NUNCA usa altitude
+     planejada SimBrief como limite; não interfere no status/evento NewSky.
+     Não usa IVAO, não amplia chamadas, não mistura dados de voos distintos.
+     ============================================================ */
+  const PHASE_RULES=Object.freeze({
+    historyMs:15*60*1000,
+    idleMemoryMs:45*60*1000,
+    maximumSamples:22,
+    maxTelemetryAgeMs:8*60*1000,
+    stableWindowMs:6*60*1000,
+    stableMinMs:3*60*1000,
+    stableRangeFt:240,
+    stableRateFpm:110,
+    trendRateFpm:220,
+    takeoffGsKt:45,
+    airborneGsKt:100,
+    cruiseGsKt:125,
+    originNm:9,
+    approachNm:30
+  });
+  const flightPhaseMemory=new Map();
+  function phaseTimestamp(value){
+    if(value===undefined||value===null||value==='')return null;
+    let ms;
+    if(typeof value==='number'||/^\d+(?:\.\d+)?$/.test(String(value))){
+      ms=Number(value);
+      if(ms>1e9&&ms<1e11)ms*=1000;
+    }else{ms=Date.parse(String(value));}
+    // O relógio de origem pode ter deslocamento de fuso; usamos deltas, não idade UTC absoluta.
+    return Number.isFinite(ms)&&ms>946684800000&&ms<4102444800000?ms:null;
+  }
+  function phaseDistanceNm(a,b){
+    if(!pointValid(a)||!pointValid(b))return null;
+    return newskyAngularDistance(a,b)*3440.065;
+  }
+  function phaseReadTelemetry(f){
+    const detail=detailCached(f.id)?.telemetry;
+    const briefTime=f.telemetryTimestamp;
+    const detailTime=phaseTimestamp(detail?.timestamp);
+    // Não misturar altitude antiga do detalhe com posição mais recente do feed.
+    const useDetail=!!detail && (briefTime===null || (detailTime!==null&&detailTime>=briefTime-10000));
+    const altitude=num(useDetail?(detail.altitudeFt??f.position?.altitude):f.position?.altitude);
+    const speed=num(useDetail?(detail.groundSpeedKt??f.position?.speed):f.position?.speed);
+    const vs=num(useDetail?(detail.verticalSpeedFpm??f.verticalSpeedFpm):f.verticalSpeedFpm);
+    const agl=num(useDetail?(detail.aglFt??f.aglFt):f.aglFt);
+    const timestamp=useDetail?(detailTime??briefTime):briefTime;
+    return {altitude,speed,vs,agl,timestamp,position:f.position};
+  }
+  function phaseStationaryTail(samples){
+    const last=samples[samples.length-1];
+    if(!last)return {stable:false,minutes:0};
+    const tail=[];
+    for(let i=samples.length-1;i>=0;i--){
+      const x=samples[i];
+      if(last.time-x.time>PHASE_RULES.stableWindowMs||Math.abs(x.altitude-last.altitude)>PHASE_RULES.stableRangeFt)break;
+      tail.unshift(x);
+    }
+    if(tail.length<4)return {stable:false,minutes:0};
+    const duration=last.time-tail[0].time;
+    const alts=tail.map(x=>x.altitude);
+    const spread=Math.max(...alts)-Math.min(...alts);
+    const slope=(last.altitude-tail[0].altitude)/Math.max(duration/60000,.01);
+    return {stable:duration>=PHASE_RULES.stableMinMs&&spread<=PHASE_RULES.stableRangeFt&&
+      Math.abs(slope)<=PHASE_RULES.stableRateFpm&&
+      (last.vs===null||Math.abs(last.vs)<=300),minutes:duration/60000};
+  }
+  function phaseAltitudeTrend(samples){
+    const last=samples[samples.length-1];
+    if(!last)return null;
+    const first=samples.find(x=>last.time-x.time<=3*60*1000) || last;
+    const duration=(last.time-first.time)/60000;
+    // A evolução da altitude predomina sobre variações instantâneas de VS.
+    if(duration>=.65)return (last.altitude-first.altitude)/duration;
+    return last.vs;
+  }
+  function phaseFlightSample(f){
+    if(f.sourceStale)return null;
+    const official=f.operationalStatus?.key;
+    if(official==='closed'||official==='landed')return null;
+    const obs=phaseReadTelemetry(f);
+    if(obs.altitude===null||obs.speed===null)return null;
+    let state=flightPhaseMemory.get(f.id);
+    if(!state){
+      state={samples:[],phase:null,airborne:false,hadCruise:false,hadClimb:false,
+        maxAltitude:null,firstAltitude:null,lastTouched:Date.now()};
+      flightPhaseMemory.set(f.id,state);
+    }
+    state.lastTouched=Date.now();
+    const last=state.samples[state.samples.length-1];
+    const time=obs.timestamp??Date.now();
+    const changed=!last||Math.abs(obs.altitude-last.altitude)>=2||
+      Math.abs(obs.speed-last.speed)>=.5||
+      (pointValid(obs.position)&&Number.isFinite(last.lat)&&
+        (Math.abs(obs.position.lat-last.lat)>0.00001||Math.abs(obs.position.lon-last.lon)>0.00001));
+    if((!last||time>last.time+1000)&&changed){
+      state.samples.push({time,receivedAt:Date.now(),altitude:obs.altitude,speed:obs.speed,vs:obs.vs,
+        lat:obs.position?.lat??null,lon:obs.position?.lon??null});
+      const cutoff=time-PHASE_RULES.historyMs;
+      state.samples=state.samples.filter(x=>x.time>=cutoff).slice(-PHASE_RULES.maximumSamples);
+      state.maxAltitude=state.maxAltitude===null?obs.altitude:Math.max(state.maxAltitude,obs.altitude);
+      if(state.firstAltitude===null)state.firstAltitude=obs.altitude;
+    }
+    // Quando a fonte repete o mesmo snapshot, não provocar mudança de fase.
+    const s=state.samples;
+    if(!s.length)return null;
+    const current=s[s.length-1],age=Date.now()-current.receivedAt;
+    if(age>PHASE_RULES.maxTelemetryAgeMs){
+      return {key:'stale',label:'Telemetria sem atualização',source:'telemetry',
+        reason:'Sem novas amostras válidas nos últimos minutos'};
+    }
+    const trend=phaseAltitudeTrend(s),stability=phaseStationaryTail(s);
+    const origin=airportOf(f,'dep'),destination=airportOf(f,'arr');
+    const originNm=phaseDistanceNm(f.position,origin),destinationNm=phaseDistanceNm(f.position,destination);
+    const progress=newskyFlightProgress(f);
+    const closeToOrigin=originNm!==null&&originNm<=PHASE_RULES.originNm;
+    // 'open' é evidência positiva de pré-voo; ausência de eventos não é.
+    const beforeTakeoff=(official==='open'||official==='unknown')&&!state.airborne;
+    if(official==='enroute'||
+       (obs.speed>=PHASE_RULES.airborneGsKt&&originNm!==null&&originNm>PHASE_RULES.originNm)||
+       (s.length>=2&&obs.speed>=80&&obs.altitude-state.firstAltitude>=450))state.airborne=true;
+    let next=null;
+    const status=(key,label,reason)=>({key,label,source:'volar',reason});
+    if(beforeTakeoff&&closeToOrigin&&obs.speed<=3){
+      next=status('preparation','Em preparação','No solo, sem decolagem registrada');
+    }else if(beforeTakeoff&&closeToOrigin&&obs.speed>3&&obs.speed<PHASE_RULES.takeoffGsKt){
+      next=status('taxi','Em táxi','Movimento no solo, próximo ao aeroporto de origem');
+    }else if(beforeTakeoff&&closeToOrigin&&obs.speed>=PHASE_RULES.takeoffGsKt){
+      next=status('takeoff','Em decolagem','Aceleração na área do aeroporto de origem (estimada)');
+    }else if(state.airborne){
+      const nearDestination=destinationNm!==null&&destinationNm<=PHASE_RULES.approachNm;
+      const descending=trend!==null&&trend<=-PHASE_RULES.trendRateFpm;
+      const climbing=trend!==null&&trend>=PHASE_RULES.trendRateFpm;
+      const cruiseEvidence=obs.speed>=PHASE_RULES.cruiseGsKt&&
+        ((progress!==null&&progress>=15&&progress<=92&&obs.altitude>=5500)||
+         (obs.altitude>=20000&&progress===null));
+      if(obs.speed<50){
+        next=status('enroute','Em rota','Velocidade insuficiente para reconhecer fase em voo');
+      }else if(nearDestination&&obs.altitude<=11500&&obs.speed>=65&&
+         (descending||state.phase?.key==='descent'||state.phase?.key==='approach')){
+        next=status('approach','Em aproximação','Descida final e proximidade ao destino');
+      }else if(descending){
+        next=status('descent','Em descida','Tendência consistente de perda de altitude');
+      }else if(climbing){
+        next=status('climb','Em subida','Tendência consistente de ganho de altitude');
+        state.hadClimb=true;
+      }else if(stability.stable&&cruiseEvidence){
+        next=status('cruise','Em cruzeiro','Altitude estabilizada, independentemente do nível SimBrief');
+        state.hadCruise=true;
+      }else if(stability.stable){
+        next=status('level','Em rota · nivelado','Altitude estabilizada, sem evidência suficiente de cruzeiro');
+      }else if(state.phase?.key==='cruise'&&trend!==null&&Math.abs(trend)<PHASE_RULES.trendRateFpm){
+        next=state.phase;
+      }else if(state.phase?.key==='descent'&&trend!==null&&trend<100){
+        next=state.phase;
+      }else if(state.phase?.key==='climb'&&trend!==null&&trend>-100){
+        next=state.phase;
+      }else{
+        next=status('enroute','Em rota','Aguardando tendência suficiente');
+      }
+    }
+    // Em caso de incerteza mantém-se o estado oficial NewSky em vez de inventar uma fase.
+    state.phase=next;
+    return next;
+  }
+  function updateFlightPhase(f){
+    if(!f||f.sourceStale){if(f)f.phaseStatus=null;return;}
+    f.phaseStatus=phaseFlightSample(f);
+  }
+  function flightDisplayStatus(f){
+    return f?.sourceStale?{key:'stale',label:'Dados NewSky em cache',source:'cache'}:
+      (f?.phaseStatus||f?.operationalStatus||{key:'unknown',label:'Em andamento',source:'newsky'});
+  }
+  function flightPhaseTitle(f){
+    const shown=flightDisplayStatus(f),official=f?.operationalStatus?.label||'Em andamento';
+    return f?.sourceStale?'Última posição conhecida; fase não recalculada em cache':
+      shown.source==='volar'?`Fase estimada pela Volar. ${shown.reason}. Status NewSky: ${official}.`:
+      shown.source==='telemetry'?`${shown.reason}. Status NewSky: ${official}.`:
+      `Status informado pelo NewSky: ${official}. Fase Volar aguardando dados válidos.`;
+  }
+  function refreshFlightPhases(){
+    for(const f of flights)updateFlightPhase(f);
+    const ids=new Set(flights.map(f=>f.id)),now=Date.now();
+    for(const [id,state] of flightPhaseMemory){
+      if(!ids.has(id)&&now-state.lastTouched>PHASE_RULES.idleMemoryMs)flightPhaseMemory.delete(id);
+    }
+  }
+  function updateFlightPhaseCards(id){
+    const f=flights.find(x=>x.id===id);
+    if(!f)return;
+    const status=flightDisplayStatus(f),title=flightPhaseTitle(f);
+    for(const parentId of ['flight-list','vlo-fc-list']){
+      const root=el(parentId);
+      if(!root)continue;
+      for(const card of root.querySelectorAll('[data-flight-id], [data-flight-key]')){
+        if(card.dataset.flightId!==id&&card.dataset.flightKey!=='newsky:'+id)continue;
+        const target=card.querySelector('.flight-status-active, .vlo-fc-status');
+        if(!target)continue;
+        target.className=(parentId==='flight-list'?'flight-status-active':'vlo-fc-status')+' status-'+status.key;
+        target.textContent=status.label;
+        target.title=title;
+        const old=card.dataset.phaseText;
+        if(old&&old!==status.label){
+          const label=card.getAttribute('aria-label')||'';
+          card.setAttribute('aria-label',label.replace(old,status.label));
+        }
+        card.dataset.phaseText=status.label;
+      }
+    }
+  }
+
   function normalize(row,airline,index){
     const declared = firstText(row?.airline?.icao).toUpperCase();
     const va=(declared==='VVX'||declared==='VAX')?declared:airline;
@@ -1910,6 +2146,10 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
     return { id:va+':'+firstText(row?._id,row?.id,callsign+'-'+index),
       newskyId:firstText(row?._id,row?.id),airline:va,callsign,
       operationalStatus:flightOperationalStatus(row),
+      phaseStatus:null,
+      telemetryTimestamp:phaseTimestamp(row?.lastState?.timestamp ?? row?.lastState?.createdAt),
+      verticalSpeedFpm:num(row?.lastState?.speed?.vs ?? row?.lastState?.vs),
+      aglFt:num(row?.lastState?.location?.agl),
       pilot:firstText(row?.pilot?.fullname,row?.pilot?.name,row?.pilotName,'Piloto não informado'),
       dep:firstText(row?.dep?.icao,row?.departure?.icao,'---'),arr:firstText(row?.arr?.icao,row?.arrival?.icao,'---'),
       aircraft:firstText(row?.aircraft?.airframe?.ident,row?.aircraft?.ident,row?.aircraft?.type,'N/D'),
@@ -2548,7 +2788,8 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
         sidebarDataRow('Piloto',f.pilot)+sidebarDataRow('Aeronave',f.aircraft)+
         sidebarDataRow('Rede',String(f.network||'NewSky').toUpperCase())+
         sidebarDataRow('Simulador',f.simulator||'—')+
-        sidebarDataRow('Status',f.operationalStatus?.label||'Em andamento')+
+        sidebarDataRow('Fase operacional',flightDisplayStatus(f).label)+
+        sidebarDataRow('Status NewSky',f.operationalStatus?.label||'Em andamento')+
       `</dl>`+
       `<div class="vlo-ts-section-title"><i class="fas fa-tachometer-alt" aria-hidden="true"></i> TELEMETRIA</div>`+
       `<div class="vlo-ts-metrics">`+
@@ -2734,7 +2975,7 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
     const telemetry=fullscreenCardFlightTelemetry(entry);
     const alt=fullscreenCardAltitude(telemetry.altitude);
     const speed=sidebarValue(telemetry.speed,'kt');
-    const operationalStatus=entry.source==='newsky'?(f.sourceStale?{key:'stale',label:'Dados NewSky em cache'}:(f.operationalStatus||{key:'unknown',label:'Em andamento'})):null;
+    const operationalStatus=entry.source==='newsky'?flightDisplayStatus(f):null;
     const active=entry.source==='newsky'?pinnedFlightId===f.id:
       !!ivaoSelected&&entry.key==='ivao:'+flightCallsignKey(ivaoSelected.callsign);
     const progressMarkup=entry.source==='newsky'?newskyCardProgressHtml(f):'';
@@ -2742,6 +2983,7 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
     button.type='button';button.className='vlo-fc-card'+(entry.source==='ivao'?' ivao-only':f.sourceStale?' newsky-stale':'');
     button.dataset.company=entry.company;
     button.dataset.flightKey=entry.key;
+    if(operationalStatus)button.dataset.phaseText=operationalStatus.label;
     button.setAttribute('aria-pressed',String(active));
     button.setAttribute('aria-label',`${code}, ${entry.company}, ${dep} para ${arr}, ${aircraft}, `+
       (entry.source==='ivao'?`${ivaoMain}, ${ivaoSub}, online na IVAO, `:
@@ -2759,7 +3001,7 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
           `</span>`
         : `<span class="vlo-fc-meta" title="${safe(pilot)} · ${safe(aircraft)}">${safe(aircraft)} · ${safe(pilot)}</span>`)+
       `<span class="vlo-fc-status-row">`+
-        (operationalStatus?`<span class="vlo-fc-status status-${safe(operationalStatus.key)}">${safe(operationalStatus.label)}</span>`:
+        (operationalStatus?`<span class="vlo-fc-status status-${safe(operationalStatus.key)}" title="${safe(flightPhaseTitle(f))}">${safe(operationalStatus.label)}</span>`:
           entry.source==='ivao'?'<span class="vlo-fc-status status-ivao">Online na IVAO</span>':'')+
         `<span class="vlo-fc-telemetry">${safe(alt)} · ${safe(speed)}</span></span>`+
       (entry.source==='newsky'
@@ -3029,9 +3271,11 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
     button.type='button';
     button.className='flight'+(f.sourceStale?' newsky-stale':'');
     button.dataset.flightId=f.id;
+    const flightPhase=flightDisplayStatus(f);
+    button.dataset.phaseText=flightPhase.label;
     button.setAttribute('aria-label',
       `${f.callsign}, ${f.pilot}, de ${f.dep} para ${f.arr}, aeronave ${f.aircraft}, rede ${String(f.network).toUpperCase()}, `+
-      `${f.sourceStale?'Dados NewSky em cache':(f.operationalStatus?.label||'Em andamento')}, ${f.sourceStale?'última posição conhecida':(f.position?'posição disponível; clique para localizar':'posição indisponível no mapa')}`);
+      `${flightPhase.label}, ${f.sourceStale?'última posição conhecida':(f.position?'posição disponível; clique para localizar':'posição indisponível no mapa')}`);
     // V6.6: cabeçalho único, duas colunas operacionais e status compacto.
     // Maiúsculas somente na apresentação: o valor original continua disponível nos dados da API.
     // V7.4.6 - Regra única da rede (mesma usada no card fullscreen).
@@ -3074,7 +3318,7 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
             ? `<span class="flight-simulator-badge" title="Simulador: ${safe(simulatorDisplay)}">${safe(simulatorDisplay)}</span>`
             : '')+
         `</span>`+
-        `<span class="flight-status-block"><span class="flight-status-active status-${safe(f.sourceStale?'stale':f.operationalStatus?.key||'unknown')}">${safe(f.sourceStale?'Dados NewSky em cache':f.operationalStatus?.label||'Em andamento')}</span>`+
+        `<span class="flight-status-block"><span class="flight-status-active status-${safe(flightPhase.key)}" title="${safe(flightPhaseTitle(f))}">${safe(flightPhase.label)}</span>`+
         `<span class="flight-card-telemetry" aria-label="Altitude ${safe(cardTelemetry.altitude)}; velocidade solo ${safe(cardTelemetry.speed)}">${safe(cardTelemetry.text)}</span></span>`+
       `</div>`+
       
@@ -3184,6 +3428,7 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
       const voosVVX=newskyRowsForDisplay(vvx);
       const voosVAX=newskyRowsForDisplay(vax);
       flights=voosVVX.concat(voosVAX);
+      refreshFlightPhases();
       // Em caso de erro em uma VA, as operações da outra continuam disponíveis.
       el('stat-all').textContent=flights.length;
       el('stat-vvx').textContent=voosVVX.length;
