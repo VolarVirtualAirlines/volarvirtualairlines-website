@@ -115,6 +115,20 @@ export async function onRequestGet({ request, env = {} }) {
 
   const location = f?.lastState?.location || {};
   const speed = f?.lastState?.speed || {};
+
+
+const ofp = f?.ofp?.content;
+
+console.log('[VOLAR] Diagnóstico SimBrief', {
+  ofpDisponivel: Boolean(ofp),
+  secoes: Object.keys(ofp || {}),
+  camposFetch: Object.keys(ofp?.fetch || {}),
+  camposParams: Object.keys(ofp?.params || {}),
+  possuiUserId: Boolean(
+    ofp?.fetch?.userid ?? ofp?.fetch?.user_id
+  )
+});
+  
   const result = {
     airline,
     id,
