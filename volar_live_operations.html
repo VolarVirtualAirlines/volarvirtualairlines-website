@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- V7.4.7 — NewSky Flight Progress | Base V7.4.6 preservada -->
 <!-- V7.4.6 — Unified Network Identification | Base V7.4.5 preservada -->
 <!-- V7.4.5 — Layer Consistency & Reliability | Base V7.4.4 preservada -->
 <!-- V7.4.4 — IVAO Pilot Status | Base V7.4.3 preservada -->
@@ -1035,6 +1036,25 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
 .vlo .vlo-fc-badge.rede-vatsim{background:#16834a;border-color:#258a56;color:#fff}
 .vlo .vlo-fc-badge.rede-newsky{background:#596579;border-color:#718096;color:#fff}
 .vlo .vlo-fc-badge.rede-outra{background:#475569;border-color:#64748b;color:#fff}
+
+/* ============================================================
+   V7.4.7 — NEWSKY FLIGHT PROGRESS
+   Barra discreta para voo selecionado do NewSky; não utiliza
+   posições IVAO, não modifica camadas, seleção nem prioridade.
+   ============================================================ */
+.vlo .vlo-flight-progress{margin:9px 0 15px;padding:10px 12px;
+  border:1px solid #2e4b61;border-radius:10px;background:#0b2639}
+.vlo .vlo-flight-progress-head{display:flex;align-items:center;justify-content:space-between;
+  gap:10px;margin-bottom:8px;font-size:10px;font-weight:800;letter-spacing:.035em;color:#aacddb}
+.vlo .vlo-flight-progress-head strong{font-size:12px;color:#f0faff;font-variant-numeric:tabular-nums}
+.vlo .vlo-flight-progress-track{height:8px;width:100%;background:#264255;border-radius:100px;
+  overflow:hidden;border:1px solid #38586b}
+.vlo .vlo-flight-progress-fill{display:block;height:100%;min-width:0;border-radius:inherit;
+  background:#21d6d7;transition:width .3s ease}
+.vlo .vlo-flight-progress-fill.vax{background:#b58cff}
+.vlo .vlo-flight-progress-note{display:block;margin-top:7px;color:#8facbe;font-size:10px;line-height:1.4}
+.vlo .vlo-flight-progress-slot[hidden]{display:none!important}
+@media(prefers-reduced-motion:reduce){.vlo .vlo-flight-progress-fill{transition:none}}
   </style>
   <link rel="stylesheet" href="assets/js/raov-modal.css">
 </head>
@@ -1152,6 +1172,7 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
       </div>
       <span class="detail-chip" id="detail-badge">NewSky · Detalhes</span>
     </div>
+    <div id="vlo-selected-progress" class="vlo-flight-progress-slot" hidden></div>
     <div class="telemetry-grid" id="telemetry-grid"></div>
     <div class="detail-section-title">PLANO DE VOO (SIMBRIEF)</div>
     <div class="ofp-route" id="ofp-route">Aguardando dados detalhados do NewSky...</div>
@@ -1508,6 +1529,7 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
           airportIndex=data;
           airportError=null;
           drawSelectedRoute();
+          refreshNewskyFlightProgressPanels();
           return;
         }catch(error){lastError=error;}
         finally{clearTimeout(timer);}
@@ -1515,6 +1537,7 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
       airportError=lastError?.message || 'Falha na consulta';
       console.warn('[Volar Live Operations] Base de aeroportos indisponível. Rota simplificada pode ficar incompleta.');
       drawSelectedRoute();
+      refreshNewskyFlightProgressPanels();
     })();
     return airportLoading;
   }
@@ -1527,6 +1550,64 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
   function detailCached(id){
     const cached=detailCache.get(id);
     return cached && cached.expires>Date.now()?cached.value:null;
+  }
+  // V7.4.7 — Mede a projeção da posição NewSky no arco origem-destino.
+  // É uma estimativa geométrica; não representa distância real percorrida nem
+  // percentual oficial do SimBrief. Reaproveita as coordenadas existentes.
+  function newskyAngularDistance(a,b){
+    const rad=Math.PI/180;
+    const p1=Number(a.lat)*rad,p2=Number(b.lat)*rad;
+    const dp=p2-p1,dl=(Number(b.lon)-Number(a.lon))*rad;
+    const hav=Math.sin(dp/2)**2+Math.cos(p1)*Math.cos(p2)*Math.sin(dl/2)**2;
+    return 2*Math.atan2(Math.sqrt(Math.max(0,Math.min(1,hav))),Math.sqrt(Math.max(0,1-hav)));
+  }
+  function newskyBearing(a,b){
+    const rad=Math.PI/180;
+    const p1=Number(a.lat)*rad,p2=Number(b.lat)*rad;
+    const dl=(Number(b.lon)-Number(a.lon))*rad;
+    return Math.atan2(Math.sin(dl)*Math.cos(p2),
+      Math.cos(p1)*Math.sin(p2)-Math.sin(p1)*Math.cos(p2)*Math.cos(dl));
+  }
+  function newskyFlightProgress(f){
+    if(!f?.position||!pointValid(f.position))return null;
+    const detail=detailCached(f.id);
+    const origin=pointValid(detail?.airports?.dep?.position)?detail.airports.dep.position:airportOf(f,'dep');
+    const destination=pointValid(detail?.airports?.arr?.position)?detail.airports.arr.position:airportOf(f,'arr');
+    if(!pointValid(origin)||!pointValid(destination))return null;
+    const total=newskyAngularDistance(origin,destination);
+    // Rota inválida ou aeroportos com mesma posição: não inventar percentual.
+    if(!Number.isFinite(total)||total<1/6371)return null;
+    const traveled=newskyAngularDistance(origin,f.position);
+    if(!Number.isFinite(traveled))return null;
+    const offset=newskyBearing(origin,f.position)-newskyBearing(origin,destination);
+    const along=Math.atan2(Math.sin(traveled)*Math.cos(offset),Math.cos(traveled));
+    return Math.round(Math.max(0,Math.min(100,100*along/total)));
+  }
+  function newskyFlightProgressHtml(f){
+    const percent=newskyFlightProgress(f);
+    if(percent===null)return ''; // Sem posição/coordenadas: nenhuma barra fictícia.
+    const company=f.airline==='VAX'?'vax':'vvx';
+    const note=f.sourceStale?'Última posição NewSky conhecida · estimativa geográfica':
+      'Estimativa geográfica com a posição NewSky';
+    return `<div class="vlo-flight-progress">`+
+      `<div class="vlo-flight-progress-head"><span>PROGRESSO ESTIMADO DO VOO</span><strong>${percent}%</strong></div>`+
+      `<div class="vlo-flight-progress-track" role="progressbar" aria-label="Progresso geográfico estimado do voo" `+
+        `aria-valuemin="0" aria-valuemax="100" aria-valuenow="${percent}" `+
+        `aria-valuetext="${percent}% estimado entre origem e destino">`+
+        `<span class="vlo-flight-progress-fill ${company}" style="width:${percent}%"></span>`+
+      `</div><span class="vlo-flight-progress-note">${note}</span></div>`;
+  }
+  function updateSelectedFlightProgress(f){
+    const target=el('vlo-selected-progress');
+    if(!target)return;
+    const markup=newskyFlightProgressHtml(f);
+    target.hidden=!markup;
+    target.innerHTML=markup;
+  }
+  function refreshNewskyFlightProgressPanels(){
+    const selected=pinnedFlightId?flights.find(f=>f.id===pinnedFlightId):null;
+    if(selected)updateSelectedFlightProgress(selected);
+    updateFullscreenTelemetry();
   }
   async function fetchDetails(f,force=false){
     if(!f || !/^[a-f0-9]{24}$/i.test(f.newskyId))return null;
@@ -1668,6 +1749,7 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
     el('detail-title').textContent=f.callsign+' · '+f.dep+' → '+f.arr;
     el('detail-description').textContent=f.pilot+' · '+f.aircraft+' · '+f.network+(f.sourceStale?' · Dados NewSky em cache':'');
     el('detail-badge').textContent=f.airline+' · NewSky / SimBrief';
+    updateSelectedFlightProgress(f);
     const detail=detailCached(f.id);
     renderTelemetry(f,detail);
     const loading=detailPending.has(f.id);
@@ -2389,6 +2471,7 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
         `<div><div class="vlo-ts-callsign ${company.toLowerCase()}">${safe(f.callsign)}</div>`+
         `<div class="vlo-ts-company">${safe(companyName)}</div></div></div>`+
       `<div class="vlo-ts-route"><span>${safe(f.dep)}</span><i class="fas fa-long-arrow-alt-right" aria-hidden="true"></i><span>${safe(f.arr)}</span></div>`+
+      newskyFlightProgressHtml(f)+
       `<div class="vlo-ts-badges"><span class="vlo-ts-badge ${company.toLowerCase()}">${company}</span>`+
         `<span class="vlo-ts-badge">${f.sourceStale?'NEWSKY · DADOS EM CACHE':'NEWSKY · AO VIVO'}</span></div>`+
       `<div class="vlo-ts-section-title"><i class="fas fa-user-tie" aria-hidden="true"></i> INFORMAÇÕES DO VOO</div>`+
