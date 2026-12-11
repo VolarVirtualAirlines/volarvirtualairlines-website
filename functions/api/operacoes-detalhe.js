@@ -129,10 +129,26 @@ console.log('[VOLAR] Diagnóstico SimBrief', {
   )
 });
   
-  const result = {
+
+const result = {
     airline,
     id,
+
+    // DIAGNÓSTICO TEMPORÁRIO SIMBRIEF
+    simbriefDiagnostico: {
+      ofpDisponivel: Boolean(f?.ofp?.content),
+      secoesOFP: Object.keys(f?.ofp?.content || {}),
+      camposFetch: Object.keys(f?.ofp?.content?.fetch || {}),
+      camposParams: Object.keys(f?.ofp?.content?.params || {}),
+      camposPilot: Object.keys(f?.pilot || {}),
+      possuiUserId: Boolean(
+        f?.ofp?.content?.fetch?.userid ??
+        f?.ofp?.content?.fetch?.user_id
+      )
+    },
+
     callsign: `${airline}${String(f.flightNumber || '')}`,
+
     ofpAvailable: f?.ofp?.available === true,
     plannedRoute: String(f?.ofp?.content?.general?.route || '').slice(0, 1500),
     fixes,
