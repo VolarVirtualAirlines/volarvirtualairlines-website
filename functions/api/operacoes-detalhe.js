@@ -116,39 +116,10 @@ export async function onRequestGet({ request, env = {} }) {
   const location = f?.lastState?.location || {};
   const speed = f?.lastState?.speed || {};
 
-
-const ofp = f?.ofp?.content;
-
-console.log('[VOLAR] Diagnóstico SimBrief', {
-  ofpDisponivel: Boolean(ofp),
-  secoes: Object.keys(ofp || {}),
-  camposFetch: Object.keys(ofp?.fetch || {}),
-  camposParams: Object.keys(ofp?.params || {}),
-  possuiUserId: Boolean(
-    ofp?.fetch?.userid ?? ofp?.fetch?.user_id
-  )
-});
-  
-
-const result = {
+  const result = {
     airline,
     id,
-
-    // DIAGNÓSTICO TEMPORÁRIO SIMBRIEF
-    simbriefDiagnostico: {
-      ofpDisponivel: Boolean(f?.ofp?.content),
-      secoesOFP: Object.keys(f?.ofp?.content || {}),
-      camposFetch: Object.keys(f?.ofp?.content?.fetch || {}),
-      camposParams: Object.keys(f?.ofp?.content?.params || {}),
-      camposPilot: Object.keys(f?.pilot || {}),
-      possuiUserId: Boolean(
-        f?.ofp?.content?.fetch?.userid ??
-        f?.ofp?.content?.fetch?.user_id
-      )
-    },
-
     callsign: `${airline}${String(f.flightNumber || '')}`,
-
     ofpAvailable: f?.ofp?.available === true,
     plannedRoute: String(f?.ofp?.content?.general?.route || '').slice(0, 1500),
     fixes,
