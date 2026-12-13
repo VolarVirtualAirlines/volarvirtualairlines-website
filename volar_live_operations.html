@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <!-- V7.6.0 — SimBrief OFP Consultation | Base V7.5.0 preservada -->
+<!-- V7.6.1 — IVAO ATC Airspace: polígonos disponíveis e fallback dos marcadores; base V7.6.0 preservada -->
 <!-- V7.5.0 — Volar Flight Phase Intelligence | Base V7.4.8 preservada -->
 <!-- V7.4.8 — Unified Flight Progress Cards | Base V7.4.7 preservada -->
 <!-- V7.4.7 — NewSky Flight Progress | Base V7.4.6 preservada -->
@@ -1143,6 +1144,14 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
     color:#96bccc;font:11px/1.5 Inter,system-ui,sans-serif}
   @media(max-width:640px){.vlo-ofp-backdrop{padding:5px}.vlo-ofp-dialog{height:98dvh;border-radius:9px}
     .vlo-ofp-head{padding:10px}.vlo-ofp-brand{font-size:11px}}
+  /* V7.6.1 — setores IVAO: sobreposição discreta, sem bloquear aviões. */
+  .vlo .ivao-atc-sector-pane{pointer-events:auto}
+  .vlo .leaflet-popup.ivao-sector-popup .leaflet-popup-content-wrapper{
+    background:#0b2336;color:#effaff;border:1px solid #49819a;border-radius:11px}
+  .vlo .leaflet-popup.ivao-sector-popup .leaflet-popup-content{font:12px/1.6 Inter,sans-serif}
+  .vlo .leaflet-popup.ivao-sector-popup .leaflet-popup-tip{background:#0b2336}
+  .vlo .ivao-sector-title{color:#9fe7f0;font-weight:800}
+  .vlo .ivao-sector-desc{color:#bcd6e5;font-size:11px}
   </style>
   <link rel="stylesheet" href="assets/js/raov-modal.css">
 </head>
@@ -1213,7 +1222,7 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
     <label class="route-option"><input id="show-hubs" type="checkbox" checked><span class="hub-option-symbol" aria-hidden="true">♛</span> Hubs Volar</label>
     <label class="route-option" title="Exibir ou ocultar aeronaves da IVAO no mapa"><input id="show-ivao" type="checkbox"><span class="ivao-option-dot" aria-hidden="true"></span> Tráfego IVAO <small id="ivao-layer-status" class="ivao-option-status" aria-live="polite"></small></label>
     <label class="route-option ivao-logo-option" title="Disponível somente quando Tráfego IVAO estiver ativado. Logos exibidos conforme disponibilidade, a partir do zoom 5."><input id="show-ivao-logos" type="checkbox" disabled><span class="ivao-logo-option-symbol" aria-hidden="true">▣</span> Logos das companhias <small id="ivao-logo-layer-status" class="ivao-option-status" aria-live="polite"></small></label>
-    <label class="route-option" title="Mostrar controladores IVAO conectados: solo, torre, aproximação, centro e outros"><input id="show-ivao-atc" type="checkbox"><span class="ivao-atc-option-dot" aria-hidden="true"></span> ATC IVAO <small id="ivao-atc-layer-status" class="ivao-option-status" aria-live="polite"></small></label>
+    <label class="route-option" title="Exibir ATCs IVAO conectados e, quando disponíveis, as áreas oficiais de controle. Todos os níveis mantêm seus marcadores."><input id="show-ivao-atc" type="checkbox"><span class="ivao-atc-option-dot" aria-hidden="true"></span> ATC IVAO <small id="ivao-atc-layer-status" class="ivao-option-status" aria-live="polite"></small></label>
     <span class="route-help">Passe o mouse: resumo do voo · Clique: rota e telemetria</span>
   </div>
   <section class="operations" aria-label="Mapa e relação de voos">
@@ -1446,6 +1455,13 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
   const IVAO_LOGO_MAX_VISIBLE = 45;
 
   let ivaoAtcMarkerLayer = null;
+  // V7.6.1: camada exclusiva dos setores, atrás dos aviões e marcadores ATC.
+  let ivaoAtcSectorLayer = null;
+  const ivaoAtcSectorLayersByCallsign = new Map();
+  const ivaoAtcSectorCache = new Map();
+  const IVAO_ATC_SECTOR_TTL_MS = 45*60*1000;
+  let ivaoAtcSectorFetching=false;
+  let ivaoAtcSectorUnavailableUntil=0;
   let ivaoAtcMarkersByKey = new Map();
   let ivaoAtcs = [];
   let ivaoMarkersById = new Map();
@@ -2233,6 +2249,10 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
     routeLayer=L.layerGroup().addTo(map);
     createHubLayer();
     // IVAO fica abaixo dos marcadores institucionais VVX/VAX.
+    // V7.6.1: setores abaixo das aeronaves, mas acima da base cartográfica.
+    const ivaoSectorPane=map.createPane('ivaoSectorPane');
+    ivaoSectorPane.style.zIndex='565';
+    ivaoSectorPane.classList.add('ivao-atc-sector-pane');
     map.createPane('ivaoPane').style.zIndex='590';
     // Logos acima dos símbolos, mas sem capturar clique, mouse ou teclado.
     const ivaoLogoPane=map.createPane('ivaoLogoPane');
@@ -2241,6 +2261,7 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
     ivaoMarkerLayer=L.layerGroup();
     ivaoLogoLayer=L.layerGroup();
     ivaoRouteLayer=L.layerGroup();
+    ivaoAtcSectorLayer=L.layerGroup();
     ivaoAtcMarkerLayer=L.layerGroup();
     markerLayer=L.layerGroup().addTo(map);
     map.on('moveend',()=>{
@@ -2641,6 +2662,139 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
       `<div class="ivao-atc-popup-note">Informações da rede IVAO · posição aproximada no mapa</div>`;
   }
 
+  /* ============================================================
+     V7.6.1 — IVAO ATC SECTOR COVERAGE
+     Todo ATC continua marcado por seu ponto. Áreas vêm somente de
+     vértices recebidos de uma fonte de dados; nunca criamos círculos.
+     ============================================================ */
+  function atcSectorType(atc){
+    const p=String(atc?.position||'').toUpperCase();
+    return ['CTR','APP','DEP','TWR','GND','DEL','FSS'].includes(p)?p:'ATC';
+  }
+  function atcSectorColor(atc){
+    const type=atcSectorType(atc);
+    return type==='CTR'?'#50a7ff':type==='APP'||type==='DEP'?'#b48cff':
+      type==='TWR'?'#5bd9c6':'#8ca5ba';
+  }
+  // A fonte "sector" e a geometria GeoJSON seguem [longitude, latitude].
+  // O módulo normaliza para [latitude, longitude] exigido pelo Leaflet.
+  function atcSectorRings(raw){
+    if(!raw)return [];
+    if(typeof raw==='string'){
+      try{return atcSectorRings(JSON.parse(raw));}catch(_){return [];}
+    }
+    if(raw?.type==='Feature')return atcSectorRings(raw.geometry);
+    if(raw?.type==='FeatureCollection')return raw.features.flatMap(atcSectorRings).slice(0,24);
+    if(raw?.type==='GeometryCollection')return raw.geometries.flatMap(atcSectorRings).slice(0,24);
+    if(raw?.type==='Polygon')return atcSectorRings(raw.coordinates);
+    if(raw?.type==='MultiPolygon')return (raw.coordinates||[]).flatMap(atcSectorRings).slice(0,24);
+    if(!Array.isArray(raw)){
+      for(const k of ['sector','regionMapPolygon','polygon','geometry','geojson','geoJson','coordinates','rings','points']){
+        if(raw[k])return atcSectorRings(raw[k]);
+      }
+      return [];
+    }
+    if(!raw.length)return [];
+    const isPair=value=>Array.isArray(value)&&value.length>=2&&
+      Number.isFinite(Number(value[0]))&&Number.isFinite(Number(value[1]));
+    const isLatLonObject=value=>value&&typeof value==='object'&&!Array.isArray(value)&&
+      Number.isFinite(Number(value.lat??value.latitude))&&
+      Number.isFinite(Number(value.lon??value.lng??value.longitude));
+    if(raw.every(x=>isPair(x)||isLatLonObject(x))){
+      if(raw.length<3||raw.length>5000)return [];
+      const ring=raw.map(x=>isPair(x)?[Number(x[1]),Number(x[0])]:
+        [Number(x.lat??x.latitude),Number(x.lon??x.lng??x.longitude)]);
+      if(ring.some(([lat,lon])=>lat< -90||lat>90||lon< -540||lon>540))return [];
+      const unique=new Set(ring.map(pair=>pair.join(',')));
+      return unique.size>=3?[ring]:[];
+    }
+    return raw.flatMap(atcSectorRings).slice(0,24);
+  }
+  function atcSectorSourceGeometry(atc){
+    for(const key of ['sector','regionMapPolygon','polygon','geometry','geojson','geoJson']){
+      const value=atc[key];
+      const rings=atcSectorRings(value);
+      if(rings.length)return rings;
+    }
+    const cached=ivaoAtcSectorCache.get(atc.callsign);
+    return cached?.expires>Date.now()?cached.rings:[];
+  }
+  function atcSectorPopup(atc){
+    const name={CTR:'Centro',APP:'Aproximação',DEP:'Saída',TWR:'Torre',
+      GND:'Solo',DEL:'Autorização',FSS:'Serviço de voo'}[atcSectorType(atc)]||'Controle';
+    return `<div class="ivao-sector-title">${safe(atc.callsign)} · ${safe(name)}</div>`+
+      `<div>${safe(atc.frequency||'Frequência não informada')}${atc.frequency?' MHz':''}</div>`+
+      `<div class="ivao-sector-desc">Cobertura publicada pela fonte IVAO; limites horizontais indicativos.</div>`;
+  }
+  function renderIvaoAtcSectors(){
+    if(!map||!ivaoAtcSectorLayer)return;
+    if(!el('show-ivao-atc').checked){
+      ivaoAtcSectorLayer.clearLayers();ivaoAtcSectorLayersByCallsign.clear();return;
+    }
+    const seen=new Set(),bounds=map.getBounds();
+    for(const atc of ivaoAtcs){
+      if(!atc?.callsign)continue;
+      const rings=atcSectorSourceGeometry(atc);
+      if(!rings.length)continue;
+      const color=atcSectorColor(atc);
+      // Grandes FIRs são desenhadas de forma leve. Todos os níveis compartilham esta regra.
+      let polygon=ivaoAtcSectorLayersByCallsign.get(atc.callsign);
+      if(!polygon){
+        polygon=L.polygon(rings,{pane:'ivaoSectorPane',color,weight:1.35,opacity:.72,
+          fillColor:color,fillOpacity:.065,interactive:true,bubblingMouseEvents:false});
+        polygon.bindPopup(atcSectorPopup(atc),{className:'ivao-sector-popup',maxWidth:320});
+        ivaoAtcSectorLayersByCallsign.set(atc.callsign,polygon);
+      }else{
+        polygon.setStyle({color,fillColor:color});
+        polygon.setLatLngs(rings);
+        polygon.setPopupContent(atcSectorPopup(atc));
+      }
+      seen.add(atc.callsign);
+      if(polygon.getBounds().intersects(bounds)){
+        if(!ivaoAtcSectorLayer.hasLayer(polygon))ivaoAtcSectorLayer.addLayer(polygon);
+      }else if(ivaoAtcSectorLayer.hasLayer(polygon))ivaoAtcSectorLayer.removeLayer(polygon);
+    }
+    for(const [callsign,polygon] of ivaoAtcSectorLayersByCallsign){
+      if(!seen.has(callsign)){
+        ivaoAtcSectorLayer.removeLayer(polygon);
+        ivaoAtcSectorLayersByCallsign.delete(callsign);
+      }
+    }
+  }
+  async function loadIvaoAtcSectors(){
+    if(ivaoAtcSectorFetching||!el('show-ivao-atc').checked||Date.now()<ivaoAtcSectorUnavailableUntil)return;
+    // Solicita geometrias APENAS para controladores ATUALMENTE online.
+    const missing=ivaoAtcs.filter(atc=>atc?.callsign &&
+      !atcSectorSourceGeometry(atc) &&
+      (!ivaoAtcSectorCache.has(atc.callsign)||ivaoAtcSectorCache.get(atc.callsign).expires<Date.now()))
+      .map(atc=>atc.callsign).slice(0,16);
+    if(!missing.length)return;
+    ivaoAtcSectorFetching=true;
+    try{
+      const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),13000);
+      let response;
+      try{response=await fetch('/api/ivao-setores?callsigns='+encodeURIComponent(missing.join(',')),
+        {cache:'no-store',headers:{Accept:'application/json'},signal:controller.signal});}
+      finally{clearTimeout(timeout);}
+      const data=await response.json().catch(()=>({}));
+      if(!response.ok||!data.available){
+        // A API de dados da IVAO exige credencial. Sem ela, exibir apenas marcadores.
+        ivaoAtcSectorUnavailableUntil=Date.now()+15*60*1000;
+        return;
+      }
+      for(const callsign of missing){
+        const raw=data.sectors?.[callsign];
+        const rings=atcSectorRings(raw);
+        // Respostas vazias ficam em cache por 15 min; evita consultas repetidas.
+        ivaoAtcSectorCache.set(callsign,{rings,expires:Date.now()+(rings.length?IVAO_ATC_SECTOR_TTL_MS:15*60*1000)});
+      }
+      renderIvaoAtcSectors();
+      const count=ivaoAtcs.filter(atc=>atcSectorSourceGeometry(atc).length).length;
+      if(count)ivaoAtcStatus(count+' áreas');
+    }catch(_){ivaoAtcSectorUnavailableUntil=Date.now()+5*60*1000;}
+    finally{ivaoAtcSectorFetching=false;}
+  }
+
   function renderIvaoAtc(){
     if(!map||!ivaoAtcMarkerLayer||!el('show-ivao-atc').checked)return;
     const groups=atcGroupsInView(),seen=new Set();
@@ -2666,17 +2820,23 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
         ivaoAtcMarkersByKey.delete(key);
       }
     }
+    renderIvaoAtcSectors();
   }
 
   function toggleIvaoAtc(){
     if(!map||!ivaoAtcMarkerLayer)return;
     if(el('show-ivao-atc').checked){
       ivaoAtcStatus('');
+      if(!map.hasLayer(ivaoAtcSectorLayer))map.addLayer(ivaoAtcSectorLayer);
       if(!map.hasLayer(ivaoAtcMarkerLayer))map.addLayer(ivaoAtcMarkerLayer);
       if(ivaoAtcs.length)renderIvaoAtc();
       void loadIvaoTraffic();
+      void loadIvaoAtcSectors();
     }else{
       map.removeLayer(ivaoAtcMarkerLayer);
+      map.removeLayer(ivaoAtcSectorLayer);
+      ivaoAtcSectorLayer.clearLayers();
+      ivaoAtcSectorLayersByCallsign.clear();
       ivaoAtcStatus('');
     }
   }
@@ -2719,7 +2879,10 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
       }
       if(el('show-ivao-atc').checked){
         renderIvaoAtc();
-        ivaoAtcStatus(ivaoAtcs.length?'':'Sem ATC');
+        // Não bloquear o radar por consultas opcionais de limites geográficos.
+        void loadIvaoAtcSectors();
+        const sectors=ivaoAtcs.filter(a=>atcSectorSourceGeometry(a).length).length;
+        ivaoAtcStatus(!ivaoAtcs.length?'Sem ATC':sectors?sectors+' áreas':'');
       }
       updateFullscreenTelemetry();
       updateFullscreenFlightCards();
