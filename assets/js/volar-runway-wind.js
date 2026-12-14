@@ -1,4 +1,4 @@
-/* VOLAR Weather Intelligence | Runway Wind v1.0
+/* VOLAR Weather Intelligence | Runway Wind v1.1
    NOAA METAR (true wind) + OurAirports runway true headings.
    Advisory ONLY: not ATIS/ATC, not verified operational runway. */
 (function (root) {
@@ -63,5 +63,56 @@
       (data.stale?'⚠ METAR com mais de 2 horas. ':'')+
       'Não indica a pista em uso nem considera NOTAM, ATIS, ATC, comprimento, procedimentos ou limitações da aeronave.</p>';
   }
-  root.VolarRunwayWind={load,compute,panel};
+  // V1.1 — rosa dos ventos compartilhada entre Weather Center e Live Operations.
+  // METAR: direção DE ONDE o vento vem; seta indica PARA ONDE ele sopra.
+  function compass(data){
+    if(data?.status!=='ready')return '';
+    const heading=finite(data.best?.heading),from=finite(data.windFrom);
+    if(heading===null||from===null)return '';
+    const to=degrees(from+180);
+    const point=(r,a)=>{const rad=a*Math.PI/180;return [180+r*Math.sin(rad),180-r*Math.cos(rad)];};
+    const fmt=n=>Number(n).toFixed(2);
+    const aLabel=name=>safe(name||'');
+    let ticks='';
+    for(let d=0;d<360;d+=10){
+      const major=d%30===0,[x1,y1]=point(137,d),[x2,y2]=point(major?151:144,d);
+      ticks+='<line x1="'+fmt(x1)+'" y1="'+fmt(y1)+'" x2="'+fmt(x2)+'" y2="'+fmt(y2)+'" stroke="'+(major?'#729bb3':'#355b76')+'" stroke-width="'+(major?1.7:1)+'"/>';
+    }
+    const label=(bearing,name)=>{
+      if(!name)return '';
+      const [x,y]=point(110,bearing),[ox,oy]=point(16,bearing+90);
+      const w=Math.max(32,String(name).length*9+12);
+      return '<g transform="translate('+fmt(x+ox-180)+' '+fmt(y+oy-180)+')">'+
+        '<rect x="'+fmt(-w/2)+'" y="-13" width="'+fmt(w)+'" height="26" rx="7" fill="#0e3047" stroke="#81c2e2" stroke-width="1"/>'+
+        '<text text-anchor="middle" dominant-baseline="middle" fill="#ebfaff" font-size="12" font-weight="800">'+aLabel(name)+'</text></g>';
+    };
+    const [windStartX,windStartY]=point(150,from);
+    const [windEndX,windEndY]=point(150,to);
+    const preferred=aLabel(data.best.ident),opposite=aLabel(data.best.other);
+    return '<div class="vrw-compass" role="img" aria-label="Rosa dos ventos: pista '+preferred+
+      ', rumo verdadeiro '+Math.round(heading)+' graus. Vento vem de '+Math.round(from)+
+      ' graus e sopra para '+Math.round(to)+' graus, cruzando o eixo da pista.">'+
+      '<div class="vrw-compass-title">ORIENTAÇÃO DA PISTA E VENTO</div>'+
+      '<svg viewBox="0 0 360 360" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">'+
+      '<defs><marker id="vrw-compass-tip" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">'+
+      '<path d="M0 0 L10 5 L0 10 Z" fill="#ffd17b"/></marker></defs>'+
+      '<circle cx="180" cy="180" r="153" fill="#0b253a" stroke="#376480" stroke-width="1.4"/>'+
+      '<circle cx="180" cy="180" r="136" fill="none" stroke="#254f6a" stroke-width="1"/>'+ticks+
+      '<text x="180" y="18" text-anchor="middle" font-size="21" fill="#e7f6ff">N</text>'+
+      '<text x="344" y="188" text-anchor="middle" font-size="20" fill="#aecad9">E</text>'+
+      '<text x="180" y="355" text-anchor="middle" font-size="20" fill="#aecad9">S</text>'+
+      '<text x="16" y="188" text-anchor="middle" font-size="20" fill="#aecad9">W</text>'+
+      '<g transform="rotate('+fmt(heading)+' 180 180)">'+
+      '<rect x="161" y="76" width="38" height="208" rx="4" fill="#071017" stroke="#e8f3fb" stroke-width="2"/>'+
+      '<path d="M180 93 L180 267" stroke="#f3f8fb" stroke-width="2.5" stroke-dasharray="12 11"/>'+
+      '<path d="M164 91 H196 M164 94 H196 M164 97 H196 M164 263 H196 M164 266 H196 M164 269 H196" stroke="#fff" stroke-width="2"/>'+
+      '</g>'+label(heading,preferred)+label(degrees(heading+180),opposite)+
+      // Linha e seta contínuas atravessam a cabeceira. A seta sempre aponta
+      // para a direção PARA ONDE o vento sopra, não para a direção METAR.
+      '<line x1="'+fmt(windStartX)+'" y1="'+fmt(windStartY)+'" x2="'+fmt(windEndX)+'" y2="'+fmt(windEndY)+
+      '" stroke="#ffd17b" stroke-width="2.9" stroke-linecap="round" opacity=".98" marker-end="url(#vrw-compass-tip)"/>'+
+      '</svg><div class="vrw-compass-caption"><span><i></i>Vento</span><span class="runway"><i></i>Eixo da pista</span></div>'+
+      '<div class="vrw-compass-foot">Vem de '+Math.round(from)+'° · sopra para '+Math.round(to)+'° · Rumos verdadeiros</div></div>';
+  }
+  root.VolarRunwayWind={load,compute,panel,compass};
 })(window);
