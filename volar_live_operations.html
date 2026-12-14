@@ -699,6 +699,13 @@ main.vlo{
 .vlo .ivao-atc-star-marker.combo .separator{color:#d4b58b}
 /* TWR na cor do círculo vermelho; demais controles mantidos. */
 .vlo .ivao-atc-marker.twr{color:#ffb3bd;border-color:#ff5263;background:#481b2be8}
+/* V7.6.15 — Tags individuais seguem a paleta dos polígonos oficiais. */
+.vlo .ivao-atc-marker.app,.vlo .ivao-atc-marker.dep{
+  color:#e3d3ff;border-color:#b48cff;background:#302145eb;
+}
+.vlo .ivao-atc-marker.ctr{
+  color:#c3e3ff;border-color:#50a7ff;background:#173456eb;
+}
 /* V7.6.8 — agrupamento no zoom distante; marcadores compactos no zoom local. */
 .vlo .ivao-atc-marker.group{min-width:43px;color:#c8fff3;border-color:#75d6c9;background:#09282edd;font-size:10px}
 .vlo .ivao-atc-map-icon{pointer-events:auto}
@@ -2928,7 +2935,7 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
     const cssClass=isCombo?'combo':isGround?'gnd':'del';
     const html=isGroundTag
       ?`<span class="ivao-atc-star-marker ${cssClass}">${isCombo?'<span class="del-text">DEL</span><span class="separator">/</span><span class="gnd-text">GND</span>':safe(label)}</span>`
-      :`<span class="ivao-atc-marker${station.group?' group':label==='TWR'?' twr':''}">${safe(label)}</span>`;
+      :`<span class="ivao-atc-marker${station.group?' group':(['TWR','APP','DEP','CTR'].includes(label)?' '+label.toLowerCase():'')}">${safe(label)}</span>`;
     const dx=station.dx||0,dy=station.dy||0;
     return L.divIcon({className:'ivao-atc-map-icon',iconSize:[width,24],
       iconAnchor:[width/2-dx,12-dy],popupAnchor:[dx,dy-15],html});
