@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <!-- V7.6.0 — SimBrief OFP Consultation | Base V7.5.0 preservada -->
 <!-- V7.6.1 — IVAO ATC Airspace: polígonos disponíveis e fallback dos marcadores; base V7.6.0 preservada -->
+<!-- V7.6.25 — METAR Intelligence NOAA; baseado na V7.6.24. -->
 <!-- V7.6.24 — Live Refresh Countdown · base V7.6.23; marcadores DEP/ARR preservados. -->
 <!-- V7.6.23 — Default Departure & Arrival Markers: origem e destino destacados por padrão junto à rota; pontos dos fixos permanecem visíveis e os nomes continuam opcionais. -->
 <!-- V7.6.12 — Filtros de companhia e camadas também no fullscreen, sincronizados com V7.6.11. -->
@@ -1274,7 +1275,45 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
   .vlo .leaflet-popup.ivao-sector-popup .leaflet-popup-tip{background:#0b2336}
   .vlo .ivao-sector-title{color:#9fe7f0;font-weight:800}
   .vlo .ivao-sector-desc{color:#bcd6e5;font-size:11px}
-  </style>
+  
+/* V7.6.25 · NOAA METAR Intelligence — ICAOs clicáveis em cards normais/fullscreen. */
+.vlo .flight,.vlo .vlo-fc-card{cursor:pointer}
+.vlo .vlo-metar-airport{display:inline;border:0;border-bottom:1px dotted #64c9d6;border-radius:3px;
+  padding:0 2px;margin:0;background:transparent;color:#b4f4fd;font:inherit;
+  line-height:inherit;letter-spacing:inherit;cursor:pointer;vertical-align:baseline}
+.vlo .vlo-metar-airport:hover,.vlo .vlo-metar-airport:focus-visible{
+  background:#20556d;color:#fff;border-bottom-color:#84f7ff;outline:1px solid #52cbd9;outline-offset:1px}
+.vlo .vlo-fc-route .vlo-metar-airport{color:#e0efff}
+.vlo .vlo-metar-backdrop[hidden]{display:none!important}
+.vlo-metar-backdrop{position:fixed;inset:0;z-index:2147483645;display:grid;place-items:center;
+  background:#020c17d9;padding:clamp(10px,3vw,24px);backdrop-filter:blur(5px)}
+.vlo-metar-dialog{width:min(590px,100%);max-height:min(90dvh,770px);overflow:auto;border-radius:15px;
+  border:1px solid #416e87;background:#0b2133;color:#e8f8ff;
+  box-shadow:0 22px 70px #000c;font:13px/1.5 Inter,system-ui,sans-serif}
+.vlo-metar-head{display:flex;align-items:center;justify-content:space-between;gap:15px;
+  padding:15px 18px;background:linear-gradient(110deg,#113a4d,#10253b);border-bottom:1px solid #35586d}
+.vlo-metar-kicker{font-size:10px;font-weight:800;letter-spacing:.09em;color:#8ddde5}
+.vlo-metar-head h2{font:800 20px/1.25 Montserrat,Inter,sans-serif;margin:4px 0 0;color:#fff}
+.vlo-metar-close{flex:0 0 auto;display:grid;place-items:center;width:36px;height:36px;
+  border:1px solid #56829c;border-radius:9px;background:#163d53;color:white;
+  font-size:22px;cursor:pointer}
+.vlo-metar-close:hover{background:#246077}
+.vlo-metar-body{padding:17px 18px 19px}
+.vlo-metar-sub{font-size:12px;color:#a8c8d7;margin:0 0 12px}
+.vlo-metar-raw{white-space:pre-wrap;overflow-wrap:anywhere;font:700 12px/1.75 ui-monospace,SFMono-Regular,Consolas,monospace;
+  background:#081a2a;border:1px solid #395b71;border-radius:9px;padding:13px;margin:12px 0 16px;color:#f2faff}
+.vlo-metar-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.vlo-metar-item{padding:10px;border:1px solid #2c5369;background:#112e42;border-radius:9px;min-width:0}
+.vlo-metar-item small{display:block;font-size:10px;font-weight:750;letter-spacing:.03em;color:#92bdd1;margin-bottom:3px}
+.vlo-metar-item strong{display:block;font-size:13px;overflow-wrap:anywhere;font-weight:750;color:#edfaff}
+.vlo-metar-foot{border-top:1px solid #2c4b62;padding:12px 18px;font-size:10px;color:#9bc0d0}
+.vlo-metar-foot a{color:#8be7ee;text-decoration:underline}
+.vlo-metar-warning{color:#ffd29b;font-size:11px;margin-top:12px}
+.vlo-metar-error{color:#ffd1b8}
+@media(max-width:460px){.vlo-metar-body{padding:12px}.vlo-metar-head{padding:12px}
+  .vlo-metar-grid{gap:6px}.vlo-metar-item{padding:8px}.vlo-metar-item strong{font-size:12px}}
+
+</style>
   <link rel="stylesheet" href="assets/js/raov-modal.css">
 </head>
 <body>
@@ -3713,6 +3752,155 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
       label==='NEWSKY'?'rede-newsky':'rede-outra';
     return {label,cssClass};
   }
+  // V7.6.25 — METAR NOAA sob demanda, sem alterar o ciclo de atualização do radar.
+  // Um card é contêiner com role=button para permitir botões reais nos ICAOs.
+  const vloMetarCache=new Map();
+  const VLO_METAR_CACHE_MS=180000;
+  let vloMetarDialog=null;
+  let vloMetarRequest=0;
+  let vloMetarReturnFocus=null;
+  function metarAirportHtml(icao,kind){
+    const code=String(icao||'').trim().toUpperCase();
+    if(!/^[A-Z0-9]{4}$/.test(code))return `<span>${safe(icao||'---')}</span>`;
+    const kindLabel=kind==='dep'?'origem':'destino';
+    return `<button type="button" class="vlo-metar-airport" data-vlo-metar="${safe(code)}" `+
+      `title="Consultar METAR NOAA de ${safe(code)}" aria-label="Consultar METAR do aeroporto de ${kindLabel} ${safe(code)}">${safe(code)}</button>`;
+  }
+  function enhanceMetarCard(card,onSelect){
+    // Enter/Espaço ativa o card; nos botões ICAO, a interação não seleciona o voo.
+    card.setAttribute('role','button');
+    card.tabIndex=0;
+    card.addEventListener('keydown',event=>{
+      if(event.target!==card || !['Enter',' '].includes(event.key))return;
+      event.preventDefault();onSelect();
+    });
+    card.querySelectorAll('[data-vlo-metar]').forEach(action=>{
+      action.addEventListener('click',event=>{
+        event.stopPropagation();
+        openVloMetar(action.dataset.vloMetar,action);
+      });
+    });
+  }
+  function vloMetarSafe(value){
+    return safe(String(value??''));
+  }
+  function vloMetarValue(value,unit=''){
+    if(value===null||value===undefined||value==='')return 'Não informado';
+    const v=String(value).trim();
+    return vloMetarSafe(v+(unit?' '+unit:''));
+  }
+  function vloMetarTime(value){
+    if(!value)return 'Horário indisponível';
+    const date=new Date(value);
+    if(Number.isNaN(date.getTime()))return 'Horário indisponível';
+    return date.toLocaleString('pt-BR',{timeZone:'UTC',day:'2-digit',month:'2-digit',
+      year:'numeric',hour:'2-digit',minute:'2-digit'})+' UTC';
+  }
+  function vloMetarClouds(clouds){
+    if(!Array.isArray(clouds)||!clouds.length)return 'Não informado';
+    const map={SKC:'Céu limpo',CLR:'Céu limpo',FEW:'Poucas',SCT:'Esparsas',
+      BKN:'Fragmentadas',OVC:'Encoberto',VV:'Visibilidade vertical'};
+    return clouds.map(c=>{
+      const name=map[c?.cover]||String(c?.cover||'Nuvens');
+      const base=Number(c?.base);
+      return name+(c?.base!==null&&c?.base!==undefined&&Number.isFinite(base)?
+        ' '+Math.round(base).toLocaleString('pt-BR')+' ft':'');
+    }).join(' · ');
+  }
+  function vloMetarWind(m){
+    if(m.wspd===null||m.wspd===undefined)return 'Não informado';
+    const dir=String(m.wdir??'VRB');
+    const direction=dir==='VRB'?'Variável':/^\d+$/.test(dir)?dir.padStart(3,'0')+'°':dir;
+    const gust=m.wgst!==null&&m.wgst!==undefined?' · rajadas '+m.wgst+' kt':'';
+    return direction+' / '+m.wspd+' kt'+gust;
+  }
+  function vloMetarField(name,value){
+    return `<div class="vlo-metar-item"><small>${name}</small><strong>${value}</strong></div>`;
+  }
+  function ensureVloMetarDialog(){
+    if(vloMetarDialog)return vloMetarDialog;
+    const overlay=document.createElement('div');
+    overlay.className='vlo-metar-backdrop';overlay.hidden=true;
+    overlay.innerHTML=`<section class="vlo-metar-dialog" role="dialog" aria-modal="true" `+
+      `aria-labelledby="vlo-metar-title"><div class="vlo-metar-head"><div>`+
+      `<div class="vlo-metar-kicker">VOLAR · WEATHER INTELLIGENCE</div>`+
+      `<h2 id="vlo-metar-title">METAR</h2></div>`+
+      `<button type="button" class="vlo-metar-close" aria-label="Fechar METAR" title="Fechar">×</button>`+
+      `</div><div class="vlo-metar-body" id="vlo-metar-body"></div>`+
+      `<div class="vlo-metar-foot">Fonte: NOAA Aviation Weather Center · consulta sob demanda · `+
+      `<a href="https://aviationweather.gov/data/metar/" target="_blank" rel="noopener noreferrer">Consultar na NOAA</a></div></section>`;
+    overlay.querySelector('.vlo-metar-close').addEventListener('click',closeVloMetar);
+    overlay.addEventListener('click',event=>{if(event.target===overlay)closeVloMetar();});
+    document.addEventListener('keydown',event=>{
+      if(event.key==='Escape'&&vloMetarDialog&&!vloMetarDialog.hidden){
+        event.preventDefault();closeVloMetar();
+      }
+    });
+    vloMetarDialog=overlay;
+    return overlay;
+  }
+  function closeVloMetar(){
+    if(!vloMetarDialog)return;
+    vloMetarDialog.hidden=true;vloMetarRequest++;
+    if(vloMetarReturnFocus?.isConnected)vloMetarReturnFocus.focus();
+    vloMetarReturnFocus=null;
+  }
+  function vloMetarRender(m,icao){
+    if(!m||!m.rawOb)return `<p class="vlo-metar-error">Nenhum METAR recente disponível na NOAA para ${vloMetarSafe(icao)}.</p>`;
+    const dateText=vloMetarTime(m.observed);
+    const category={VFR:'VFR · visual',MVFR:'MVFR · marginal',IFR:'IFR · instrumentos',LIFR:'LIFR · baixa visibilidade'}[m.fltCat]||m.fltCat||'Não informado';
+    const raw=vloMetarSafe(m.rawOb);
+    const wind=vloMetarSafe(vloMetarWind(m));
+    const cloud=vloMetarSafe(vloMetarClouds(m.clouds));
+    const age=m.observed?Date.now()-new Date(m.observed).getTime():null;
+    return `<p class="vlo-metar-sub">Observação: <strong>${vloMetarSafe(dateText)}</strong></p>`+
+      `<div class="vlo-metar-raw">${raw}</div>`+
+      `<div class="vlo-metar-grid">`+
+      vloMetarField('Vento',wind)+
+      vloMetarField('Visibilidade',vloMetarValue(m.visib,'SM'))+
+      vloMetarField('Temperatura',vloMetarValue(m.temp,'°C'))+
+      vloMetarField('Ponto de orvalho',vloMetarValue(m.dewp,'°C'))+
+      vloMetarField('QNH',vloMetarValue(m.altim,'hPa'))+
+      vloMetarField('Condição de voo',vloMetarSafe(category))+
+      vloMetarField('Nuvens',cloud)+
+      vloMetarField('Fenômenos',vloMetarValue(m.wxString))+
+      `</div>`+
+      (age!==null&&Number.isFinite(age)&&age>7200000?
+        `<p class="vlo-metar-warning">⚠ Esta observação tem mais de 2 horas. Confira o horário antes de utilizá-la.</p>`:'')+
+      `<p class="vlo-metar-warning">Meteorologia observada (NOAA), não necessariamente igual à do simulador.</p>`;
+  }
+  async function openVloMetar(icao,focusElement){
+    const code=String(icao||'').trim().toUpperCase();
+    if(!/^[A-Z0-9]{4}$/.test(code))return;
+    const dialog=ensureVloMetarDialog();
+    // Em fullscreen nativo, elementos fora do elemento expandido ficam ocultos.
+    const root=document.fullscreenElement||document.webkitFullscreenElement||
+      document.querySelector('.map-wrap.vlo-map-fullscreen-fallback')||document.body;
+    if(dialog.parentElement!==root)root.appendChild(dialog);
+    vloMetarReturnFocus=focusElement||document.activeElement;
+    dialog.querySelector('#vlo-metar-title').textContent='METAR · '+code;
+    dialog.querySelector('#vlo-metar-body').innerHTML='<p class="vlo-metar-sub">Consultando NOAA...</p>';
+    dialog.hidden=false;
+    dialog.querySelector('.vlo-metar-close').focus();
+    const requestId=++vloMetarRequest;
+    try{
+      let data=vloMetarCache.get(code);
+      if(!data || data.expires<=Date.now()){
+        const response=await fetch('/api/volar-metar?icao='+encodeURIComponent(code),
+          {headers:{Accept:'application/json'}});
+        const payload=await response.json().catch(()=>({}));
+        if(!response.ok)throw Error(payload.error||'METAR temporariamente indisponível na NOAA.');
+        data={value:payload.metar||null,expires:Date.now()+VLO_METAR_CACHE_MS};
+        vloMetarCache.set(code,data);
+      }
+      if(requestId!==vloMetarRequest||dialog.hidden)return;
+      dialog.querySelector('#vlo-metar-body').innerHTML=vloMetarRender(data.value,code);
+    }catch(error){
+      if(requestId!==vloMetarRequest||dialog.hidden)return;
+      dialog.querySelector('#vlo-metar-body').innerHTML=`<p class="vlo-metar-error">${vloMetarSafe(error.message||'Não foi possível consultar o METAR.')}</p>`;
+    }
+  }
+
   // V7.6.16 — Botão OFP visualmente DENTRO do card, mas irmão no DOM.
   // Nunca aninhamos <button> dentro do botão que seleciona a aeronave.
   function ofpActionButton(f){
@@ -3756,8 +3944,8 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
     const active=entry.source==='newsky'?pinnedFlightId===f.id:
       !!ivaoSelected&&entry.key==='ivao:'+flightCallsignKey(ivaoSelected.callsign);
     const progressMarkup=entry.source==='newsky'?newskyCardProgressHtml(f):'';
-    const button=document.createElement('button');
-    button.type='button';button.className='vlo-fc-card'+(entry.source==='ivao'?' ivao-only':f.sourceStale?' newsky-stale':'');
+    const button=document.createElement('div');
+    button.className='vlo-fc-card'+(entry.source==='ivao'?' ivao-only':f.sourceStale?' newsky-stale':'');
     button.dataset.company=entry.company;
     button.dataset.flightKey=entry.key;
     if(operationalStatus)button.dataset.phaseText=operationalStatus.label;
@@ -3769,7 +3957,7 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
     button.innerHTML=`<span class="vlo-fc-main"><span class="vlo-fc-call">${safe(code)}</span>`+
       `<span class="vlo-fc-badge ${entry.source==='ivao'?'ivao ':''}${networkBadge.cssClass}" `+
       `title="Rede: ${safe(networkBadge.label)} · Fonte de dados: ${safe(dataSource)}">${safe(networkBadge.label)}</span></span>`+
-      `<span class="vlo-fc-route">${safe(dep)} <span class="arrow">→</span> ${safe(arr)}</span>`+
+      `<span class="vlo-fc-route">${metarAirportHtml(dep,'dep')} <span class="arrow">→</span> ${metarAirportHtml(arr,'arr')}</span>`+
       (entry.source==='ivao'
         ? `<span class="vlo-fc-meta" title="${safe(aircraft)}">${safe(aircraft)}</span>`+
           `<span class="vlo-fc-ivao-note">`+
@@ -3789,6 +3977,7 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
       if(percent!==null)button.setAttribute('aria-label',button.getAttribute('aria-label')+`; progresso estimado: ${percent}%`);
     }
     button.addEventListener('click',event=>{event.stopPropagation();chooseFullscreenFlight(entry);});
+    enhanceMetarCard(button,()=>chooseFullscreenFlight(entry));
     return entry.source==='newsky'?wrapCardWithOfp(button,f):button;
   }
   function updateFullscreenFlightCards(){
@@ -4102,8 +4291,7 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
     drainOperationalCardDetailQueue();
   }
   function createFlightElement(f){
-    const button=document.createElement('button');
-    button.type='button';
+    const button=document.createElement('div');
     button.className='flight'+(f.sourceStale?' newsky-stale':'');
     button.dataset.flightId=f.id;
     const flightPhase=flightDisplayStatus(f);
@@ -4133,8 +4321,8 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
         `<div class="flight-heading-main">`+
           `<span class="callsign">${safe(f.callsign)}</span>`+
           `<span class="flight-heading-route"><span class="flight-header-separator" aria-hidden="true">·</span>`+
-          `<span>${safe(f.dep)}</span><span class="flight-route-arrow" aria-hidden="true">→</span>`+
-          `<span>${safe(f.arr)}</span></span>`+
+          metarAirportHtml(f.dep,'dep')+`<span class="flight-route-arrow" aria-hidden="true">→</span>`+
+          metarAirportHtml(f.arr,'arr')+`</span>`+
         `</div>`+
         `<span class="airline ${f.airline.toLowerCase()}">${safe(f.airline)}</span>`+
       `</div>`+
@@ -4165,6 +4353,7 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
     const percent=newskyFlightProgress(f);
     if(percent!==null)button.setAttribute('aria-label',button.getAttribute('aria-label')+`; progresso estimado: ${percent}%`);
     button.addEventListener('click',()=>pinFlight(f));
+    enhanceMetarCard(button,()=>pinFlight(f));
     return wrapCardWithOfp(button,f);
   }
 
@@ -4181,8 +4370,7 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
     const pilotSub=exclusivityConfirmed?'Sem voo ativo no NewSky':'Consulta NewSky indisponível';
     const altitude=fullscreenCardAltitude(p?.altitude);
     const speed=sidebarValue(p?.speed,'kt');
-    const button=document.createElement('button');
-    button.type='button';
+    const button=document.createElement('div');
     button.className='flight ivao-only';
     button.dataset.company=company;
     button.dataset.ivaoId=String(p?.id??callsign);
@@ -4195,8 +4383,8 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
         `<div class="flight-heading-main">`+
           `<span class="callsign">${safe(callsign)}</span>`+
           `<span class="flight-heading-route"><span class="flight-header-separator" aria-hidden="true">·</span>`+
-          `<span>${safe(dep)}</span><span class="flight-route-arrow" aria-hidden="true">→</span>`+
-          `<span>${safe(arr)}</span></span>`+
+          metarAirportHtml(dep,'dep')+`<span class="flight-route-arrow" aria-hidden="true">→</span>`+
+          metarAirportHtml(arr,'arr')+`</span>`+
         `</div>`+
         `<span class="airline ${company.toLowerCase()}">${safe(company)}</span>`+
       `</div>`+
@@ -4220,6 +4408,7 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
         `Posição IVAO disponível · clique para localizar`+
       `</span>`;
     button.addEventListener('click',()=>selectIvaoPlane(p));
+    enhanceMetarCard(button,()=>selectIvaoPlane(p));
     return button;
   }
 
