@@ -132,11 +132,14 @@ main.vlo{padding:25px 14px 40px}
 .vlo .route-options strong{font-size:11px;color:#9bcce0;margin-right:4px}
 .vlo .route-option{display:inline-flex;align-items:center;gap:6px;cursor:pointer;user-select:none}
 .vlo .route-option input{accent-color:#21d6d7;width:14px;height:14px}
-.vlo .route-key{height:0;width:23px;display:inline-block;border-top:3px solid var(--vlo-vvx)}
-.vlo .route-key.actual{border-top-color:#ffae69;border-top-style:dashed}
+.vlo .route-key{height:0;width:23px;display:inline-block;border-top:3px dashed var(--vlo-vvx)}
+.vlo .route-key.actual{border-top-color:#ffae69;border-top-style:solid}
 .vlo .route-help{margin-left:auto;color:#9ab6c6}
 .vlo .fix-route-label{background:#0a2134ef;color:#ecfaff;border:1px solid #457187;border-radius:5px;box-shadow:0 2px 6px #0008;padding:2px 5px;font:700 10px Inter,sans-serif}
 .vlo .fix-route-label::before{display:none}
+/* V7.6.20 · Etiquetas de fixos adaptadas ao zoom; os pontos da rota não mudam. */
+.vlo .fix-route-label.fix-route-label-compact{font-size:9px;padding:1px 4px;background:#0a2134d8;border-color:#3a6378cc;box-shadow:0 2px 5px #0006}
+.vlo .fix-route-label.fix-route-label-distant{font-size:9px;padding:1px 4px;background:#0a2134bd;border-color:#3a6378ad;box-shadow:0 1px 4px #0005}
 .vlo .fix-point-label{background:#102638e8;color:white;border-radius:4px}
 .vlo .selected-panel{margin-top:16px;background:linear-gradient(135deg,#102a3d,#0c1d2d)}
 .vlo .selected-panel[hidden]{display:none}
@@ -1666,6 +1669,7 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
   }
   // O traçado é exibido SOMENTE após clique ou toque; hover mostra apenas o cartão resumido.
   let routeLayer = null;
+  let waypointLabelMarkers = []; // V7.6.20: pontos sempre visíveis; rótulos adaptáveis ao zoom
   let pinnedFlightId = null;
   let airportIndex = null;
   let airportLoading = null;
@@ -1957,7 +1961,7 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
     const destination=detail?.airports?.arr?.position||airportOf(f,'arr');
     const here=[f.position.lat,f.position.lon];
     if(pointValid(origin)){
-      L.polyline([[origin.lat,origin.lon],here],{color,weight:3,opacity:.9,interactive:false}).addTo(routeLayer);
+      L.polyline([[origin.lat,origin.lon],here],{color,weight:3,opacity:.9,dashArray:'9 8',interactive:false}).addTo(routeLayer);
       routeLabel(origin,f.dep,'Origem',color);
     }
     if(pointValid(destination)){
@@ -1967,9 +1971,52 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
     }
     return pointValid(origin)||pointValid(destination);
   }
+  // V7.6.20 — Smart Waypoint Labels.
+  // Zoom próximo: todos os nomes, como antes. Intermediário: etiquetas discretas.
+  // Zoom distante: omite apenas nomes cujo espaço na tela se sobrepõe;
+  // os pontos dos fixos e o desenho da rota permanecem inalterados.
+  function updateWaypointLabels(){
+    if(!map || !waypointLabelMarkers.length)return;
+    const zoom=map.getZoom();
+    const distant=zoom<=6;
+    const compact=zoom>=7&&zoom<=8;
+    const mode=distant?'distant':compact?'compact':'normal';
+    const occupied=[];
+    const size=map.getSize();
+    // Primeiro os extremos/aeroportos e TOC/TOD, depois os demais na ordem da rota.
+    const prioritized=distant?waypointLabelMarkers.slice().sort((a,b)=>
+      Number(b.major)-Number(a.major) || a.index-b.index):waypointLabelMarkers;
+    for(const item of prioritized){
+      let visible=true;
+      if(distant){
+        const p=map.latLngToContainerPoint(item.marker.getLatLng());
+        const textWidth=Math.min(155,Math.max(29,item.name.length*5.8+12));
+        const rect={left:p.x-textWidth/2,right:p.x+textWidth/2,
+          top:p.y-26,bottom:p.y-7};
+        // Não desperdiçar espaço com etiquetas fora da área visível.
+        visible=rect.right>=0&&rect.left<=size.x&&rect.bottom>=0&&rect.top<=size.y;
+        if(visible){
+          visible=!occupied.some(r=>!(rect.right+5<r.left || rect.left-5>r.right ||
+            rect.bottom+5<r.top || rect.top-5>r.bottom));
+        }
+        if(visible)occupied.push(rect);
+      }
+      const next=visible?mode:'hidden';
+      if(item.applied===next)continue;
+      item.marker.unbindTooltip();
+      if(visible){
+        item.marker.bindTooltip(item.label,{permanent:true,direction:'top',
+          offset:[0,-5],className:'fix-route-label'+
+            (compact?' fix-route-label-compact':distant?' fix-route-label-distant':''),
+          opacity:distant?.85:compact?.9:.96});
+      }
+      item.applied=next;
+    }
+  }
   function drawSelectedRoute(){
     if(!map || !routeLayer)return;
     routeLayer.clearLayers();
+    waypointLabelMarkers=[];
     const selectedId=pinnedFlightId;
     const f=visibleFlights().find(item=>item.id===selectedId && item.position);
     const hint=el('route-hint');
@@ -1981,18 +2028,17 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
     let display='';
     if(showPlanned && planAvailable){
       L.polyline(fixes.map(p=>[p.lat,p.lon]),{color,weight:3.5,opacity:.98,interactive:false,
-        lineJoin:'round'}).addTo(routeLayer);
+        dashArray:'8 6',lineJoin:'round'}).addTo(routeLayer);
       display=`Plano SimBrief: ${fixes.length} pontos`;
       if(showFixes){
         for(let i=0;i<fixes.length;i++){
           const fix=fixes[i],special=/^(TOD|TOC|T\/D|T\/C)$/i.test(fix.ident);
           const major=fix.type==='apt'||special||i===0||i===fixes.length-1;
           const label=safe(fixLabel(fix.ident));
-          L.circleMarker([fix.lat,fix.lon],{radius:major?4.8:3.4,color:'#07202b',weight:1.5,
+          const marker=L.circleMarker([fix.lat,fix.lon],{radius:major?4.8:3.4,color:'#07202b',weight:1.5,
             fillColor:special?'#ffb46f':color,fillOpacity:1,bubblingMouseEvents:false})
-            .bindTooltip(label,{
-              permanent:true,direction:'top',offset:[0,-5],className:'fix-route-label',opacity:.96
-            }).addTo(routeLayer);
+            .addTo(routeLayer);
+          waypointLabelMarkers.push({marker,label,name:String(fixLabel(fix.ident)),major,index:i,applied:null});
         }
       }
     }else if(showPlanned){
@@ -2004,9 +2050,10 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
     const actual=Array.isArray(detail?.path)?detail.path.filter(pointValid):[];
     if(showActual && actual.length>=2){
       L.polyline(actual.map(p=>[p.lat,p.lon]),{color:'#ffab67',weight:3,opacity:.9,
-        dashArray:'8 6',lineJoin:'round',interactive:false}).addTo(routeLayer);
+        lineJoin:'round',interactive:false}).addTo(routeLayer);
       display+=` · Percorrido: ${actual.length} pontos`;
     }
+    updateWaypointLabels();
     hint.innerHTML=`<strong style="color:${color}">${safe(f.callsign)} · Rota selecionada</strong><br>${safe(f.dep)} → ${safe(f.arr)}<br>${safe(display)}`;
   }
   function textNumber(value,digits=0){
@@ -2389,6 +2436,8 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
     ivaoAtcSectorLayer=L.layerGroup();
     ivaoAtcMarkerLayer=L.layerGroup();
     markerLayer=L.layerGroup().addTo(map);
+    // Zoom/pan podem mudar o espaço disponível para etiquetas sem refazer a rota.
+    map.on('moveend',updateWaypointLabels);
     map.on('moveend',()=>{
       if(el('show-ivao').checked)renderIvaoTraffic();
       if(el('show-ivao-logos').checked)renderIvaoLogos();
