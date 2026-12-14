@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <!-- V7.6.0 — SimBrief OFP Consultation | Base V7.5.0 preservada -->
 <!-- V7.6.1 — IVAO ATC Airspace: polígonos disponíveis e fallback dos marcadores; base V7.6.0 preservada -->
-<!-- V7.6.8 — ATC adaptativo: agrupamento por zoom, TWR com círculo indicativo vermelho. -->
+<!-- V7.6.10 — ATC: DEL/GND estrelas amplas translúcidas e TWR com círculo vermelho por aeroporto. -->
 <!-- V7.5.0 — Volar Flight Phase Intelligence | Base V7.4.8 preservada -->
 <!-- V7.4.8 — Unified Flight Progress Cards | Base V7.4.7 preservada -->
 <!-- V7.4.7 — NewSky Flight Progress | Base V7.4.6 preservada -->
@@ -700,6 +700,10 @@ main.vlo{
 .vlo .ivao-atc-marker.group{min-width:43px;color:#c8fff3;border-color:#75d6c9;background:#09282edd;font-size:10px}
 .vlo .ivao-atc-map-icon{pointer-events:auto}
 .vlo .ivao-atc-star-marker.combo{width:75px}
+/* V7.6.10 — Sobreposição gráfica no aeroporto, sem bloquear cliques no radar. */
+.vlo .ivao-atc-aerodrome-decoration{background:transparent!important;border:0!important;pointer-events:none!important}
+.vlo .ivao-atc-aerodrome-decoration svg{display:block;pointer-events:none;overflow:visible}
+
 
 
 
@@ -1475,7 +1479,7 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
   // V7.6.1: camada exclusiva dos setores, atrás dos aviões e marcadores ATC.
   let ivaoAtcSectorLayer = null;
   const ivaoAtcSectorLayersByCallsign = new Map();
-  const ivaoAtcTowerRingsByCallsign = new Map(); // círculos indicativos (não limites oficiais)
+  const ivaoAtcTowerRingsByCallsign = new Map(); // SVGs decorativos por aeroporto: TWR/DEL/GND, não limites oficiais
   // V7.6.4: base mundial IVAO original, compactada sem modificar as geometrias.
   // Carregada apenas uma vez, quando ATC IVAO for habilitado.
   const IVAO_SECTORS_STATIC_URL='assets/data/ivao/atc_positions.json.gz';
@@ -2645,7 +2649,29 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
   // A informação operacional (callsign, frequências e posições) nunca é agrupada/perdida.
   const IVAO_ATC_DETAIL_MIN_ZOOM=9;
   const IVAO_ATC_TWR_CIRCLE_MIN_ZOOM=9;
-  const IVAO_ATC_TWR_VISUAL_RADIUS_M=18520; // 10 NM: destaque gráfico, NÃO limite aeronáutico.
+  // Raio VISUAL em pixels: os símbolos continuam visíveis no zoom aproximado,
+  // sem representar milhas náuticas, CTR, ATZ ou qualquer limite aeronáutico.
+  function atcTowerVisualRadiusPx(){
+    return Math.max(84,Math.min(150,90+(map.getZoom()-IVAO_ATC_DETAIL_MIN_ZOOM)*11));
+  }
+  // Estrela de quatro pontas com curvas côncavas e pontas finas, quase tocando
+  // a circunferência. GND gira 45 graus sobre a DEL, formando oito pontas.
+  function atcAerodromeOverlaySvg(hasTower,hasDelivery,hasGround){
+    const shape='M100 8 C107 65 135 93 192 100 C135 107 107 135 100 192 C93 135 65 107 8 100 C65 93 93 65 100 8 Z';
+    const ringColor=hasTower?'#ff5263':hasDelivery&&hasGround?'#e0b15a':hasDelivery?'#ffe166':'#ffa544';
+    const ringOpacity=hasTower?.89:.64;
+    const ringFill=hasTower?.072:.025;
+    const delivery=hasDelivery?`<path d="${shape}" fill="#ffe166" fill-opacity=".105" stroke="#ffe166" stroke-opacity=".62" stroke-width=".75"/>`:'';
+    const ground=hasGround?`<path d="${shape}" transform="rotate(45 100 100)" fill="#ffa544" fill-opacity=".105" stroke="#ffa544" stroke-opacity=".62" stroke-width=".75"/>`:'';
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="100%" height="100%" aria-hidden="true" focusable="false">`+
+      `<circle cx="100" cy="100" r="92" fill="${ringColor}" fill-opacity="${ringFill}" stroke="${ringColor}" stroke-opacity="${ringOpacity}" stroke-width="${hasTower?2.0:1.4}"/>`+
+      delivery+ground+'</svg>';
+  }
+  function atcAerodromeOverlayIcon(hasTower,hasDelivery,hasGround){
+    const radius=atcTowerVisualRadiusPx(),diameter=radius*2;
+    return L.divIcon({className:'ivao-atc-aerodrome-decoration',iconSize:[diameter,diameter],
+      iconAnchor:[radius,radius],html:atcAerodromeOverlaySvg(hasTower,hasDelivery,hasGround)});
+  }
   function ivaoAtcStatus(text,isError=false){
     const target=el('ivao-atc-layer-status');
     if(!target)return;
@@ -2723,8 +2749,8 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
         // Se TWR estiver online, usar esse ponto como âncora visual do aeroporto.
         const tower=group.find(s=>String(s.atc.position||'').toUpperCase()==='TWR');
         const ref=tower?.atc||group[0].atc;
-        // Com DEL+GND e TWR juntos, a estrela fica NO CENTRO do círculo.
-        // As demais tags ficam próximas nas laterais (sem espaçar em 80px).
+        // Com DEL+GND e TWR juntos, a estrela fica NO CENTRO do círculo visual vermelho.
+        // As demais tags ficam próximas nas laterais; DEL/GND isolados também ficam dentro do raio visual.
         const combo=tower?group.find(s=>s.pairedAtc):null;
         if(combo){
           display.push({...combo,lat:ref.lat,lon:ref.lon,dx:0,dy:0});
@@ -2855,8 +2881,8 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
 
   /* ============================================================
      V7.6.4 — IVAO ATC LOCAL SECTOR DATA
-     Todo ATC continua marcado por seu ponto. Áreas vêm somente de
-     vértices recebidos de uma fonte de dados; nunca criamos círculos.
+     Todo ATC continua marcado por seu ponto. Polígonos reais vêm somente
+     de dados publicados; círculos gráficos DEL/GND/TWR são decorativos.
      ============================================================ */
   function atcSectorType(atc){
     const p=String(atc?.position||'').toUpperCase();
@@ -2929,6 +2955,8 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
       `<div>${safe(atc.frequency||'Frequência não informada')}${atc.frequency?' MHz':''}</div>`+
       `<div class="ivao-sector-desc">Base local IVAO/Little Navmap; limites horizontais indicativos.</div>`;
   }
+  // V7.6.10: zoom detalhado exibe o contorno TWR vermelho e, quando DEL/GND
+  // online, estrelas translúcidas amplas dentro do mesmo círculo do aeródromo.
   function renderIvaoAtcSectors(){
     if(!map||!ivaoAtcSectorLayer)return;
     if(!el('show-ivao-atc').checked){
@@ -2974,35 +3002,47 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
         ivaoAtcSectorLayersByCallsign.delete(callsign);
       }
     }
-    const onlineTowers=new Set();
+    // Overlay ilustrativo: no zoom detalhado, agrupar somente DEL/GND/TWR
+    // do MESMO ICAO, conservando os popups separados e as geometrias oficiais
+    // de APP, DEP, CTR e demais posições intactas.
+    const activeAirports=new Set();
     if(detailed){
+      const airports=new Map();
       for(const atc of ivaoAtcs){
-        if(!atc?.callsign||atcSectorType(atc)!=='TWR')continue;
-        if(!Number.isFinite(atc.lat)||!Number.isFinite(atc.lon))continue;
-        const key=atc.callsign;
-        onlineTowers.add(key);
-        let ring=ivaoAtcTowerRingsByCallsign.get(key);
-        if(!ring){
-          ring=L.circle([atc.lat,atc.lon],{
-            pane:'ivaoSectorPane',radius:IVAO_ATC_TWR_VISUAL_RADIUS_M,
-            color:'#ff5263',weight:2,opacity:.9,
-            fillColor:'#ff5263',fillOpacity:.065,
-            interactive:false,bubblingMouseEvents:false
-          });
-          ivaoAtcTowerRingsByCallsign.set(key,ring);
-        }else ring.setLatLng([atc.lat,atc.lon]);
-        if(ring.getBounds().intersects(bounds)&&!ivaoAtcSectorLayer.hasLayer(ring)){
-          ivaoAtcSectorLayer.addLayer(ring);
-        }else if(!ring.getBounds().intersects(bounds)&&ivaoAtcSectorLayer.hasLayer(ring)){
-          ivaoAtcSectorLayer.removeLayer(ring);
+        if(!atc?.callsign||!Number.isFinite(atc.lat)||!Number.isFinite(atc.lon))continue;
+        const role=atcSectorType(atc);
+        if(!['TWR','DEL','GND'].includes(role))continue;
+        const icao=atcAirportIcao(atc);
+        if(!icao)continue;
+        if(!airports.has(icao))airports.set(icao,{tower:[],delivery:[],ground:[]});
+        const info=airports.get(icao);
+        if(role==='TWR')info.tower.push(atc);
+        else if(role==='DEL')info.delivery.push(atc);
+        else info.ground.push(atc);
+      }
+      for(const [icao,info] of airports){
+        const tower=info.tower.length>0,delivery=info.delivery.length>0,ground=info.ground.length>0;
+        const anchor=(info.tower[0]||info.delivery[0]||info.ground[0]);
+        if(!bounds.pad(.22).contains([anchor.lat,anchor.lon]))continue;
+        const key='AIRPORT:'+icao;
+        activeAirports.add(key);
+        let overlay=ivaoAtcTowerRingsByCallsign.get(key);
+        const icon=atcAerodromeOverlayIcon(tower,delivery,ground);
+        if(!overlay){
+          overlay=L.marker([anchor.lat,anchor.lon],{pane:'ivaoSectorPane',icon,
+            interactive:false,keyboard:false,zIndexOffset:-1000});
+          ivaoAtcTowerRingsByCallsign.set(key,overlay);
+        }else{
+          overlay.setLatLng([anchor.lat,anchor.lon]);
+          overlay.setIcon(icon);
         }
-        if(ivaoAtcSectorLayer.hasLayer(ring))ring.bringToFront();
+        if(!ivaoAtcSectorLayer.hasLayer(overlay))ivaoAtcSectorLayer.addLayer(overlay);
       }
     }
-    for(const [callsign,ring] of ivaoAtcTowerRingsByCallsign){
-      if(!onlineTowers.has(callsign)){
-        ivaoAtcSectorLayer.removeLayer(ring);
-        ivaoAtcTowerRingsByCallsign.delete(callsign);
+    for(const [key,overlay] of ivaoAtcTowerRingsByCallsign){
+      if(!activeAirports.has(key)){
+        ivaoAtcSectorLayer.removeLayer(overlay);
+        ivaoAtcTowerRingsByCallsign.delete(key);
       }
     }
   }
