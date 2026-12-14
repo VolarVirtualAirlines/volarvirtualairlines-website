@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="description" content="Volar Weather Center: consulte METARs de aeroportos do mundo todo, com dados oficiais NOAA e interpretação das condições observadas.">
   <meta name="theme-color" content="#071522">
-  <title>Volar Weather Center V1.4 | Volar Virtual Airlines</title>
+  <title>Volar Weather Center V1.5 | Volar Virtual Airlines</title>
   <link rel="icon" type="image/png" href="assets/LOGO_VOLAR_64x64_FAFICON_WEB.png">
   <link rel="stylesheet" href="style.css">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -168,6 +168,36 @@
       .vwc-metric strong{font-size:12px}
     }
     @media(max-width:380px){.vrw-compass{padding:8px}}
+  /* Weather Intelligence V7.6.33 / V1.5 — Glossário METAR sob demanda. */
+.vwx-phenomena{position:relative}
+.vwx-meaning{display:block;font-size:11px;line-height:1.45;font-weight:600;color:#9ce8df;margin:5px 0 5px;overflow-wrap:anywhere}
+.vwx-info-btn,.vwx-more-btn{display:inline-flex;align-items:center;gap:6px;border:1px solid #497b90;background:#123a51;
+  color:#d2f7ff;border-radius:7px;padding:5px 9px;font:700 11px/1.3 Inter,system-ui,sans-serif;cursor:pointer;margin-top:5px}
+.vwx-info-btn:hover,.vwx-more-btn:hover{background:#1b516a;border-color:#65c5da;color:white}
+.vwx-info-btn:focus-visible,.vwx-more-btn:focus-visible{outline:2px solid #71f4ed;outline-offset:2px}
+.vwx-details{margin-top:11px;border:1px solid #37677d;background:#0c293b;border-radius:10px;padding:13px;color:#eaf8fe}
+.vwx-details[hidden],.vwx-glossary[hidden]{display:none!important}
+.vwx-details-title{font-size:12px;font-weight:800;letter-spacing:.02em;color:#b1f5ee;margin:0 0 9px}
+.vwx-empty{color:#a9c8d6;font-size:12px;line-height:1.6;margin:0}
+.vwx-token{padding:10px 0;border-top:1px solid #315368}
+.vwx-token:first-child{border-top:none;padding-top:0}
+.vwx-token-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:12px}
+.vwx-token-head strong{font-weight:750;color:#f1fcff}
+.vwx-token code,.vwx-glossary-grid code{display:inline-block;padding:3px 7px;border-radius:5px;
+  background:#22495b;color:#9ef6e9;font:800 12px/1.4 ui-monospace,Consolas,monospace;white-space:nowrap}
+.vwx-parts{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.vwx-parts span{font-size:11px;color:#aacbda;background:#102f43;border:1px solid #294f64;
+  padding:4px 6px;border-radius:6px}
+.vwx-parts code{font-size:11px;padding:1px 3px;background:transparent}
+.vwx-note{color:#ffd49d;font-size:11px;line-height:1.5;margin:7px 0 0}
+.vwx-glossary{margin-top:13px;padding-top:11px;border-top:1px solid #41667a}
+.vwx-glossary-group{margin-bottom:13px}
+.vwx-glossary-group h4{font-size:11px;color:#f1f8ff;font-weight:750;margin:0 0 7px}
+.vwx-glossary-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+.vwx-glossary-grid>div{display:flex;align-items:flex-start;gap:6px;font-size:11px;color:#bbd7e1;line-height:1.5}
+.vwx-glossary-grid code{min-width:30px;text-align:center;font-size:10px}
+@media(max-width:540px){.vwx-glossary-grid{grid-template-columns:1fr}.vwx-details{padding:11px}}
+
   </style>
   <script src="assets/js/volar-runway-wind.js" defer></script>
 </head>
@@ -250,8 +280,16 @@
           <div class="vwc-metric"><small>QNH</small><strong id="vwc-qnh">—</strong></div>
           <div class="vwc-metric"><small>Condição de voo</small><strong id="vwc-flight-cat">—</strong></div>
           <div class="vwc-metric"><small>Nuvens</small><strong id="vwc-clouds">—</strong></div>
-          <div class="vwc-metric"><small>Fenômenos</small><strong id="vwc-weather">—</strong></div>
+          <div class="vwc-metric vwx-phenomena"><small>Fenômenos</small><strong id="vwc-weather">—</strong>
+            <span class="vwx-meaning" id="vwc-wx-meaning">—</span>
+            <button type="button" class="vwx-info-btn" id="vwc-wx-toggle" aria-expanded="false" aria-controls="vwc-wx-details"><i class="fas fa-info-circle" aria-hidden="true"></i> Entender códigos</button></div>
         </div>
+        <section class="vwx-details" id="vwc-wx-details" hidden aria-label="Explicação dos códigos METAR">
+          <h3 class="vwx-details-title">DECODIFICAÇÃO DOS FENÔMENOS</h3>
+          <div id="vwc-wx-parts"></div>
+          <button type="button" class="vwx-more-btn" id="vwc-wx-glossary-toggle" aria-expanded="false" aria-controls="vwc-wx-glossary">Ver glossário completo</button>
+          <div class="vwx-glossary" id="vwc-wx-glossary" hidden></div>
+        </section>
         <section class="vrw-card" id="vwc-runway" aria-live="polite" aria-label="Pista sugerida pelo vento" hidden></section>
         <div class="vwc-warning" id="vwc-stale" hidden><i class="fas fa-exclamation-triangle" aria-hidden="true"></i><span id="vwc-stale-text">Observação desatualizada.</span></div>
         <div class="vwc-info"><i class="fas fa-info-circle" aria-hidden="true"></i><span>Dados meteorológicos observados, que podem diferir das condições do simulador. Confirme ATIS/ATC e informações oficiais para decisões operacionais. O último METAR disponível pode não ser recente.</span></div>
@@ -333,6 +371,14 @@
       field('vwc-qnh',valueUnit(data.altim,'hPa'));
       field('vwc-clouds',clouds(data.clouds));
       field('vwc-weather',data.wxString);
+      const wx=window.VolarRunwayWind.decodeWx(data.wxString);
+      field('vwc-wx-meaning',wx.summary);
+      $('vwc-wx-parts').innerHTML=window.VolarRunwayWind.wxExplanationHtml(wx);
+      $('vwc-wx-details').hidden=true;
+      $('vwc-wx-toggle').setAttribute('aria-expanded','false');
+      $('vwc-wx-glossary').hidden=true;
+      $('vwc-wx-glossary-toggle').setAttribute('aria-expanded','false');
+
       void displayRunway(data,code);
       const cat=String(data.fltCat||'').trim().toUpperCase();
       const category=$('vwc-category');
@@ -420,6 +466,17 @@
       }catch{
         $('vwc-copy').title='O navegador bloqueou a cópia automática; selecione o texto do METAR para copiar.';
       }
+    });
+    $('vwc-wx-toggle').addEventListener('click',()=>{
+      const panel=$('vwc-wx-details');panel.hidden=!panel.hidden;
+      $('vwc-wx-toggle').setAttribute('aria-expanded',String(!panel.hidden));
+    });
+    $('vwc-wx-glossary-toggle').addEventListener('click',()=>{
+      const panel=$('vwc-wx-glossary');
+      if(panel.hidden&&!panel.innerHTML)panel.innerHTML=window.VolarRunwayWind.wxGlossaryHtml();
+      panel.hidden=!panel.hidden;
+      $('vwc-wx-glossary-toggle').setAttribute('aria-expanded',String(!panel.hidden));
+      $('vwc-wx-glossary-toggle').textContent=panel.hidden?'Ver glossário completo':'Ocultar glossário';
     });
     const param=new URLSearchParams(window.location.search).get('icao');
     if(param){void consult(param);}

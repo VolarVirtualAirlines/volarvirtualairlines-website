@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <!-- V7.6.0 — SimBrief OFP Consultation | Base V7.5.0 preservada -->
 <!-- V7.6.1 — IVAO ATC Airspace: polígonos disponíveis e fallback dos marcadores; base V7.6.0 preservada -->
-<!-- V7.6.32 — Weather Wind Flow Compass: METAR com rosa dos ventos compartilhada e fluxo corrigido; mantém fixos turquesa ativados por padrão da V7.6.30. -->
+<!-- V7.6.33 — METAR Phenomena Intelligence: códigos meteorológicos explicados em português nos dois painéis; preserva rosa dos ventos e fixos turquesa. -->
 <!-- V7.6.29 — Waypoint Label Contrast Refinement: fixos dourados com contorno escuro, preservando o posicionamento lateral. -->
 <!-- V7.6.26 — METAR NOAA: corrige fechamento da janela no modo normal e fullscreen. -->
 <!-- V7.6.24 — Live Refresh Countdown · base V7.6.23; marcadores DEP/ARR preservados. -->
@@ -1362,6 +1362,36 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
  .vlo-metar-dialog{width:min(590px,100%)}
  .vrw-compass{width:min(100%,350px);margin:auto}
 }
+/* Weather Intelligence V7.6.33 / V1.5 — Glossário METAR sob demanda. */
+.vwx-phenomena{position:relative}
+.vwx-meaning{display:block;font-size:11px;line-height:1.45;font-weight:600;color:#9ce8df;margin:5px 0 5px;overflow-wrap:anywhere}
+.vwx-info-btn,.vwx-more-btn{display:inline-flex;align-items:center;gap:6px;border:1px solid #497b90;background:#123a51;
+  color:#d2f7ff;border-radius:7px;padding:5px 9px;font:700 11px/1.3 Inter,system-ui,sans-serif;cursor:pointer;margin-top:5px}
+.vwx-info-btn:hover,.vwx-more-btn:hover{background:#1b516a;border-color:#65c5da;color:white}
+.vwx-info-btn:focus-visible,.vwx-more-btn:focus-visible{outline:2px solid #71f4ed;outline-offset:2px}
+.vwx-details{margin-top:11px;border:1px solid #37677d;background:#0c293b;border-radius:10px;padding:13px;color:#eaf8fe}
+.vwx-details[hidden],.vwx-glossary[hidden]{display:none!important}
+.vwx-details-title{font-size:12px;font-weight:800;letter-spacing:.02em;color:#b1f5ee;margin:0 0 9px}
+.vwx-empty{color:#a9c8d6;font-size:12px;line-height:1.6;margin:0}
+.vwx-token{padding:10px 0;border-top:1px solid #315368}
+.vwx-token:first-child{border-top:none;padding-top:0}
+.vwx-token-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:12px}
+.vwx-token-head strong{font-weight:750;color:#f1fcff}
+.vwx-token code,.vwx-glossary-grid code{display:inline-block;padding:3px 7px;border-radius:5px;
+  background:#22495b;color:#9ef6e9;font:800 12px/1.4 ui-monospace,Consolas,monospace;white-space:nowrap}
+.vwx-parts{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.vwx-parts span{font-size:11px;color:#aacbda;background:#102f43;border:1px solid #294f64;
+  padding:4px 6px;border-radius:6px}
+.vwx-parts code{font-size:11px;padding:1px 3px;background:transparent}
+.vwx-note{color:#ffd49d;font-size:11px;line-height:1.5;margin:7px 0 0}
+.vwx-glossary{margin-top:13px;padding-top:11px;border-top:1px solid #41667a}
+.vwx-glossary-group{margin-bottom:13px}
+.vwx-glossary-group h4{font-size:11px;color:#f1f8ff;font-weight:750;margin:0 0 7px}
+.vwx-glossary-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+.vwx-glossary-grid>div{display:flex;align-items:flex-start;gap:6px;font-size:11px;color:#bbd7e1;line-height:1.5}
+.vwx-glossary-grid code{min-width:30px;text-align:center;font-size:10px}
+@media(max-width:540px){.vwx-glossary-grid{grid-template-columns:1fr}.vwx-details{padding:11px}}
+
 </style>
   <link rel="stylesheet" href="assets/js/raov-modal.css">
   <script src="assets/js/volar-runway-wind.js" defer></script>
@@ -3906,6 +3936,19 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
       `<div class="vlo-metar-foot">Fonte: NOAA Aviation Weather Center · consulta sob demanda · `+
       `<a href="https://aviationweather.gov/data/metar/" target="_blank" rel="noopener noreferrer">Consultar na NOAA</a></div></section>`;
     overlay.querySelector('.vlo-metar-close').addEventListener('click',closeVloMetar);
+    overlay.addEventListener('click',event=>{
+      const button=event.target.closest('[data-vwx-toggle]');
+      if(!button||!overlay.contains(button))return;
+      const region=overlay.querySelector('#'+button.getAttribute('aria-controls'));
+      if(!region)return;
+      if(region.hidden && region.id==='vlo-wx-glossary' && !region.innerHTML){
+        region.innerHTML=window.VolarRunwayWind.wxGlossaryHtml();
+      }
+      region.hidden=!region.hidden;
+      button.setAttribute('aria-expanded',String(!region.hidden));
+      if(region.id==='vlo-wx-glossary')button.textContent=region.hidden?'Ver glossário completo':'Ocultar glossário';
+    });
+
     overlay.addEventListener('click',event=>{if(event.target===overlay)closeVloMetar();});
     document.addEventListener('keydown',event=>{
       if(event.key==='Escape'&&vloMetarDialog&&!vloMetarDialog.hidden){
@@ -3928,6 +3971,7 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
     const raw=vloMetarSafe(m.rawOb);
     const wind=vloMetarSafe(vloMetarWind(m));
     const cloud=vloMetarSafe(vloMetarClouds(m.clouds));
+    const wx=window.VolarRunwayWind.decodeWx(m.wxString);
     const age=m.observed?Date.now()-new Date(m.observed).getTime():null;
     return `<p class="vlo-metar-sub">Observação: <strong>${vloMetarSafe(dateText)}</strong></p>`+
       `<div class="vlo-metar-raw">${raw}</div>`+
@@ -3939,8 +3983,15 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
       vloMetarField('QNH',vloMetarValue(m.altim,'hPa'))+
       vloMetarField('Condição de voo',vloMetarSafe(category))+
       vloMetarField('Nuvens',cloud)+
-      vloMetarField('Fenômenos',vloMetarValue(m.wxString))+
+      `<div class="vlo-metar-item vwx-phenomena"><small>Fenômenos</small>`+
+      `<strong>${vloMetarValue(m.wxString)}</strong><span class="vwx-meaning">${vloMetarSafe(wx.summary)}</span>`+
+      `<button type="button" class="vwx-info-btn" data-vwx-toggle aria-expanded="false" aria-controls="vlo-wx-details">ⓘ Entender códigos</button></div>`+
       `</div>`+
+      `<section class="vwx-details" id="vlo-wx-details" hidden aria-label="Explicação dos códigos METAR">`+
+      `<h3 class="vwx-details-title">DECODIFICAÇÃO DOS FENÔMENOS</h3>`+
+      window.VolarRunwayWind.wxExplanationHtml(wx)+
+      `<button type="button" class="vwx-more-btn" data-vwx-toggle aria-expanded="false" aria-controls="vlo-wx-glossary">Ver glossário completo</button>`+
+      `<div class="vwx-glossary" id="vlo-wx-glossary" hidden></div></section>`+
       `<section class="vrw-card" id="vlo-metar-runway" aria-live="polite"><div class="vrw-subtitle">PISTA MAIS FAVORÁVEL AO VENTO</div><p class="vrw-empty">Consultando rumos das pistas...</p></section>`+
       (age!==null&&Number.isFinite(age)&&age>7200000?
         `<p class="vlo-metar-warning">⚠ Esta observação tem mais de 2 horas. Confira o horário antes de utilizá-la.</p>`:'')+
