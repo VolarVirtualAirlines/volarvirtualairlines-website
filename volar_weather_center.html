@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="description" content="Volar Weather Center: consulte METARs de aeroportos do mundo todo, com dados oficiais NOAA e interpretação das condições observadas.">
   <meta name="theme-color" content="#071522">
-  <title>Volar Weather Center V1.3 | Volar Virtual Airlines</title>
+  <title>Volar Weather Center V1.4 | Volar Virtual Airlines</title>
   <link rel="icon" type="image/png" href="assets/LOGO_VOLAR_64x64_FAFICON_WEB.png">
   <link rel="stylesheet" href="style.css">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -311,7 +311,7 @@
       }).join(' · ');
     }
     const categories={VFR:'VFR · visual',MVFR:'MVFR · marginal',IFR:'IFR · instrumentos',LIFR:'LIFR · baixa visibilidade'};
-    // V1.3 — Visual compartilhado com Live Operations. O vento vem do rumo
+    // V1.4 — Visual compartilhado com Live Operations. O vento vem do rumo
     // informado no METAR, mas a seta aponta para o rumo oposto (escoamento).
     function renderWindRunway(target,m,runways){
       const inner=window.VolarRunwayWind.panel(m,runways);
