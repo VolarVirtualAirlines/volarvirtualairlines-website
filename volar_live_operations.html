@@ -1,7 +1,8 @@
 <!DOCTYPE html>
 <!-- V7.6.0 — SimBrief OFP Consultation | Base V7.5.0 preservada -->
 <!-- V7.6.1 — IVAO ATC Airspace: polígonos disponíveis e fallback dos marcadores; base V7.6.0 preservada -->
-<!-- V7.6.25 — METAR Intelligence NOAA; baseado na V7.6.24. -->
+<!-- V7.6.27 — Clean Waypoint Labels: nomes laterais, discretos, sem caixas, com colisões inteligentes. -->
+<!-- V7.6.26 — METAR NOAA: corrige fechamento da janela no modo normal e fullscreen. -->
 <!-- V7.6.24 — Live Refresh Countdown · base V7.6.23; marcadores DEP/ARR preservados. -->
 <!-- V7.6.23 — Default Departure & Arrival Markers: origem e destino destacados por padrão junto à rota; pontos dos fixos permanecem visíveis e os nomes continuam opcionais. -->
 <!-- V7.6.12 — Filtros de companhia e camadas também no fullscreen, sincronizados com V7.6.11. -->
@@ -138,11 +139,17 @@ main.vlo{padding:25px 14px 40px}
 .vlo .route-key{height:0;width:23px;display:inline-block;border-top:3px dashed var(--vlo-vvx)}
 .vlo .route-key.actual{border-top-color:#ffae69;border-top-style:solid}
 .vlo .route-help{margin-left:auto;color:#9ab6c6}
-.vlo .fix-route-label{background:#0a2134ef;color:#ecfaff;border:1px solid #457187;border-radius:5px;box-shadow:0 2px 6px #0008;padding:2px 5px;font:700 10px Inter,sans-serif}
-.vlo .fix-route-label::before{display:none}
-/* V7.6.20 · Etiquetas de fixos adaptadas ao zoom; os pontos da rota não mudam. */
-.vlo .fix-route-label.fix-route-label-compact{font-size:9px;padding:1px 4px;background:#0a2134d8;border-color:#3a6378cc;box-shadow:0 2px 5px #0006}
-.vlo .fix-route-label.fix-route-label-distant{font-size:9px;padding:1px 4px;background:#0a2134bd;border-color:#3a6378ad;box-shadow:0 1px 4px #0005}
+/* V7.6.27 — Nomes laterais dos fixos, sem caixas e sem cobrir a linha. */
+.vlo .leaflet-tooltip.fix-route-label{
+  background:transparent!important;border:0!important;border-radius:0!important;
+  box-shadow:none!important;padding:0!important;margin:0!important;
+  color:#cbe9ff;font:750 10px/1.25 Inter,system-ui,sans-serif;
+  letter-spacing:.015em;white-space:nowrap;pointer-events:none;
+  text-shadow:0 1px 3px #020d17,0 0 5px #020d17,1px 1px 2px #020d17;
+}
+.vlo .leaflet-tooltip.fix-route-label::before{display:none!important}
+.vlo .leaflet-tooltip.fix-route-label.fix-route-label-compact{font-size:9px;color:#c4e3f4}
+.vlo .leaflet-tooltip.fix-route-label.fix-route-label-distant{font-size:9px;color:#a9cede}
 .vlo .fix-point-label{background:#102638e8;color:white;border-radius:4px}
 .vlo .selected-panel{margin-top:16px;background:linear-gradient(135deg,#102a3d,#0c1d2d)}
 .vlo .selected-panel[hidden]{display:none}
@@ -1284,7 +1291,7 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
 .vlo .vlo-metar-airport:hover,.vlo .vlo-metar-airport:focus-visible{
   background:#20556d;color:#fff;border-bottom-color:#84f7ff;outline:1px solid #52cbd9;outline-offset:1px}
 .vlo .vlo-fc-route .vlo-metar-airport{color:#e0efff}
-.vlo .vlo-metar-backdrop[hidden]{display:none!important}
+.vlo-metar-backdrop[hidden]{display:none!important}
 .vlo-metar-backdrop{position:fixed;inset:0;z-index:2147483645;display:grid;place-items:center;
   background:#020c17d9;padding:clamp(10px,3vw,24px);backdrop-filter:blur(5px)}
 .vlo-metar-dialog{width:min(590px,100%);max-height:min(90dvh,770px);overflow:auto;border-radius:15px;
@@ -2068,44 +2075,69 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
     }
     return pointValid(origin)||pointValid(destination);
   }
-  // V7.6.20 — Smart Waypoint Labels.
-  // Zoom próximo: todos os nomes, como antes. Intermediário: etiquetas discretas.
-  // Zoom distante: omite apenas nomes cujo espaço na tela se sobrepõe;
-  // os pontos dos fixos e o desenho da rota permanecem inalterados.
+  // V7.6.27 — Clean Waypoint Labels.
+  // O ponto geográfico fica sobre a rota. Apenas o texto é colocado ao lado,
+  // no lado livre do segmento. O zoom reduz as fontes e evita colisões.
   function updateWaypointLabels(){
     if(!map || !waypointLabelMarkers.length)return;
     const zoom=map.getZoom();
     const distant=zoom<=6;
     const compact=zoom>=7&&zoom<=8;
     const mode=distant?'distant':compact?'compact':'normal';
-    const occupied=[];
     const size=map.getSize();
-    // Primeiro os extremos/aeroportos e TOC/TOD, depois os demais na ordem da rota.
-    const prioritized=distant?waypointLabelMarkers.slice().sort((a,b)=>
-      Number(b.major)-Number(a.major) || a.index-b.index):waypointLabelMarkers;
-    for(const item of prioritized){
-      let visible=true;
-      if(distant){
-        const p=map.latLngToContainerPoint(item.marker.getLatLng());
-        const textWidth=Math.min(155,Math.max(29,item.name.length*5.8+12));
-        const rect={left:p.x-textWidth/2,right:p.x+textWidth/2,
-          top:p.y-26,bottom:p.y-7};
-        // Não desperdiçar espaço com etiquetas fora da área visível.
-        visible=rect.right>=0&&rect.left<=size.x&&rect.bottom>=0&&rect.top<=size.y;
-        if(visible){
-          visible=!occupied.some(r=>!(rect.right+5<r.left || rect.left-5>r.right ||
-            rect.bottom+5<r.top || rect.top-5>r.bottom));
-        }
-        if(visible)occupied.push(rect);
+    const points=waypointLabelMarkers.map(item=>map.latLngToContainerPoint(item.marker.getLatLng()));
+    const occupied=[];
+    const selected=pinnedFlightId?flights.find(f=>f.id===pinnedFlightId):null;
+    const plane=selected && pointValid(selected.position)?map.latLngToContainerPoint(selected.position):null;
+    // Dar prioridade aos fixos especiais sem perder a ordem de navegação.
+    const prioritized=waypointLabelMarkers.map((item,i)=>({item,i})).sort((a,b)=>
+      Number(b.item.major)-Number(a.item.major)||a.item.index-b.item.index);
+    const intersects=(a,b,pad=5)=>!(a.right+pad<b.left || a.left-pad>b.right ||
+      a.bottom+pad<b.top || a.top-pad>b.bottom);
+    for(const {item,i} of prioritized){
+      const p=points[i];
+      const before=points[Math.max(0,i-1)],after=points[Math.min(points.length-1,i+1)];
+      const dx=after.x-before.x,dy=after.y-before.y;
+      // Uma rota vertical pede etiqueta lateral; uma horizontal, acima/abaixo.
+      const sides=Math.abs(dy)>=Math.abs(dx)
+        ? (dy>=0?['left','right','bottom','top']:['right','left','top','bottom'])
+        : (dx>=0?['bottom','top','right','left']:['top','bottom','left','right']);
+      const width=Math.min(160,Math.max(22,item.name.length*(distant||compact?5.5:6.2)+2));
+      const height=distant||compact?12:14;
+      const gap=14;
+      const rectFor=direction=>{
+        if(direction==='left')return {left:p.x-gap-width,right:p.x-gap,top:p.y-height/2,bottom:p.y+height/2};
+        if(direction==='right')return {left:p.x+gap,right:p.x+gap+width,top:p.y-height/2,bottom:p.y+height/2};
+        if(direction==='top')return {left:p.x-width/2,right:p.x+width/2,top:p.y-gap-height,bottom:p.y-gap};
+        return {left:p.x-width/2,right:p.x+width/2,top:p.y+gap,bottom:p.y+gap+height};
+      };
+      let chosen=null;
+      for(const direction of sides){
+        const rect=rectFor(direction);
+        if(rect.left<4||rect.right>size.x-4||rect.top<4||rect.bottom>size.y-4)continue;
+        if(occupied.some(other=>intersects(rect,other,5)))continue;
+        // Não colocar um nome sobre outro ponto de navegação.
+        if(points.some((other,j)=>j!==i &&
+          other.x>=rect.left-7&&other.x<=rect.right+7 &&
+          other.y>=rect.top-7&&other.y<=rect.bottom+7))continue;
+        // Preservar a leitura do avião selecionado.
+        if(plane&&plane.x>=rect.left-21&&plane.x<=rect.right+21&&
+          plane.y>=rect.top-21&&plane.y<=rect.bottom+21)continue;
+        chosen={direction,rect};
+        break;
       }
-      const next=visible?mode:'hidden';
+      const next=chosen?`${mode}:${chosen.direction}`:'hidden';
+      if(chosen)occupied.push(chosen.rect);
       if(item.applied===next)continue;
       item.marker.unbindTooltip();
-      if(visible){
-        item.marker.bindTooltip(item.label,{permanent:true,direction:'top',
-          offset:[0,-5],className:'fix-route-label'+
+      if(chosen){
+        const dir=chosen.direction;
+        const offset=dir==='left'?[-14,0]:dir==='right'?[14,0]:
+          dir==='top'?[0,-14]:[0,14];
+        item.marker.bindTooltip(item.label,{permanent:true,direction:dir,
+          offset,className:'fix-route-label'+
             (compact?' fix-route-label-compact':distant?' fix-route-label-distant':''),
-          opacity:distant?.85:compact?.9:.96});
+          opacity:distant?.82:compact?.9:.96});
       }
       item.applied=next;
     }
