@@ -1533,7 +1533,7 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
   // Mesmas rotas já consumidas por index.html e vax.html.
   // As credenciais existentes permanecem nos endpoints atuais; nenhuma chave nova é necessária aqui.
   const SOURCES = [{airline:'VVX',url:'/voos'},{airline:'VAX',url:'/vax_voos'}];
-  const REFRESH_MS = 60000;
+  const REFRESH_MS = 15000;
   const el = id => document.getElementById(id);
   const safe = text => String(text ?? '').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
   let flights = [];
