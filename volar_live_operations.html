@@ -1197,10 +1197,18 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
     top:11px;right:79px;min-height:22px;padding:3px 6px;font-size:9px}
   .vlo .vlo-fc-list .vlo-ofp-card-shell>.vlo-ofp-trigger .vlo-ofp-full-label{display:none}
   .vlo .vlo-fc-list .vlo-ofp-card-shell>.vlo-ofp-trigger .vlo-ofp-short-label{display:inline}
+  /* V7.6.17 — Somente card normal: OFP abaixo da telemetria, à direita. */
+  .vlo .flights .vlo-ofp-card-shell>.vlo-ofp-trigger{
+    top:auto;right:13px;bottom:49px;min-height:23px;padding:3px 7px;
+  }
+  /* Voos sem barra de progresso mantêm o botão no espaço livre inferior. */
+  .vlo .flights .vlo-ofp-card-shell:has(.vlo-card-progress-slot[hidden])>.vlo-ofp-trigger{
+    bottom:11px;
+  }
   .vlo .vlo-ts-ofp-action{margin:2px 0 15px}
   .vlo .vlo-ts-ofp-action .vlo-ofp-trigger{width:100%;min-height:34px;font-size:11px}
   @media(max-width:480px){
-    .vlo .flights .vlo-ofp-card-shell>.vlo-ofp-trigger{right:50px;top:9px;padding:3px 6px}
+    .vlo .flights .vlo-ofp-card-shell>.vlo-ofp-trigger{right:11px;top:auto;bottom:49px;padding:3px 6px}
     .vlo .flights .vlo-ofp-card-shell>.vlo-ofp-trigger .vlo-ofp-full-label{display:none}
     .vlo .flights .vlo-ofp-card-shell>.vlo-ofp-trigger .vlo-ofp-short-label{display:inline}
   }
@@ -4244,7 +4252,7 @@ document.addEventListener('DOMContentLoaded', () => {
 <script src="assets/js/raov.js"></script>
 <script src="assets/js/raov-pdf.js"></script>
 <!-- V7.6.0 — Consulta OFP por ação do usuário; não modifica o RAOV. -->
-<script src="assets/js/volar-ofp.js"></script>
+<script src="assets/js/volar-ofp.js?v=7.6.18"></script>
 <script>
 /* V7.0 — Histórico operacional. Sem dependências do radar. */
 (()=>{
