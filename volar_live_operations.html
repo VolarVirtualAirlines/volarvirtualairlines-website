@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <!-- V7.6.0 — SimBrief OFP Consultation | Base V7.5.0 preservada -->
 <!-- V7.6.1 — IVAO ATC Airspace: polígonos disponíveis e fallback dos marcadores; base V7.6.0 preservada -->
+<!-- V7.6.30 — Waypoint Turquoise & Labels on by Default: textos turquesa luminosos, Mostrar fixos selecionado ao abrir; demais funcionalidades preservadas. -->
 <!-- V7.6.29 — Waypoint Label Contrast Refinement: fixos dourados com contorno escuro, preservando o posicionamento lateral. -->
 <!-- V7.6.26 — METAR NOAA: corrige fechamento da janela no modo normal e fullscreen. -->
 <!-- V7.6.24 — Live Refresh Countdown · base V7.6.23; marcadores DEP/ARR preservados. -->
@@ -139,21 +140,21 @@ main.vlo{padding:25px 14px 40px}
 .vlo .route-key{height:0;width:23px;display:inline-block;border-top:3px dashed var(--vlo-vvx)}
 .vlo .route-key.actual{border-top-color:#ffae69;border-top-style:solid}
 .vlo .route-help{margin-left:auto;color:#9ab6c6}
-/* V7.6.29 — Etiquetas dos fixos: dourado suave sobre mapa escuro.
-   Sem fundo ou caixa, com contorno/sombra para separá-las dos nomes geográficos. */
+/* V7.6.30 — Etiquetas dos fixos em turquesa luminoso (diferente dos textos do mapa).
+   Mantém o estilo limpo sem caixas e o posicionamento inteligente lateral. */
 .vlo .leaflet-tooltip.fix-route-label{
   background:transparent!important;border:0!important;border-radius:0!important;
   box-shadow:none!important;padding:0!important;margin:0!important;
-  color:#ffdc85;font:750 10px/1.25 Inter,system-ui,sans-serif;
+  color:#52ffe3;font:800 10px/1.25 Inter,system-ui,sans-serif;
   letter-spacing:.015em;white-space:nowrap;pointer-events:none;
   text-shadow:-1px 0 2px #08101d,1px 0 2px #08101d,
     0 -1px 2px #08101d,0 1px 3px #08101d,0 0 6px #020814;
 }
 .vlo .leaflet-tooltip.fix-route-label::before{display:none!important}
-.vlo .leaflet-tooltip.fix-route-label.fix-route-label-compact{font-size:9px;color:#f4d27d}
-.vlo .leaflet-tooltip.fix-route-label.fix-route-label-distant{font-size:9px;color:#e8bf6a}
-/* TOC/TOD: mesma família de cores, tonalidade um pouco mais quente. */
-.vlo .leaflet-tooltip.fix-route-label.fix-route-label-special{color:#ffc58a}
+.vlo .leaflet-tooltip.fix-route-label.fix-route-label-compact{font-size:9px;color:#5bf5db}
+.vlo .leaflet-tooltip.fix-route-label.fix-route-label-distant{font-size:9px;color:#72e9d9}
+/* TOC/TOD seguem a identidade turquesa, com variação de luminosidade. */
+.vlo .leaflet-tooltip.fix-route-label.fix-route-label-special{color:#a2fff0}
 .vlo .fix-point-label{background:#102638e8;color:white;border-radius:4px}
 .vlo .selected-panel{margin-top:16px;background:linear-gradient(135deg,#102a3d,#0c1d2d)}
 .vlo .selected-panel[hidden]{display:none}
@@ -1411,7 +1412,7 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
     <strong>CAMADAS DO MAPA</strong>
     <label class="route-option"><input id="show-planned" type="checkbox" checked><span class="route-key"></span> Plano SimBrief</label>
     <label class="route-option"><input id="show-actual" type="checkbox" checked><span class="route-key actual"></span> Trajeto percorrido</label>
-    <label class="route-option" title="Ativa os nomes dos fixos; os pontos permanecem visíveis com a rota SimBrief."><input id="show-fixes" type="checkbox"> Mostrar fixos</label>
+    <label class="route-option" title="Ativa os nomes dos fixos; os pontos permanecem visíveis com a rota SimBrief."><input id="show-fixes" type="checkbox" checked> Mostrar fixos</label>
     <label class="route-option"><input id="show-hubs" type="checkbox" checked><span class="hub-option-symbol" aria-hidden="true">♛</span> Hubs Volar</label>
     <label class="route-option" title="Exibir ou ocultar aeronaves da IVAO no mapa"><input id="show-ivao" type="checkbox"><span class="ivao-option-dot" aria-hidden="true"></span> Tráfego IVAO <small id="ivao-layer-status" class="ivao-option-status" aria-live="polite"></small></label>
     <label class="route-option ivao-logo-option" title="Disponível somente quando Tráfego IVAO estiver ativado. Logos exibidos conforme disponibilidade, a partir do zoom 5."><input id="show-ivao-logos" type="checkbox" disabled><span class="ivao-logo-option-symbol" aria-hidden="true">▣</span> Logos das companhias <small id="ivao-logo-layer-status" class="ivao-option-status" aria-live="polite"></small></label>
@@ -1436,7 +1437,7 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
           <div class="vlo-fs-layers" role="group" aria-label="Camadas do radar em tela cheia">
             <label><input type="checkbox" data-vlo-fs-layer="show-planned">Plano SimBrief</label>
             <label><input type="checkbox" data-vlo-fs-layer="show-actual">Trajeto percorrido</label>
-            <label title="Ativa somente os nomes; os pontos fazem parte da rota SimBrief."><input type="checkbox" data-vlo-fs-layer="show-fixes">Mostrar fixos</label>
+            <label title="Ativa somente os nomes; os pontos fazem parte da rota SimBrief."><input type="checkbox" data-vlo-fs-layer="show-fixes" checked>Mostrar fixos</label>
             <label><input type="checkbox" data-vlo-fs-layer="show-hubs">Hubs Volar</label>
             <label><input type="checkbox" data-vlo-fs-layer="show-ivao">Tráfego IVAO</label>
             <label><input type="checkbox" data-vlo-fs-layer="show-ivao-logos">Logos das companhias</label>
@@ -2160,7 +2161,7 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
           offset,className:'fix-route-label'+
             (compact?' fix-route-label-compact':distant?' fix-route-label-distant':'')+
             (item.special?' fix-route-label-special':''),
-          opacity:distant?.82:compact?.9:.96});
+          opacity:distant?.94:compact?.97:1});
       }
       item.applied=next;
     }
