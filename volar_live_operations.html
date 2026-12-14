@@ -1,7 +1,8 @@
 <!DOCTYPE html>
 <!-- V7.6.0 — SimBrief OFP Consultation | Base V7.5.0 preservada -->
 <!-- V7.6.1 — IVAO ATC Airspace: polígonos disponíveis e fallback dos marcadores; base V7.6.0 preservada -->
-<!-- V7.6.22 — Default Waypoint Markers: pontos visíveis ao selecionar rota; opção Mostrar fixos controla apenas os nomes. -->
+<!-- V7.6.24 — Live Refresh Countdown · base V7.6.23; marcadores DEP/ARR preservados. -->
+<!-- V7.6.23 — Default Departure & Arrival Markers: origem e destino destacados por padrão junto à rota; pontos dos fixos permanecem visíveis e os nomes continuam opcionais. -->
 <!-- V7.6.12 — Filtros de companhia e camadas também no fullscreen, sincronizados com V7.6.11. -->
 <!-- V7.6.11 — ATC: DEL/GND tags sem ícones, TWR tag vermelha; estrelas amplas e círculos preservados. -->
 <!-- V7.5.0 — Volar Flight Phase Intelligence | Base V7.4.8 preservada -->
@@ -847,6 +848,29 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
 }
 
 /* ============================================================
+   V7.6.24 — LIVE REFRESH COUNTDOWN (60 segundos, apenas visual)
+   Mantém o último horário atualizado e o mesmo contador no fullscreen.
+   ============================================================ */
+.vlo .vlo-refresh-status{display:flex;align-items:center;flex-wrap:wrap;gap:8px;min-width:0}
+.vlo .vlo-refresh-status .status{font-variant-numeric:tabular-nums}
+.vlo .vlo-refresh-next{font:750 11px Inter,system-ui,sans-serif;color:#77e1d3;font-variant-numeric:tabular-nums;white-space:nowrap}
+.vlo .vlo-refresh-next::before{content:'·';color:#658b9f;margin-right:8px}
+.vlo .map-wrap .vlo-fs-refresh{position:absolute;top:12px;left:50%;transform:translateX(-50%);z-index:1150;display:none;align-items:center;justify-content:center;gap:8px;max-width:calc(100% - 360px);padding:11px 13px;border:1px solid #395e75;border-radius:10px;background:#0a2236f2;box-shadow:0 5px 18px #0008;backdrop-filter:blur(9px);pointer-events:none;font:700 11px Inter,system-ui,sans-serif;color:#cfeaf5;white-space:nowrap;font-variant-numeric:tabular-nums}
+.vlo .vlo-fs-refresh i{color:#57e0da;font-size:12px}
+.vlo .vlo-fs-refresh-divider{color:#648fa1}
+.vlo .vlo-fs-next{color:#7de4d1}
+.vlo .map-wrap:fullscreen .vlo-fs-refresh,
+.vlo .map-wrap:-webkit-full-screen .vlo-fs-refresh,
+.vlo .map-wrap.vlo-map-fullscreen-fallback .vlo-fs-refresh{display:flex}
+@media(max-width:1100px){
+  .vlo .map-wrap .vlo-fs-refresh{top:65px;max-width:calc(100% - 42px);padding:9px 11px;font-size:10px}
+}
+@media(max-width:640px){
+  .vlo .map-wrap .vlo-fs-refresh{top:59px;gap:5px;max-width:calc(100% - 18px);font-size:10px}
+  .vlo .map-wrap.vlo-telemetry-open .vlo-fs-refresh{display:none}
+}
+
+/* ============================================================
    V7.2 — FULLSCREEN FLIGHT TELEMETRY · PAINEL ESQUERDO
    Exclusivo do mapa expandido. Não altera os painéis V7.0.
    ============================================================ */
@@ -1307,7 +1331,10 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
       <button class="filter" data-airline="VAX" aria-pressed="false">VAX</button>
     </div>
     <div class="right-actions">
-      <span class="status" id="last-updated" role="status" aria-live="polite">Aguardando atualização...</span>
+      <div class="vlo-refresh-status">
+        <span class="status" id="last-updated" role="status" aria-live="polite">Aguardando atualização...</span>
+        <span class="vlo-refresh-next" id="vlo-refresh-next" aria-live="off">Próxima em --s</span>
+      </div>
       <button class="btn" id="fit-map" type="button">Enquadrar aeronaves</button>
       <button class="btn" id="refresh" type="button">↻ Atualizar agora</button>
     </div>
@@ -1351,6 +1378,13 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
         </div>
       </div>
       <div id="flight-map" aria-label="Mapa de posições atuais das aeronaves"></div>
+      <!-- V7.6.24 · Indicador discreto visível apenas em tela cheia. -->
+      <div class="vlo-fs-refresh" id="vlo-fs-refresh" aria-live="off" aria-label="Status da atualização do radar">
+        <i class="fas fa-sync-alt" aria-hidden="true"></i>
+        <span id="vlo-fs-last-updated">Aguardando atualização...</span>
+        <span class="vlo-fs-refresh-divider" aria-hidden="true">·</span>
+        <span class="vlo-fs-next" id="vlo-fs-next">Próxima em --s</span>
+      </div>
       <!-- V7.2 · Painel contextual apenas no radar em tela cheia. -->
       <aside id="vlo-telemetry-sidebar" class="vlo-telemetry-sidebar" aria-label="Telemetria da aeronave selecionada" hidden>
         <div class="vlo-ts-head">
@@ -1629,6 +1663,10 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
   };
   let markersById = new Map();
   let isFetching = false;
+  // V7.6.24 — Um único agendamento NewSky, rearmado após cada consulta.
+  // A atualização manual reinicia o ciclo sem criar chamadas adicionais.
+  let refreshTimeout=null;
+  let nextRefreshAt=0;
   let hasCenteredMap = false;
   let failures = {};
   const healthHistory = new Map();
@@ -1783,6 +1821,25 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
     L.circleMarker([pos.lat,pos.lon],{radius:5.5,weight:2,color:'#081e2e',fillColor:color,
       fillOpacity:1,interactive:false,bubblingMouseEvents:false}).addTo(routeLayer)
       .bindTooltip(`${safe(icao)} · ${title}`,{permanent:true,direction:'top',offset:[0,-8],className:'airport-route-label'});
+  }
+  // V7.6.23 — Marcadores padrão para origem e destino, acima das rotas e
+  // visualmente distintos dos fixos comuns. Mantidos discretos: sem rótulo
+  // permanente, apenas com destaque por cor e tooltip ao passar o mouse.
+  function routeAirportMarker(pos,icao,kind){
+    if(!pointValid(pos))return;
+    const dep=kind==='dep';
+    const haloColor=dep?'#46e1c2':'#ff9a6d';
+    const haloFill=dep?'#33cbb2':'#ff8250';
+    const coreFill=dep?'#c9fff4':'#ffe5d6';
+    const outline=dep?'#0a6a60':'#8b3a22';
+    const title=dep?'Origem':'Destino';
+    const latlng=[pos.lat,pos.lon];
+    L.circleMarker(latlng,{pane:'waypointPane',radius:9.4,color:haloColor,weight:1.2,opacity:.62,
+      fillColor:haloFill,fillOpacity:.17,interactive:false,bubblingMouseEvents:false}).addTo(routeLayer);
+    L.circleMarker(latlng,{pane:'waypointPane',radius:6.6,color:outline,weight:2.1,opacity:1,
+      fillColor:coreFill,fillOpacity:1,bubblingMouseEvents:false})
+      .addTo(routeLayer)
+      .bindTooltip(`${safe(icao)} · ${title}`,{direction:'top',offset:[0,-8],className:'airport-route-label'});
   }
   function detailCached(id){
     const cached=detailCache.get(id);
@@ -2026,6 +2083,8 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
     const showPlanned=el('show-planned').checked,showActual=el('show-actual').checked,showFixes=el('show-fixes').checked;
     const fixes=pointsFromPlan(detail);
     const planAvailable=fixes.length>=2;
+    const origin=detail?.airports?.dep?.position || airportOf(f,'dep');
+    const destination=detail?.airports?.arr?.position || airportOf(f,'arr');
     let display='';
     if(showPlanned && planAvailable){
       L.polyline(fixes.map(p=>[p.lat,p.lon]),{color,weight:3.5,opacity:.98,interactive:false,
@@ -2051,6 +2110,8 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
             .addTo(routeLayer);
           if(showFixes)waypointLabelMarkers.push({marker,label,name:String(fixLabel(fix.ident)),major,index:i,applied:null});
       }
+      routeAirportMarker(origin,f.dep,'dep');
+      routeAirportMarker(destination,f.arr,'arr');
     }else if(showPlanned){
       drawSimplified(f,color);
       display=detail?.error?'Rota simplificada (detalhes indisponíveis)':
@@ -4189,10 +4250,32 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
     updateMap(recenter);
     requestOperationalCardDetails();
   }
+  function showRadarRefreshStatus(message){
+    el('last-updated').textContent=message;
+    el('vlo-fs-last-updated').textContent=message;
+  }
+  function updateRefreshCountdown(){
+    const label=isFetching?'Consultando...':nextRefreshAt
+      ?`Próxima em ${Math.max(0,Math.ceil((nextRefreshAt-Date.now())/1000))}s`
+      :'Aguardando atualização';
+    el('vlo-refresh-next').textContent=label;
+    el('vlo-fs-next').textContent=label;
+  }
+  function scheduleNextRefresh(){
+    clearTimeout(refreshTimeout);
+    nextRefreshAt=Date.now()+REFRESH_MS;
+    refreshTimeout=setTimeout(refresh,REFRESH_MS);
+    updateRefreshCountdown();
+  }
   async function refresh(){
     if(isFetching)return;
+    // Evita um agendamento antigo disparar logo após uma atualização manual.
+    clearTimeout(refreshTimeout);
+    refreshTimeout=null;
+    nextRefreshAt=0;
     isFetching=true;el('refresh').disabled=true;el('refresh').textContent='Consultando...';
-    el('last-updated').textContent='Consultando VVX e VAX...';
+    showRadarRefreshStatus('Consultando VVX e VAX...');
+    updateRefreshCountdown();
     try{
       // Duas consultas independentes em paralelo. Cada rota já usa sua integração NewSky.
       const [vvx,vax]=await Promise.all(SOURCES.map(fetchAirline));
@@ -4217,14 +4300,21 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
       const staleCompanies=[vvx,vax].filter(r=>r.error&&newskySnapshots[r.airline].lastSuccess&&
         Date.now()-newskySnapshots[r.airline].lastSuccess<=NEWSKY_SNAPSHOT_TTL_MS).map(r=>r.airline);
       const unavailableCompanies=[vvx,vax].filter(r=>r.error&&!staleCompanies.includes(r.airline)).map(r=>r.airline);
-      el('last-updated').textContent=(vvx.error||vax.error?
+      const refreshState=(vvx.error||vax.error?
         (vvx.error&&vax.error?'NewSky indisponível':'Consulta parcial')+
           (staleCompanies.length?' · cache '+staleCompanies.join('/'):'')+
           (unavailableCompanies.length?' · indisponível '+unavailableCompanies.join('/'):''):
-        'Atualizado')+' · '+timestamp;
+        'Atualizado');
+      showRadarRefreshStatus(refreshState==='Atualizado'
+        ?`Atualizado: ${timestamp}`:`${refreshState} · ${timestamp}`);
       el('service-sync').textContent=(vvx.error&&vax.error?'Última tentativa: ':vvx.error||vax.error?'Sincronização parcial: ':'Última sincronização: ')+timestamp;
       updateFullscreenTelemetry();
-    }finally{isFetching=false;el('refresh').disabled=false;el('refresh').textContent='↻ Atualizar agora';}
+    }finally{
+      isFetching=false;
+      el('refresh').disabled=false;
+      el('refresh').textContent='↻ Atualizar agora';
+      scheduleNextRefresh();
+    }
   }
   // Atualiza a interface do filtro antes da primeira busca, inclusive ao abrir por link da VAX.
   document.querySelectorAll('[data-airline]').forEach(btn=>{
@@ -4247,7 +4337,11 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
   el('show-ivao-atc').addEventListener('change',toggleIvaoAtc);
   el('fit-map').addEventListener('click',fitMap);
   el('refresh').addEventListener('click',refresh);
-  initMap();syncIvaoLogoControl();setupMapFullscreen();refresh();setInterval(refresh,REFRESH_MS);
+  initMap();syncIvaoLogoControl();setupMapFullscreen();
+  updateRefreshCountdown();
+  refresh();
+  // Apenas a interface muda a cada segundo: nenhuma consulta adicional à API.
+  setInterval(updateRefreshCountdown,1000);
   setInterval(updateStaleHealth,REFRESH_MS);
   // A consulta IVAO só acontece se pelo menos uma das camadas externas estiver ativa.
   setInterval(()=>{if(el('show-ivao').checked||el('show-ivao-atc').checked)void loadIvaoTraffic();},60000);
