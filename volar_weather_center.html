@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="Volar Weather Center: consulte METARs de aeroportos do mundo todo, com dados oficiais NOAA e interpretação das condições observadas.">
+  <meta name="theme-color" content="#071522">
+  <title>Volar Weather Center V1.1 | Volar Virtual Airlines</title>
+  <link rel="icon" type="image/png" href="assets/LOGO_VOLAR_64x64_FAFICON_WEB.png">
+  <link rel="stylesheet" href="style.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Montserrat:wght@600;700;800&display=swap" rel="stylesheet">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css" rel="stylesheet">
+  <style>
+    :root{color-scheme:dark;--wx-bg:#06111e;--wx-panel:#0b1e30;--wx-border:#29475d;--wx-cyan:#29cfd7;--wx-light:#ecf8ff;--wx-muted:#a1bfce;--wx-accent:#8cdde6}
+    html{scroll-behavior:smooth}*,*::before,*::after{box-sizing:border-box}
+    body.vwc-body{margin:0;background:#06111e;color:var(--wx-light);font-family:Inter,system-ui,sans-serif}
+    .vwc-body button,.vwc-body input{font:inherit}
+    .vwc-body button{cursor:pointer}
+    .vwc-body button:disabled{cursor:wait;opacity:.68}
+    .vwc-body a{text-decoration:none}
+    .vwc-body :is(button,a,input):focus-visible{outline:3px solid var(--wx-cyan);outline-offset:3px}
+    .vwc{min-height:calc(100vh - 260px);max-width:1320px;padding:43px 25px 65px;margin:auto;position:relative;isolation:isolate}
+    .vwc::before{position:absolute;inset:0;content:"";z-index:-1;pointer-events:none;background:radial-gradient(ellipse 70% 35% at 76% 3%,#16405a91,transparent 80%)}
+    .vwc h1,.vwc h2,.vwc h3{font-family:Montserrat,Inter,sans-serif}
+    .vwc-hero{display:grid;grid-template-columns:1fr auto;align-items:center;gap:20px;margin-bottom:26px}
+    .vwc-eyebrow{display:flex;align-items:center;gap:9px;color:#8be4e9;font-size:11px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;margin:0 0 11px}
+    .vwc-dot{width:9px;height:9px;border-radius:50%;background:#49e0be;box-shadow:0 0 0 5px #49e0be1b}
+    .vwc h1{font-size:clamp(30px,4.1vw,50px);line-height:1.12;font-weight:800;letter-spacing:-.035em;margin:0}
+    .vwc h1 span{color:var(--wx-cyan)}
+    .vwc-lead{color:var(--wx-muted);font-size:14px;max-width:780px;line-height:1.7;margin:12px 0 0}
+    .vwc-hero-side{display:flex;flex-direction:column;gap:9px;align-items:flex-end}
+    .vwc-tag{display:inline-flex;align-items:center;gap:8px;padding:9px 13px;border-radius:99px;border:1px solid #306476;background:#102b3b;font-size:11px;font-weight:800;color:#b0f3f0;white-space:nowrap}
+    .vwc-back{display:inline-flex;align-items:center;gap:7px;color:#a9d0de;font-size:11px;font-weight:750}
+    .vwc-back:hover{color:#e8fcff}
+    .vwc-search{background:linear-gradient(135deg,#102c42,#0b1f31 58%,#0b2435);border:1px solid #315569;border-radius:19px;padding:24px 26px;box-shadow:0 15px 50px #0002;position:relative;overflow:hidden}
+    .vwc-search::after{content:"";position:absolute;width:270px;height:270px;border:1px solid #38c5c91f;border-radius:50%;right:-105px;top:-150px;pointer-events:none;box-shadow:0 0 0 38px #38c5c90a,0 0 0 76px #38c5c906}
+    .vwc-search-top{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:15px;position:relative;z-index:1}
+    .vwc-search-title{font-size:14px;font-weight:800;color:#e8faff}
+    .vwc-search-title i{color:#6ce3e9;margin-right:8px}
+    .vwc-search-help{font-size:11px;color:#9bbacc}
+    .vwc-form{display:flex;align-items:stretch;gap:11px;position:relative;z-index:1}
+    .vwc-input-wrap{flex:1;min-width:0;display:flex;align-items:center;gap:12px;background:#061827;border:1px solid #35566b;border-radius:12px;padding:0 14px;transition:border-color .15s}
+    .vwc-input-wrap:focus-within{border-color:#3cccd4;box-shadow:0 0 0 3px #3cccd416}
+    .vwc-input-wrap i{font-size:17px;color:#70bdca}
+    .vwc-input{width:100%;height:55px;border:0;background:none;color:#f4fcff;outline:0!important;font-weight:800!important;font-size:20px!important;letter-spacing:.12em;text-transform:uppercase}
+    .vwc-input::placeholder{color:#7093a8;font-weight:500;letter-spacing:.07em}
+    .vwc-btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:55px;padding:0 23px;border:1px solid #44ced7;border-radius:12px;background:linear-gradient(135deg,#27d0d6,#199cae);color:#051723;font-size:12px;font-weight:850;box-shadow:0 7px 24px #0ac8ce20;white-space:nowrap}
+    .vwc-btn:hover{filter:brightness(1.08)}
+    .vwc-btn.secondary{color:#c7f3fa;min-height:36px;padding:0 13px;background:#123346;border-color:#386276;box-shadow:none}
+    .vwc-btn.secondary:hover{background:#19465c}
+    .vwc-examples{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:15px;position:relative;z-index:1}
+    .vwc-examples span{font-size:11px;color:#9bb7c8;font-weight:700;margin-right:4px}
+    .vwc-chip{border:1px solid #31586b;background:#0b2537;border-radius:7px;padding:7px 10px;color:#bedbe9;font-size:11px;font-weight:800;letter-spacing:.04em}
+    .vwc-chip:hover{border-color:#4ccbd0;color:#f0fdff;background:#144054}
+    .vwc-notice{display:flex;gap:9px;align-items:center;color:#a8c7d5;font-size:12px;line-height:1.6;margin:14px 3px 0}
+    .vwc-notice i{color:#57d9c7}
+    .vwc-panel{background:linear-gradient(180deg,#0e2538,#0a1a2b);border:1px solid var(--wx-border);border-radius:18px;overflow:hidden;margin-top:22px;box-shadow:0 12px 45px #0002}
+    .vwc-panel[hidden]{display:none!important}
+    .vwc-state{padding:48px 24px;text-align:center;color:#acc9d6}
+    .vwc-state .vwc-state-icon{display:grid;place-items:center;margin:0 auto 18px;width:58px;height:58px;border-radius:16px;background:#15394c;border:1px solid #33687b;color:#67dbe2;font-size:24px}
+    .vwc-state h2{font-size:18px;color:#edf9ff;margin:0 0 9px}
+    .vwc-state p{font-size:13px;line-height:1.65;max-width:610px;margin:0 auto;color:#aec8d6}
+    .vwc-panel-head{padding:20px 24px;background:linear-gradient(110deg,#103347,#0c273a);border-bottom:1px solid #2e5064;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px}
+    .vwc-panel-kicker{color:#8cdae6;font-size:10px;font-weight:850;letter-spacing:.13em;text-transform:uppercase}
+    .vwc-panel-title{font-size:23px;font-weight:800;margin:5px 0 0;line-height:1.2}
+    .vwc-panel-controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+    .vwc-category{display:inline-flex;align-items:center;gap:8px;border:1px solid #55728a;border-radius:8px;padding:9px 12px;font-size:11px;font-weight:800;color:#dbeefa;background:#183b4d}
+    .vwc-category.cat-vfr{border-color:#237966;background:#103d38;color:#95f1c9}
+    .vwc-category.cat-mvfr{border-color:#547ea7;background:#173650;color:#a5d6ff}
+    .vwc-category.cat-ifr{border-color:#b26263;background:#46262f;color:#ffc5bd}
+    .vwc-category.cat-lifr{border-color:#b479b1;background:#38243e;color:#f2c7f2}
+    .vwc-body{padding:22px 24px 24px}
+    .vwc-meta{display:flex;align-items:center;gap:12px;flex-wrap:wrap;color:#a9c9d8;font-size:12px;margin-bottom:14px}
+    .vwc-meta strong{color:#e7f9ff}
+    .vwc-meta-sep{opacity:.35}
+    .vwc-section-label{display:flex;align-items:center;justify-content:space-between;gap:9px;flex-wrap:wrap;margin-bottom:9px;color:#93becd;font-weight:800;font-size:10px;letter-spacing:.1em;text-transform:uppercase}
+    .vwc-raw{border:1px solid #35586d;background:#071827;border-radius:12px;padding:17px 18px;color:#ebf9ff;font:700 13px/1.9 ui-monospace,SFMono-Regular,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere;min-height:64px;margin:0}
+    .vwc-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:18px}
+    .vwc-metric{min-width:0;border:1px solid #305369;background:linear-gradient(160deg,#123349,#10273a);border-radius:12px;padding:15px 15px 17px}
+    .vwc-metric small{display:block;margin-bottom:9px;color:#91b9cb;font-size:11px;font-weight:800}
+    .vwc-metric strong{display:block;color:#ecfaff;font-size:14px;font-weight:750;line-height:1.5;overflow-wrap:anywhere}
+    .vwc-warning{display:flex;align-items:flex-start;gap:10px;margin-top:17px;border-radius:9px;border:1px solid #866944;background:#513b272e;padding:12px 13px;color:#ffd49f;font-size:12px;line-height:1.55}
+    .vwc-warning[hidden]{display:none!important}
+    .vwc-info{display:flex;align-items:flex-start;gap:9px;margin-top:17px;color:#9fbdcc;font-size:11px;line-height:1.6}
+    .vwc-info i{color:#72cada;margin-top:2px}
+    .vwc-foot{display:flex;gap:8px;justify-content:space-between;flex-wrap:wrap;align-items:center;border-top:1px solid #29485a;padding:12px 23px;color:#92b5c4;font-size:11px}
+    .vwc-foot a{color:#8debf0;text-decoration:underline;text-underline-offset:3px}
+    .vwc-bottom{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:20px;color:#8caaba;font-size:11px;line-height:1.5}
+    .vwc-bottom a{color:#94dce5}
+    @media(max-width:1040px){.vwc-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+    @media(max-width:700px){.vwc{padding:26px 14px 45px}.vwc-hero{grid-template-columns:1fr}.vwc-hero-side{align-items:flex-start}.vwc-search{padding:17px}.vwc-form{flex-direction:column}.vwc-btn.primary{width:100%}.vwc-panel-head,.vwc-body{padding:17px}.vwc-grid{gap:9px}.vwc-metric{padding:12px}.vwc-raw{font-size:12px;padding:12px}.vwc-foot{padding:12px 17px}}
+    @media(max-width:380px){.vwc-grid{grid-template-columns:1fr}.vwc-panel-title{font-size:20px}}
+
+/* VOLAR Weather Intelligence — indicação meteorológica de pista (V1.1 / V7.6.28). */
+.vrw-card{margin-top:15px;padding:13px 14px;border-radius:11px;border:1px solid #417a86;
+  background:linear-gradient(115deg,#103943,#0b263b);color:#d5eff7;font-family:Inter,system-ui,sans-serif}
+.vrw-card[hidden]{display:none!important}
+.vrw-subtitle{color:#92e4e2;font-size:10px;font-weight:850;letter-spacing:.085em;margin-bottom:8px}
+.vrw-primary{display:flex;gap:13px;align-items:center;flex-wrap:wrap}
+.vrw-ident{color:#b5fff0;font:850 29px/1.1 Montserrat,Inter,sans-serif}
+.vrw-wind{font-size:12px;color:#c8e9f3;font-weight:750}
+.vrw-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:12px}
+.vrw-grid>div{padding:9px 10px;background:#0d2b3d;border:1px solid #37576a;border-radius:8px}
+.vrw-grid small{display:block;color:#93bcca;font-size:10px;font-weight:700;margin-bottom:3px}
+.vrw-grid strong{color:#f2fcff;font-size:13px;font-weight:800}
+.vrw-note,.vrw-empty,.vrw-extra{font-size:11px;line-height:1.55;margin:9px 0 0;color:#accbd9}
+.vrw-empty{color:#d5e3ee}
+.vrw-extra{color:#d6e9f4}
+@media(max-width:460px){.vrw-grid{grid-template-columns:1fr}.vrw-ident{font-size:25px}}
+  </style>
+  <script src="assets/js/volar-runway-wind.js" defer></script>
+</head>
+<body class="vwc-body">
+  <header class="navbar">
+    <div class="logo-container"><a href="index.html"><img class="logo" src="assets/LOGO_WEBSITE.png" alt="Volar Virtual Airlines"></a></div>
+    <div id="menu-container"></div>
+  </header>
+  <main class="vwc" id="weather-center">
+    <section class="vwc-hero">
+      <div>
+        <p class="vwc-eyebrow"><span class="vwc-dot"></span> VOLAR WEATHER INTELLIGENCE · VVX / VAX</p>
+        <h1>Volar <span>Weather Center</span></h1>
+        <p class="vwc-lead">Meteorologia aeronáutica ao alcance de um clique. Consulte o METAR de qualquer aeroporto disponível na NOAA, com informações observadas e leitura simplificada para seu planejamento de voo.</p>
+      </div>
+      <div class="vwc-hero-side">
+        <span class="vwc-tag"><i class="fas fa-cloud-sun" aria-hidden="true"></i> METAR · NOAA AVIATION WEATHER CENTER</span>
+        <a href="volar_live_operations.html" class="vwc-back"><i class="fas fa-arrow-left" aria-hidden="true"></i> Voltar ao Live Operations</a>
+      </div>
+    </section>
+
+    <section class="vwc-search" aria-labelledby="vwc-search-title">
+      <div class="vwc-search-top">
+        <div class="vwc-search-title" id="vwc-search-title"><i class="fas fa-search-location" aria-hidden="true"></i> CONSULTAR AEROPORTO</div>
+        <span class="vwc-search-help">Informe o código ICAO de quatro caracteres</span>
+      </div>
+      <form class="vwc-form" id="vwc-form" autocomplete="off">
+        <label class="vwc-input-wrap" for="vwc-icao">
+          <i class="fas fa-plane-arrival" aria-hidden="true"></i>
+          <input class="vwc-input" id="vwc-icao" name="icao" type="text" maxlength="4" pattern="[A-Za-z0-9]{4}" required spellcheck="false" autocapitalize="characters" autocomplete="off" placeholder="Ex.: SBGR" aria-label="Código ICAO do aeroporto">
+        </label>
+        <button type="submit" id="vwc-submit" class="vwc-btn primary"><i class="fas fa-cloud-sun" aria-hidden="true"></i> Consultar METAR</button>
+      </form>
+      <div class="vwc-examples">
+        <span>Consultas rápidas:</span>
+        <button class="vwc-chip" type="button" data-icao="SBGR">SBGR</button>
+        <button class="vwc-chip" type="button" data-icao="SBRJ">SBRJ</button>
+        <button class="vwc-chip" type="button" data-icao="SBBR">SBBR</button>
+        <button class="vwc-chip" type="button" data-icao="SBKP">SBKP</button>
+        <button class="vwc-chip" type="button" data-icao="KMIA">KMIA</button>
+        <button class="vwc-chip" type="button" data-icao="LPPT">LPPT</button>
+        <button class="vwc-chip" type="button" data-icao="SAEZ">SAEZ</button>
+      </div>
+    </section>
+    <p class="vwc-notice"><i class="fas fa-shield-alt" aria-hidden="true"></i> Fonte NOAA · Consulta sob demanda · Sem login NewSky · Resultados disponíveis conforme as observações reportadas por cada aeroporto.</p>
+
+    <section class="vwc-panel" id="vwc-empty" aria-label="Início da consulta">
+      <div class="vwc-state">
+        <span class="vwc-state-icon"><i class="fas fa-cloud-sun" aria-hidden="true"></i></span>
+        <h2>Pronto para consultar a meteorologia?</h2>
+        <p>Digite um ICAO ou selecione um dos aeroportos sugeridos. O METAR original e seus dados meteorológicos aparecerão aqui, sem sair do Weather Center.</p>
+      </div>
+    </section>
+
+    <section class="vwc-panel" id="vwc-loading" aria-live="polite" hidden>
+      <div class="vwc-state"><span class="vwc-state-icon"><i class="fas fa-spinner fa-spin" aria-hidden="true"></i></span><h2>Consultando METAR...</h2><p id="vwc-loading-text">Buscando a última observação disponível na NOAA.</p></div>
+    </section>
+
+    <section class="vwc-panel" id="vwc-error" role="status" aria-live="polite" hidden>
+      <div class="vwc-state"><span class="vwc-state-icon"><i class="fas fa-exclamation-circle" aria-hidden="true"></i></span><h2 id="vwc-error-title">Consulta indisponível</h2><p id="vwc-error-text">Não foi possível consultar o METAR.</p></div>
+    </section>
+
+    <section class="vwc-panel" id="vwc-results" aria-labelledby="vwc-result-title" hidden>
+      <div class="vwc-panel-head">
+        <div><div class="vwc-panel-kicker">VOLAR · METAR INTELLIGENCE</div><h2 class="vwc-panel-title" id="vwc-result-title">METAR · —</h2></div>
+        <div class="vwc-panel-controls">
+          <span class="vwc-category" id="vwc-category" title="Categoria de condições de voo"></span>
+          <button type="button" id="vwc-refresh" class="vwc-btn secondary" title="Consultar novamente" aria-label="Consultar METAR novamente"><i class="fas fa-sync-alt" aria-hidden="true"></i> Atualizar</button>
+        </div>
+      </div>
+      <div class="vwc-body">
+        <div class="vwc-meta"><span><i class="far fa-clock" aria-hidden="true"></i> Observação: <strong id="vwc-observed">—</strong></span><span class="vwc-meta-sep">•</span><span id="vwc-access-time">—</span></div>
+        <div class="vwc-section-label"><span>METAR ORIGINAL</span><button type="button" id="vwc-copy" class="vwc-btn secondary" title="Copiar METAR"><i class="far fa-copy" aria-hidden="true"></i> Copiar</button></div>
+        <pre class="vwc-raw" id="vwc-raw"></pre>
+        <div class="vwc-grid" aria-label="Leitura simplificada do METAR">
+          <div class="vwc-metric"><small>Vento</small><strong id="vwc-wind">—</strong></div>
+          <div class="vwc-metric"><small>Visibilidade</small><strong id="vwc-visibility">—</strong></div>
+          <div class="vwc-metric"><small>Temperatura</small><strong id="vwc-temp">—</strong></div>
+          <div class="vwc-metric"><small>Ponto de orvalho</small><strong id="vwc-dew">—</strong></div>
+          <div class="vwc-metric"><small>QNH</small><strong id="vwc-qnh">—</strong></div>
+          <div class="vwc-metric"><small>Condição de voo</small><strong id="vwc-flight-cat">—</strong></div>
+          <div class="vwc-metric"><small>Nuvens</small><strong id="vwc-clouds">—</strong></div>
+          <div class="vwc-metric"><small>Fenômenos</small><strong id="vwc-weather">—</strong></div>
+        </div>
+        <section class="vrw-card" id="vwc-runway" aria-live="polite" aria-label="Pista sugerida pelo vento" hidden></section>
+        <div class="vwc-warning" id="vwc-stale" hidden><i class="fas fa-exclamation-triangle" aria-hidden="true"></i><span id="vwc-stale-text">Observação desatualizada.</span></div>
+        <div class="vwc-info"><i class="fas fa-info-circle" aria-hidden="true"></i><span>Dados meteorológicos observados, que podem diferir das condições do simulador. Confirme ATIS/ATC e informações oficiais para decisões operacionais. O último METAR disponível pode não ser recente.</span></div>
+      </div>
+      <div class="vwc-foot"><span>Fonte: NOAA Aviation Weather Center · consulta sob demanda · cache de até 3 minutos</span><a href="https://aviationweather.gov/data/metar/" target="_blank" rel="noopener noreferrer"><i class="fas fa-external-link-alt" aria-hidden="true"></i> Consultar na NOAA</a></div>
+    </section>
+
+    <div class="vwc-bottom"><span>VOLAR VIRTUAL AIRLINES · Aviation Weather Intelligence</span><a href="volar_live_operations.html">Acompanhar voos no Live Operations <i class="fas fa-arrow-right" aria-hidden="true"></i></a></div>
+  </main>
+  <div id="footer-container"></div>
+  <script src="assets/js/menu.js" defer></script>
+  <script src="assets/js/footer.js" defer></script>
+  <script>
+  (()=>{
+    'use strict';
+    const $=id=>document.getElementById(id);
+    const ENDPOINT='/api/volar-metar';
+    const CACHE_MS=180000;
+    const cache=new Map();
+    const panels=['vwc-empty','vwc-loading','vwc-error','vwc-results'];
+    const input=$('vwc-icao');
+    let requestNumber=0,activeCode='',activeRecord=null,activeController=null;
+    function showPanel(id){for(const name of panels)$(name).hidden=(name!==id);}
+    function normalize(value){return String(value||'').trim().toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,4);}
+    function field(id,value){$(id).textContent=String(value===null||value===undefined||value===''?'Não informado':value);}
+    function valueUnit(value,unit){return value===null||value===undefined||value===''?'Não informado':String(value)+(unit?' '+unit:'');}
+    function dateUTC(raw){
+      if(!raw)return 'Horário indisponível';
+      const date=new Date(raw);
+      if(Number.isNaN(date.getTime()))return 'Horário indisponível';
+      return date.toLocaleString('pt-BR',{timeZone:'UTC',day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'})+' UTC';
+    }
+    function nowTime(){return new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit',timeZone:'America/Sao_Paulo'})+' BRT';}
+    function wind(m){
+      if(m.wspd===null||m.wspd===undefined)return 'Não informado';
+      const dir=String(m.wdir??'VRB');
+      const direction=dir==='VRB'?'Variável':/^\d+$/.test(dir)?dir.padStart(3,'0')+'°':dir;
+      const gust=m.wgst===null||m.wgst===undefined?'':' · rajadas '+m.wgst+' kt';
+      return direction+' / '+m.wspd+' kt'+gust;
+    }
+    function clouds(rows){
+      if(!Array.isArray(rows)||!rows.length)return 'Não informado';
+      const labels={SKC:'Céu limpo',CLR:'Céu limpo',FEW:'Poucas',SCT:'Esparsas',BKN:'Fragmentadas',OVC:'Encoberto',VV:'Visibilidade vertical'};
+      return rows.map(c=>{
+        const cover=labels[c?.cover]||String(c?.cover||'Nuvens');
+        const base=Number(c?.base);
+        return cover+((c?.base!==null&&c?.base!==undefined&&Number.isFinite(base))?' '+Math.round(base).toLocaleString('pt-BR')+' ft':'');
+      }).join(' · ');
+    }
+    const categories={VFR:'VFR · visual',MVFR:'MVFR · marginal',IFR:'IFR · instrumentos',LIFR:'LIFR · baixa visibilidade'};
+    function render(data,code,access){
+      activeCode=code;activeRecord=data;
+      field('vwc-result-title','METAR · '+code);
+      field('vwc-observed',dateUTC(data.observed));
+      field('vwc-access-time', 'Consultado às '+access);
+      field('vwc-raw',data.rawOb);
+      field('vwc-wind',wind(data));
+      field('vwc-visibility',valueUnit(data.visib,'SM'));
+      field('vwc-temp',valueUnit(data.temp,'°C'));
+      field('vwc-dew',valueUnit(data.dewp,'°C'));
+      field('vwc-qnh',valueUnit(data.altim,'hPa'));
+      field('vwc-clouds',clouds(data.clouds));
+      field('vwc-weather',data.wxString);
+      void displayRunway(data,code);
+      const cat=String(data.fltCat||'').trim().toUpperCase();
+      const category=$('vwc-category');
+      category.className='vwc-category'+(categories[cat]?' cat-'+cat.toLowerCase():'');
+      category.textContent=cat||'Categoria não informada';
+      field('vwc-flight-cat',categories[cat]||cat||'Não informado');
+      const age=data.observed?Date.now()-new Date(data.observed).getTime():null;
+      const stale=age!==null&&Number.isFinite(age)&&age>2*60*60*1000;
+      $('vwc-stale').hidden=!stale;
+      if(stale)field('vwc-stale-text','A observação tem mais de 2 horas. Verifique o horário antes de utilizá-la.');
+      showPanel('vwc-results');
+    }
+    async function displayRunway(m,icao){
+      const target=$('vwc-runway');
+      target.hidden=false;
+      target.innerHTML='<div class="vrw-subtitle">PISTA MAIS FAVORÁVEL AO VENTO</div><p class="vrw-empty">Consultando rumos das pistas...</p>';
+      const requestedIcao=icao,currentRecord=m;
+      try{
+        if(!window.VolarRunwayWind)throw Error('Módulo de pistas não carregado.');
+        const preliminary=window.VolarRunwayWind.compute(m,{runways:[]});
+        if(preliminary.status!=='missing'){target.innerHTML=window.VolarRunwayWind.panel(m,{runways:[]});return;}
+        const runways=await window.VolarRunwayWind.load(icao);
+        if(activeCode!==requestedIcao||activeRecord!==currentRecord)return;
+        target.innerHTML=window.VolarRunwayWind.panel(m,runways);
+      }catch(error){
+        if(activeCode!==requestedIcao||activeRecord!==currentRecord)return;
+        target.innerHTML='<div class="vrw-subtitle">PISTA MAIS FAVORÁVEL AO VENTO</div><p class="vrw-empty">Dados de pistas temporariamente indisponíveis. O METAR continua disponível.</p>';
+      }
+    }
+    function error(title,message){field('vwc-error-title',title);field('vwc-error-text',message);showPanel('vwc-error');}
+    async function consult(code,{force=false}={}){
+      const icao=normalize(code);
+      input.value=icao;
+      if(!/^[A-Z0-9]{4}$/.test(icao)){
+        error('ICAO inválido','Informe o código ICAO do aeroporto com exatamente quatro caracteres.');
+        input.focus();return;
+      }
+      const query=new URL(window.location.href);
+      query.searchParams.set('icao',icao);
+      window.history.replaceState({},'',query.pathname+query.search+query.hash);
+      const current=++requestNumber;
+      if(activeController)activeController.abort();
+      activeController=new AbortController();
+      const controller=activeController;
+      showPanel('vwc-loading');
+      field('vwc-loading-text','Consultando '+icao+' na NOAA Aviation Weather Center...');
+      $('vwc-submit').disabled=true;
+      try{
+        let entry=cache.get(icao);
+        if(force||!entry||entry.expires<Date.now()){
+          const timer=setTimeout(()=>controller.abort(),15000);
+          try{
+            const response=await fetch(ENDPOINT+'?icao='+encodeURIComponent(icao),{
+              headers:{Accept:'application/json'},cache:'no-store',signal:controller.signal});
+            const payload=await response.json().catch(()=>({}));
+            if(!response.ok)throw Error(payload.error||'Não foi possível consultar a NOAA.');
+            if(payload.icao!==icao)throw Error('Resposta meteorológica não corresponde ao ICAO solicitado.');
+            entry={record:payload.metar||null,expires:Date.now()+CACHE_MS,access:nowTime()};
+            cache.set(icao,entry);
+          }finally{clearTimeout(timer);}
+        }
+        if(current!==requestNumber)return;
+        if(!entry.record||!entry.record.rawOb){
+          error('METAR não disponível','A NOAA não retornou um METAR para '+icao+' nesta consulta. O aeroporto pode não ter observação disponível no momento.');return;
+        }
+        render(entry.record,icao,entry.access);
+      }catch(ex){
+        if(current!==requestNumber)return;
+        error('Não foi possível consultar o METAR',ex.name==='AbortError'?'A consulta demorou mais que o esperado. Tente novamente.':String(ex.message||'Serviço meteorológico indisponível.'));
+      }finally{if(current===requestNumber){$('vwc-submit').disabled=false;activeController=null;}}
+    }
+    input.addEventListener('input',()=>{const normalized=normalize(input.value);if(input.value!==normalized)input.value=normalized;});
+    $('vwc-form').addEventListener('submit',event=>{event.preventDefault();void consult(input.value);});
+    document.querySelectorAll('[data-icao]').forEach(button=>button.addEventListener('click',()=>void consult(button.dataset.icao)));
+    $('vwc-refresh').addEventListener('click',()=>{if(activeCode)void consult(activeCode,{force:true});});
+    $('vwc-copy').addEventListener('click',async()=>{
+      if(!activeRecord?.rawOb)return;
+      try{
+        await navigator.clipboard.writeText(activeRecord.rawOb);
+        const button=$('vwc-copy');const html=button.innerHTML;
+        button.textContent='Copiado!';
+        setTimeout(()=>{if(button.isConnected)button.innerHTML=html;},1800);
+      }catch{
+        $('vwc-copy').title='O navegador bloqueou a cópia automática; selecione o texto do METAR para copiar.';
+      }
+    });
+    const param=new URLSearchParams(window.location.search).get('icao');
+    if(param){void consult(param);}
+  })();
+  </script>
+</body>
+</html>
