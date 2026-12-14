@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="description" content="Volar Weather Center: consulte METARs de aeroportos do mundo todo, com dados oficiais NOAA e interpretação das condições observadas.">
   <meta name="theme-color" content="#071522">
-  <title>Volar Weather Center V1.1 | Volar Virtual Airlines</title>
+  <title>Volar Weather Center V1.2 | Volar Virtual Airlines</title>
   <link rel="icon" type="image/png" href="assets/LOGO_VOLAR_64x64_FAFICON_WEB.png">
   <link rel="stylesheet" href="style.css">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -109,6 +109,65 @@
 .vrw-empty{color:#d5e3ee}
 .vrw-extra{color:#d6e9f4}
 @media(max-width:460px){.vrw-grid{grid-template-columns:1fr}.vrw-ident{font-size:25px}}
+
+
+    /* V1.2 — Refinamento da interface; identidade Volar e cabeçalho responsivo. */
+    body.vwc-body{padding-top:var(--vwc-nav-height,112px)}
+    .vwc{padding-top:29px;padding-bottom:48px}
+    .vwc-hero{margin-bottom:19px}
+    .vwc-lead{margin-top:9px;line-height:1.6}
+    .vwc-search{padding:20px 23px}
+    .vwc-search-top{margin-bottom:11px}
+    .vwc-input{height:49px;font-size:18px!important}
+    .vwc-btn.primary{min-height:49px;padding:0 22px;color:#20190b;border-color:#efd08d;
+      background:linear-gradient(120deg,#f7d998 0%,#dca953 66%,#c99239 100%);
+      box-shadow:0 8px 24px #d6a24838;font-weight:850}
+    .vwc-btn.primary:hover{filter:brightness(1.06);box-shadow:0 9px 27px #d6a24855;transform:translateY(-1px)}
+    .vwc-btn.primary:active{transform:translateY(0)}
+    .vwc-examples{margin-top:11px}
+    .vwc-chip{padding:6px 10px}
+    .vwc-notice{margin-top:10px}
+    .vwc-panel{margin-top:16px}
+    .vwc-panel-head{padding:15px 21px}
+    .vwc-panel-title{font-size:21px;margin-top:3px}
+    .vwc-body{padding:16px 21px 18px}
+    .vwc-meta{margin-bottom:9px}
+    .vwc-section-label{margin-bottom:6px}
+    .vwc-raw{min-height:0;padding:10px 13px;font-size:12px;line-height:1.5}
+    .vwc-grid{gap:8px;margin-top:11px}
+    .vwc-metric{padding:10px 12px;border-radius:9px}
+    .vwc-metric small{font-size:10px;margin-bottom:4px}
+    .vwc-metric strong{font-size:13px;line-height:1.35}
+    .vwc-warning,.vwc-info{margin-top:11px}
+    .vwc-foot{padding:10px 20px}
+    .vwc-bottom{margin-top:15px}
+    .vwc-runway-visual{display:grid;grid-template-columns:minmax(0,1fr) minmax(245px,285px);
+      align-items:center;gap:17px;padding:15px 18px;margin-top:13px}
+    .vwc-runway-summary{min-width:0}
+    .vwc-runway-visual .vrw-grid{max-width:490px}
+    .vwc-compass{border-radius:15px;padding:9px 10px 11px;
+      border:1px solid #456077;background:radial-gradient(circle at center,#123753 0%,#0a2337 65%,#07192b 100%);
+      box-shadow:inset 0 0 30px #05132166}
+    .vwc-compass-title{text-align:center;color:#e8edf8;font-size:10px;font-weight:800;
+      letter-spacing:.10em;margin-bottom:2px}
+    .vwc-compass svg{display:block;width:100%;max-width:272px;aspect-ratio:1;margin:0 auto}
+    .vwc-compass-caption{display:flex;align-items:center;justify-content:center;gap:11px;
+      flex-wrap:wrap;color:#b3cbda;font-size:10px;line-height:1.25;margin-top:1px}
+    .vwc-compass-caption span{display:inline-flex;align-items:center;gap:5px}
+    .vwc-compass-caption i{width:14px;height:3px;display:inline-block;border-radius:3px;background:#ffd081}
+    .vwc-compass-caption .runway i{background:#e9f4ff}
+    .vwc-compass-foot{text-align:center;color:#88abba;font-size:10px;margin-top:5px}
+    @media(max-width:740px){
+      .vwc{padding:23px 14px 40px}
+      .vwc-search{padding:16px}
+      .vwc-panel-head,.vwc-body{padding:14px}
+      .vwc-runway-visual{grid-template-columns:1fr;gap:12px;padding:13px}
+      .vwc-compass{width:100%;max-width:365px;margin:0 auto}
+      .vwc-grid{gap:7px}
+      .vwc-metric{padding:9px 10px}
+      .vwc-metric strong{font-size:12px}
+    }
+    @media(max-width:380px){.vwc-compass{padding:8px}}
   </style>
   <script src="assets/js/volar-runway-wind.js" defer></script>
 </head>
@@ -213,6 +272,15 @@
     const CACHE_MS=180000;
     const cache=new Map();
     const panels=['vwc-empty','vwc-loading','vwc-error','vwc-results'];
+    // O header usa position:fixed no CSS global; respeitar sua altura real.
+    const topbar=document.querySelector('header.navbar');
+    if(topbar){
+      const syncHeaderHeight=()=>document.body.style.setProperty('--vwc-nav-height',
+        Math.ceil(topbar.getBoundingClientRect().height)+'px');
+      syncHeaderHeight();
+      if('ResizeObserver' in window)new ResizeObserver(syncHeaderHeight).observe(topbar);
+      window.addEventListener('resize',syncHeaderHeight,{passive:true});
+    }
     const input=$('vwc-icao');
     let requestNumber=0,activeCode='',activeRecord=null,activeController=null;
     function showPanel(id){for(const name of panels)$(name).hidden=(name!==id);}
@@ -243,6 +311,61 @@
       }).join(' · ');
     }
     const categories={VFR:'VFR · visual',MVFR:'MVFR · marginal',IFR:'IFR · instrumentos',LIFR:'LIFR · baixa visibilidade'};
+    // V1.2 — Rosa dos ventos do aeroporto, conforme rumo VERDADEIRO da cabeceira
+    // OurAirports e vento vindo de direção VERDADEIRA do METAR NOAA.
+    // Diagrama esquemático, sem representação de escala ou posição geográfica.
+    function windCompassSVG(data){
+      if(data?.status!=='ready')return '';
+      const heading=Number(data.best?.heading),from=Number(data.windFrom);
+      if(!Number.isFinite(heading)||!Number.isFinite(from))return '';
+      const escapeLabel=s=>String(s||'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+      const point=(radius,angle)=>{const rad=angle*Math.PI/180;
+        return [180+radius*Math.sin(rad),180-radius*Math.cos(rad)];};
+      const fmt=n=>Number(n).toFixed(1);
+      let ticks='';
+      for(let d=0;d<360;d+=10){
+        const major=d%30===0,[x1,y1]=point(137, d),[x2,y2]=point(major?151:144,d);
+        ticks+='<line x1="'+fmt(x1)+'" y1="'+fmt(y1)+'" x2="'+fmt(x2)+'" y2="'+fmt(y2)+'" stroke="'+(major?'#729bb3':'#355b76')+'" stroke-width="'+(major?1.7:1)+'" />';
+      }
+      const [wx1,wy1]=point(163,from),[wx2,wy2]=point(132,from);
+      const other=escapeLabel(data.best.other||'');
+      const selected=escapeLabel(data.best.ident);
+      // Deslocar as etiquetas perpendicularmente à pista, sem girar o texto.
+      const label=(bearing,name)=>{
+        if(!name)return '';
+        const [x,y]=point(112,bearing),[ox,oy]=point(15,bearing+90);
+        const dx=ox-180,dy=oy-180,w=Math.max(32,name.length*9+12);
+        return '<g transform="translate('+fmt(x+dx)+' '+fmt(y+dy)+')">'+
+          '<rect x="'+fmt(-w/2)+'" y="-13" width="'+w+'" height="26" rx="7" fill="#0e3047" stroke="#81c2e2" stroke-width="1"/>'+
+          '<text text-anchor="middle" dominant-baseline="middle" fill="#ebfaff" font-size="12" font-weight="800">'+name+'</text></g>';
+      };
+      return '<div class="vwc-compass" role="img" aria-label="Rosa dos ventos com pista '+selected+
+        ', orientação verdadeira '+Math.round(heading)+' graus, vento vindo de '+Math.round(from)+' graus">'+
+        '<div class="vwc-compass-title">ORIENTAÇÃO DA PISTA E VENTO</div>'+
+        '<svg viewBox="0 0 360 360" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">'+
+        '<defs><marker id="vwc-wind-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 Z" fill="#ffcf79"/></marker></defs>'+
+        '<circle cx="180" cy="180" r="153" fill="#0b253a" stroke="#376480" stroke-width="1.4" />'+
+        '<circle cx="180" cy="180" r="136" fill="none" stroke="#254f6a" stroke-width="1"/>'+ticks+
+        '<text x="180" y="18" text-anchor="middle" font-size="21" fill="#e7f6ff">N</text>'+
+        '<text x="344" y="188" text-anchor="middle" font-size="20" fill="#aecad9">E</text>'+
+        '<text x="180" y="355" text-anchor="middle" font-size="20" fill="#aecad9">S</text>'+
+        '<text x="16" y="188" text-anchor="middle" font-size="20" fill="#aecad9">W</text>'+
+        '<g transform="rotate('+fmt(heading)+' 180 180)">'+
+        '<rect x="161" y="76" width="38" height="208" rx="4" fill="#071017" stroke="#e8f3fb" stroke-width="2" />'+
+        '<path d="M180 93 L180 267" stroke="#f3f8fb" stroke-width="2.6" stroke-dasharray="12 11"/>'+
+        '<path d="M164 91 H196 M164 94 H196 M164 97 H196 M164 263 H196 M164 266 H196 M164 269 H196" stroke="#fff" stroke-width="2" />'+
+        '</g>'+label(heading,selected)+label((heading+180)%360,other)+
+        '<line x1="'+fmt(wx1)+'" y1="'+fmt(wy1)+'" x2="'+fmt(wx2)+'" y2="'+fmt(wy2)+'" stroke="#ffcf79" stroke-width="4" stroke-linecap="round" marker-end="url(#vwc-wind-arrow)" />'+
+        '</svg><div class="vwc-compass-caption"><span><i></i>Vento</span><span class="runway"><i></i>Eixo da pista</span></div>'+
+        '<div class="vwc-compass-foot">Rumos verdadeiros · Vista esquemática</div></div>';
+    }
+    function renderWindRunway(target,m,runways){
+      const inner=window.VolarRunwayWind.panel(m,runways);
+      const computed=window.VolarRunwayWind.compute(m,runways);
+      const chart=windCompassSVG(computed);
+      target.classList.toggle('vwc-runway-visual',Boolean(chart));
+      target.innerHTML=chart?'<div class="vwc-runway-summary">'+inner+'</div>'+chart:inner;
+    }
     function render(data,code,access){
       activeCode=code;activeRecord=data;
       field('vwc-result-title','METAR · '+code);
@@ -271,17 +394,19 @@
     async function displayRunway(m,icao){
       const target=$('vwc-runway');
       target.hidden=false;
+      target.classList.remove('vwc-runway-visual');
       target.innerHTML='<div class="vrw-subtitle">PISTA MAIS FAVORÁVEL AO VENTO</div><p class="vrw-empty">Consultando rumos das pistas...</p>';
       const requestedIcao=icao,currentRecord=m;
       try{
         if(!window.VolarRunwayWind)throw Error('Módulo de pistas não carregado.');
         const preliminary=window.VolarRunwayWind.compute(m,{runways:[]});
-        if(preliminary.status!=='missing'){target.innerHTML=window.VolarRunwayWind.panel(m,{runways:[]});return;}
+        if(preliminary.status!=='missing'){renderWindRunway(target,m,{runways:[]});return;}
         const runways=await window.VolarRunwayWind.load(icao);
         if(activeCode!==requestedIcao||activeRecord!==currentRecord)return;
-        target.innerHTML=window.VolarRunwayWind.panel(m,runways);
+        renderWindRunway(target,m,runways);
       }catch(error){
         if(activeCode!==requestedIcao||activeRecord!==currentRecord)return;
+        target.classList.remove('vwc-runway-visual');
         target.innerHTML='<div class="vrw-subtitle">PISTA MAIS FAVORÁVEL AO VENTO</div><p class="vrw-empty">Dados de pistas temporariamente indisponíveis. O METAR continua disponível.</p>';
       }
     }
