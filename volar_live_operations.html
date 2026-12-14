@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <!-- V7.6.0 — SimBrief OFP Consultation | Base V7.5.0 preservada -->
 <!-- V7.6.1 — IVAO ATC Airspace: polígonos disponíveis e fallback dos marcadores; base V7.6.0 preservada -->
-<!-- V7.6.28 — Clean Waypoint Labels: nomes laterais, discretos, sem caixas, com colisões inteligentes. -->
+<!-- V7.6.29 — Waypoint Label Contrast Refinement: fixos dourados com contorno escuro, preservando o posicionamento lateral. -->
 <!-- V7.6.26 — METAR NOAA: corrige fechamento da janela no modo normal e fullscreen. -->
 <!-- V7.6.24 — Live Refresh Countdown · base V7.6.23; marcadores DEP/ARR preservados. -->
 <!-- V7.6.23 — Default Departure & Arrival Markers: origem e destino destacados por padrão junto à rota; pontos dos fixos permanecem visíveis e os nomes continuam opcionais. -->
@@ -139,17 +139,21 @@ main.vlo{padding:25px 14px 40px}
 .vlo .route-key{height:0;width:23px;display:inline-block;border-top:3px dashed var(--vlo-vvx)}
 .vlo .route-key.actual{border-top-color:#ffae69;border-top-style:solid}
 .vlo .route-help{margin-left:auto;color:#9ab6c6}
-/* V7.6.27 — Nomes laterais dos fixos, sem caixas e sem cobrir a linha. */
+/* V7.6.29 — Etiquetas dos fixos: dourado suave sobre mapa escuro.
+   Sem fundo ou caixa, com contorno/sombra para separá-las dos nomes geográficos. */
 .vlo .leaflet-tooltip.fix-route-label{
   background:transparent!important;border:0!important;border-radius:0!important;
   box-shadow:none!important;padding:0!important;margin:0!important;
-  color:#cbe9ff;font:750 10px/1.25 Inter,system-ui,sans-serif;
+  color:#ffdc85;font:750 10px/1.25 Inter,system-ui,sans-serif;
   letter-spacing:.015em;white-space:nowrap;pointer-events:none;
-  text-shadow:0 1px 3px #020d17,0 0 5px #020d17,1px 1px 2px #020d17;
+  text-shadow:-1px 0 2px #08101d,1px 0 2px #08101d,
+    0 -1px 2px #08101d,0 1px 3px #08101d,0 0 6px #020814;
 }
 .vlo .leaflet-tooltip.fix-route-label::before{display:none!important}
-.vlo .leaflet-tooltip.fix-route-label.fix-route-label-compact{font-size:9px;color:#c4e3f4}
-.vlo .leaflet-tooltip.fix-route-label.fix-route-label-distant{font-size:9px;color:#a9cede}
+.vlo .leaflet-tooltip.fix-route-label.fix-route-label-compact{font-size:9px;color:#f4d27d}
+.vlo .leaflet-tooltip.fix-route-label.fix-route-label-distant{font-size:9px;color:#e8bf6a}
+/* TOC/TOD: mesma família de cores, tonalidade um pouco mais quente. */
+.vlo .leaflet-tooltip.fix-route-label.fix-route-label-special{color:#ffc58a}
 .vlo .fix-point-label{background:#102638e8;color:white;border-radius:4px}
 .vlo .selected-panel{margin-top:16px;background:linear-gradient(135deg,#102a3d,#0c1d2d)}
 .vlo .selected-panel[hidden]{display:none}
@@ -2154,7 +2158,8 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
           dir==='top'?[0,-14]:[0,14];
         item.marker.bindTooltip(item.label,{permanent:true,direction:dir,
           offset,className:'fix-route-label'+
-            (compact?' fix-route-label-compact':distant?' fix-route-label-distant':''),
+            (compact?' fix-route-label-compact':distant?' fix-route-label-distant':'')+
+            (item.special?' fix-route-label-special':''),
           opacity:distant?.82:compact?.9:.96});
       }
       item.applied=next;
@@ -2197,7 +2202,7 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
             color:'#082538',weight:1.8,opacity:1,
             fillColor:special?'#ffd19a':'#e6f9ff',fillOpacity:1,bubblingMouseEvents:false})
             .addTo(routeLayer);
-          if(showFixes)waypointLabelMarkers.push({marker,label,name:String(fixLabel(fix.ident)),major,index:i,applied:null});
+          if(showFixes)waypointLabelMarkers.push({marker,label,name:String(fixLabel(fix.ident)),major,special,index:i,applied:null});
       }
       routeAirportMarker(origin,f.dep,'dep');
       routeAirportMarker(destination,f.arr,'arr');
