@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <!-- V7.6.0 — SimBrief OFP Consultation | Base V7.5.0 preservada -->
 <!-- V7.6.1 — IVAO ATC Airspace: polígonos disponíveis e fallback dos marcadores; base V7.6.0 preservada -->
-<!-- V7.6.21 — Enhanced Waypoint Markers: nós dos fixos com halo discreto acima das rotas. -->
+<!-- V7.6.22 — Default Waypoint Markers: pontos visíveis ao selecionar rota; opção Mostrar fixos controla apenas os nomes. -->
 <!-- V7.6.12 — Filtros de companhia e camadas também no fullscreen, sincronizados com V7.6.11. -->
 <!-- V7.6.11 — ATC: DEL/GND tags sem ícones, TWR tag vermelha; estrelas amplas e círculos preservados. -->
 <!-- V7.5.0 — Volar Flight Phase Intelligence | Base V7.4.8 preservada -->
@@ -1316,7 +1316,7 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
     <strong>CAMADAS DO MAPA</strong>
     <label class="route-option"><input id="show-planned" type="checkbox" checked><span class="route-key"></span> Plano SimBrief</label>
     <label class="route-option"><input id="show-actual" type="checkbox" checked><span class="route-key actual"></span> Trajeto percorrido</label>
-    <label class="route-option"><input id="show-fixes" type="checkbox" checked> Mostrar fixos</label>
+    <label class="route-option" title="Ativa os nomes dos fixos; os pontos permanecem visíveis com a rota SimBrief."><input id="show-fixes" type="checkbox"> Mostrar fixos</label>
     <label class="route-option"><input id="show-hubs" type="checkbox" checked><span class="hub-option-symbol" aria-hidden="true">♛</span> Hubs Volar</label>
     <label class="route-option" title="Exibir ou ocultar aeronaves da IVAO no mapa"><input id="show-ivao" type="checkbox"><span class="ivao-option-dot" aria-hidden="true"></span> Tráfego IVAO <small id="ivao-layer-status" class="ivao-option-status" aria-live="polite"></small></label>
     <label class="route-option ivao-logo-option" title="Disponível somente quando Tráfego IVAO estiver ativado. Logos exibidos conforme disponibilidade, a partir do zoom 5."><input id="show-ivao-logos" type="checkbox" disabled><span class="ivao-logo-option-symbol" aria-hidden="true">▣</span> Logos das companhias <small id="ivao-logo-layer-status" class="ivao-option-status" aria-live="polite"></small></label>
@@ -1341,7 +1341,7 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
           <div class="vlo-fs-layers" role="group" aria-label="Camadas do radar em tela cheia">
             <label><input type="checkbox" data-vlo-fs-layer="show-planned">Plano SimBrief</label>
             <label><input type="checkbox" data-vlo-fs-layer="show-actual">Trajeto percorrido</label>
-            <label><input type="checkbox" data-vlo-fs-layer="show-fixes">Mostrar fixos</label>
+            <label title="Ativa somente os nomes; os pontos fazem parte da rota SimBrief."><input type="checkbox" data-vlo-fs-layer="show-fixes">Mostrar fixos</label>
             <label><input type="checkbox" data-vlo-fs-layer="show-hubs">Hubs Volar</label>
             <label><input type="checkbox" data-vlo-fs-layer="show-ivao">Tráfego IVAO</label>
             <label><input type="checkbox" data-vlo-fs-layer="show-ivao-logos">Logos das companhias</label>
@@ -1670,7 +1670,7 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
   }
   // O traçado é exibido SOMENTE após clique ou toque; hover mostra apenas o cartão resumido.
   let routeLayer = null;
-  let waypointLabelMarkers = []; // V7.6.20: pontos sempre visíveis; rótulos adaptáveis ao zoom
+  let waypointLabelMarkers = []; // V7.6.22: pontos acompanham a rota; nomes opcionais e adaptáveis ao zoom
   let pinnedFlightId = null;
   let airportIndex = null;
   let airportLoading = null;
@@ -2031,8 +2031,9 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
       L.polyline(fixes.map(p=>[p.lat,p.lon]),{color,weight:3.5,opacity:.98,interactive:false,
         dashArray:'8 6',lineJoin:'round'}).addTo(routeLayer);
       display=`Plano SimBrief: ${fixes.length} pontos`;
-      if(showFixes){
-        for(let i=0;i<fixes.length;i++){
+      // V7.6.22: pontos fazem parte do traçado SimBrief e são exibidos sempre.
+      // "Mostrar fixos" controla apenas os nomes (tooltips), não os nós da rota.
+      for(let i=0;i<fixes.length;i++){
           const fix=fixes[i],special=/^(TOD|TOC|T\/D|T\/C)$/i.test(fix.ident);
           const major=fix.type==='apt'||special||i===0||i===fixes.length-1;
           const label=safe(fixLabel(fix.ident));
@@ -2048,8 +2049,7 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
             color:'#082538',weight:1.8,opacity:1,
             fillColor:special?'#ffd19a':'#e6f9ff',fillOpacity:1,bubblingMouseEvents:false})
             .addTo(routeLayer);
-          waypointLabelMarkers.push({marker,label,name:String(fixLabel(fix.ident)),major,index:i,applied:null});
-        }
+          if(showFixes)waypointLabelMarkers.push({marker,label,name:String(fixLabel(fix.ident)),major,index:i,applied:null});
       }
     }else if(showPlanned){
       drawSimplified(f,color);
