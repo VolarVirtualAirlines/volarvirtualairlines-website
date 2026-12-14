@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <!-- V7.6.0 — SimBrief OFP Consultation | Base V7.5.0 preservada -->
 <!-- V7.6.1 — IVAO ATC Airspace: polígonos disponíveis e fallback dos marcadores; base V7.6.0 preservada -->
-<!-- V7.6.3 — Public IVAO ATC Airspaces | Base V7.6.2 preservada -->
+<!-- V7.6.7 — DEL+GND estrela composta de oito pontas; setor ATC preservado. -->
 <!-- V7.5.0 — Volar Flight Phase Intelligence | Base V7.4.8 preservada -->
 <!-- V7.4.8 — Unified Flight Progress Cards | Base V7.4.7 preservada -->
 <!-- V7.4.7 — NewSky Flight Progress | Base V7.4.6 preservada -->
@@ -688,6 +688,16 @@ main.vlo{
 .vlo .ivao-atc-option-dot{width:10px;height:10px;display:inline-block;border-radius:2px;background:#36d0ad;border:1px solid #99ffdf;flex:0 0 auto}
 .vlo .ivao-atc-map-icon{background:transparent;border:0}
 .vlo .ivao-atc-marker{display:inline-flex;align-items:center;justify-content:center;min-width:35px;max-width:90px;height:23px;padding:2px 5px;border-radius:5px;border:1px solid #76e9cb;background:#082c31ed;color:#b2ffec;font:800 10px/1 Inter,system-ui,sans-serif;box-shadow:0 2px 8px #0009;white-space:nowrap;letter-spacing:.015em}
+/* V7.6.6 — Delivery / Ground: estrelas de 4 pontas independentes (IVAO). */
+.vlo .ivao-atc-star-marker{display:inline-flex;align-items:center;justify-content:center;gap:2px;box-sizing:border-box;width:57px;height:24px;padding:1px 3px;border-radius:14px;background:#071d28f5;border:1px solid currentColor;box-shadow:0 2px 8px #000b;font:800 9px/1 Inter,system-ui,sans-serif;letter-spacing:.015em;white-space:nowrap}
+.vlo .ivao-atc-star-marker.del{color:#ffe166}
+.vlo .ivao-atc-star-marker.gnd{color:#ffa544}
+.vlo .ivao-atc-star-marker svg{display:block;flex:none;width:19px;height:19px;filter:drop-shadow(0 0 2px currentColor)}
+/* DEL + GND simultâneos: duas estrelas de quatro pontas superpostas, formando oito pontas. */
+.vlo .ivao-atc-star-marker.combo{width:80px;color:#ffe166;border-color:#f2b85b;gap:3px}
+.vlo .ivao-atc-star-marker.combo svg{width:23px;height:23px;filter:drop-shadow(0 0 3px #ffa54477)}
+
+
 .vlo .ivao-atc-popup-title{font-weight:800;color:#b2ffec;font-size:13px;margin-bottom:7px}
 .vlo .ivao-atc-popup-list{max-height:230px;overflow-y:auto;overscroll-behavior:contain}
 .vlo .ivao-atc-popup-item{border-top:1px solid #294c56;padding:6px 0}
@@ -1145,6 +1155,7 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
     color:#96bccc;font:11px/1.5 Inter,system-ui,sans-serif}
   @media(max-width:640px){.vlo-ofp-backdrop{padding:5px}.vlo-ofp-dialog{height:98dvh;border-radius:9px}
     .vlo-ofp-head{padding:10px}.vlo-ofp-brand{font-size:11px}}
+  /* V7.6.5 — ATC individuais; polígonos TWR existentes em vermelho. */
   /* V7.6.1 — setores IVAO: sobreposição discreta, sem bloquear aviões. */
   .vlo .ivao-atc-sector-pane{pointer-events:auto}
   .vlo .leaflet-popup.ivao-sector-popup .leaflet-popup-content-wrapper{
@@ -2623,8 +2634,10 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
   }
 
 
-  // V6.8.1 — Camada ATC. Apenas estações com posição geográfica válida.
-  // Marcadores próximos são agrupados para evitar sobreposição em aeroportos.
+  // V7.6.7 — Cada posição continua independente no feed IVAO.
+  // Na apresentação, DEL + GND do mesmo aeroporto dividem um único símbolo
+  // de 8 pontas e um popup com os DOIS callsigns e frequências.
+  // TWR / APP / CTR / DEP e posições não pareadas permanecem individuais.
   function ivaoAtcStatus(text,isError=false){
     const target=el('ivao-atc-layer-status');
     if(!target)return;
@@ -2632,38 +2645,94 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
     target.classList.toggle('error',isError);
   }
 
-  function atcGroupsInView(){
+  function atcStationsInView(){
     if(!map)return [];
-    const bounds=map.getBounds().pad(.12),groups=new Map();
-    for(const atc of ivaoAtcs){
-      if(!bounds.contains([atc.lat,atc.lon]))continue;
-      // Agrupamento visual em células de ~100m. Não altera a posição original do feed.
-      const key=atc.lat.toFixed(3)+','+atc.lon.toFixed(3);
-      if(!groups.has(key))groups.set(key,{key,lat:atc.lat,lon:atc.lon,stations:[]});
-      groups.get(key).stations.push(atc);
+    const bounds=map.getBounds().pad(.12),byAirport=new Map();
+    const online=ivaoAtcs.filter(atc=>atc?.callsign&&bounds.contains([atc.lat,atc.lon]));
+    // Agrupar DEL + GND apenas se compartilharem o ICAO de aeroporto.
+    for(const atc of online){
+      const role=String(atc.position||'').toUpperCase();
+      if(role!=='DEL'&&role!=='GND')continue;
+      const m=String(atc.callsign).toUpperCase().match(/^([A-Z]{4})_/);
+      if(!m)continue;
+      if(!byAirport.has(m[1]))byAirport.set(m[1],{DEL:[],GND:[]});
+      byAirport.get(m[1])[role].push(atc);
     }
-    return [...groups.values()];
+    const used=new Set(),display=[];
+    for(const [icao,roles] of byAirport){
+      roles.DEL.sort((a,b)=>a.callsign.localeCompare(b.callsign));
+      roles.GND.sort((a,b)=>a.callsign.localeCompare(b.callsign));
+      for(let i=0;i<Math.min(roles.DEL.length,roles.GND.length);i++){
+        const delivery=roles.DEL[i],ground=roles.GND[i];
+        used.add(delivery.callsign);used.add(ground.callsign);
+        // Chave estável: cada controlador continua identificado no popup.
+        display.push({atc:delivery,pairedAtc:ground,
+          key:'DEL_GND:'+icao+':'+delivery.callsign+':'+ground.callsign});
+      }
+    }
+    for(const atc of online){
+      if(!used.has(atc.callsign))display.push({atc,key:atc.callsign});
+    }
+    // Apenas dispersão visual quando vários marcadores estão na MESMA localização.
+    const byPosition=new Map();
+    for(const station of display){
+      const atc=station.atc;
+      const cell=atc.lat.toFixed(3)+','+atc.lon.toFixed(3);
+      if(!byPosition.has(cell))byPosition.set(cell,[]);
+      byPosition.get(cell).push(station);
+    }
+    const output=[];
+    for(const stations of byPosition.values()){
+      stations.sort((a,b)=>a.key.localeCompare(b.key));
+      const columns=Math.min(4,stations.length),rows=Math.ceil(stations.length/4);
+      stations.forEach((station,index)=>{
+        const row=Math.floor(index/4),col=index%4;
+        const countInRow=Math.min(columns,stations.length-row*4);
+        output.push({...station,
+          dx:Math.round((col-(countInRow-1)/2)*80),
+          dy:Math.round((row-(rows-1)/2)*31)});
+      });
+    }
+    return output;
   }
 
-  function atcMarkerIcon(group){
-    const label=group.stations.length===1?group.stations[0].position:'ATC '+group.stations.length;
-    const width=Math.max(38,Math.min(88,label.length*7+14));
-    return L.divIcon({className:'ivao-atc-map-icon',iconSize:[width,24],iconAnchor:[width/2,12],popupAnchor:[0,-12],
-      html:`<span class="ivao-atc-marker">${safe(label)}</span>`});
+  function atcMarkerIcon(station){
+    const atc=station.atc;
+    const label=String(atc.position||'ATC').toUpperCase();
+    const isGround=label==='GND',isDelivery=label==='DEL';
+    const isCombo=Boolean(station.pairedAtc);
+    const isStar=isGround||isDelivery||isCombo;
+    const width=isCombo?80:isStar?57:Math.max(38,Math.min(88,label.length*7+14));
+    const shape='M14 1 L18.5 9.5 L27 14 L18.5 18.5 L14 27 L9.5 18.5 L1 14 L9.5 9.5 Z';
+    const star=isCombo
+      ?'<svg viewBox="0 0 28 28" aria-hidden="true" focusable="false">'+
+        '<path d="'+shape+'" fill="#ffe166" stroke="#392b15" stroke-width=".7"/>'+
+        '<path d="'+shape+'" transform="rotate(45 14 14)" fill="#ffa544" stroke="#392b15" stroke-width=".7"/>'+
+        '</svg>'
+      :'<svg viewBox="0 0 28 28" aria-hidden="true" focusable="false">'+
+        '<path d="'+shape+'" fill="currentColor" stroke="#fff8" stroke-width="1"/></svg>';
+    const labelText=isCombo?'DEL/GND':label;
+    const markerClass=isCombo?'combo':isGround?'gnd':'del';
+    const html=isStar
+      ?`<span class="ivao-atc-star-marker ${markerClass}">${star}<span>${labelText}</span></span>`
+      :`<span class="ivao-atc-marker">${safe(label)}</span>`;
+    return L.divIcon({className:'ivao-atc-map-icon',iconSize:[width,24],
+      iconAnchor:[width/2-station.dx,12-station.dy],
+      popupAnchor:[station.dx,station.dy-15],html});
   }
 
-  function atcPopupHtml(group){
+  function atcPopupHtml(atc,pairedAtc=null){
     const names={DEL:'Autorização',GND:'Solo',TWR:'Torre',APP:'Aproximação',DEP:'Saída',CTR:'Centro',FSS:'Serviço de voo'};
-    const stations=group.stations.slice().sort((a,b)=>a.callsign.localeCompare(b.callsign));
-    const rows=stations.map(atc=>{
-      const kind=names[atc.position]||atc.position;
-      const freq=atc.frequency?safe(atc.frequency)+' MHz':'Frequência não informada';
-      return `<div class="ivao-atc-popup-item"><strong>${safe(atc.callsign)}</strong><br>`+
-        `<span>${safe(kind)} (${safe(atc.position)}) · ${freq}</span></div>`;
+    const positions=pairedAtc?[atc,pairedAtc]:[atc];
+    const title=positions.map(item=>safe(item.callsign)).join(' + ');
+    const cards=positions.map(item=>{
+      const kind=names[item.position]||item.position;
+      const freq=item.frequency?safe(item.frequency)+' MHz':'Frequência não informada';
+      return `<div class="ivao-atc-popup-item"><strong>${safe(kind)} (${safe(item.position)}) · ${safe(item.callsign)}</strong><br><span>${freq}</span></div>`;
     }).join('');
-    return `<div class="ivao-atc-popup-title">IVAO · ${stations.length} ${stations.length===1?'posição ATC online':'posições ATC online'}</div>`+
-      `<div class="ivao-atc-popup-list">${rows}</div>`+
-      `<div class="ivao-atc-popup-note">Informações da rede IVAO · posição aproximada no mapa</div>`;
+    return `<div class="ivao-atc-popup-title">IVAO · ${title}</div>`+
+      `<div class="ivao-atc-popup-list">${cards}</div>`+
+      `<div class="ivao-atc-popup-note">${pairedAtc?'Dois controladores conectados':'Controlador conectado'} · posição geográfica aproximada</div>`;
   }
 
   /* ============================================================
@@ -2678,7 +2747,7 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
   function atcSectorColor(atc){
     const type=atcSectorType(atc);
     return type==='CTR'?'#50a7ff':type==='APP'||type==='DEP'?'#b48cff':
-      type==='TWR'?'#5bd9c6':'#8ca5ba';
+      type==='TWR'?'#ff5263':'#8ca5ba';
   }
   // A fonte "sector" e a geometria GeoJSON seguem [longitude, latitude].
   // O módulo normaliza para [latitude, longitude] exigido pelo Leaflet.
@@ -2770,6 +2839,12 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
         if(!ivaoAtcSectorLayer.hasLayer(polygon))ivaoAtcSectorLayer.addLayer(polygon);
       }else if(ivaoAtcSectorLayer.hasLayer(polygon))ivaoAtcSectorLayer.removeLayer(polygon);
     }
+    // Garantir que a delimitação vermelha de torre fique visível sobre APP/CTR.
+    for(const atc of ivaoAtcs){
+      if(atcSectorType(atc)!=='TWR')continue;
+      const tower=ivaoAtcSectorLayersByCallsign.get(atc.callsign);
+      if(tower&&ivaoAtcSectorLayer.hasLayer(tower))tower.bringToFront();
+    }
     for(const [callsign,polygon] of ivaoAtcSectorLayersByCallsign){
       if(!seen.has(callsign)){
         ivaoAtcSectorLayer.removeLayer(polygon);
@@ -2831,22 +2906,25 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
 
   function renderIvaoAtc(){
     if(!map||!ivaoAtcMarkerLayer||!el('show-ivao-atc').checked)return;
-    const groups=atcGroupsInView(),seen=new Set();
-    for(const group of groups){
-      seen.add(group.key);
-      let marker=ivaoAtcMarkersByKey.get(group.key);
+    const stations=atcStationsInView(),seen=new Set();
+    for(const station of stations){
+      const atc=station.atc;
+      const key=station.key;
+      seen.add(key);
+      let marker=ivaoAtcMarkersByKey.get(key);
       if(marker){
-        marker.setLatLng([group.lat,group.lon]);
-        marker.setIcon(atcMarkerIcon(group));
-        marker.setPopupContent(atcPopupHtml(group));
+        marker.setLatLng([atc.lat,atc.lon]);
+        marker.setIcon(atcMarkerIcon(station));
+        marker.setPopupContent(atcPopupHtml(atc,station.pairedAtc));
         continue;
       }
-      marker=L.marker([group.lat,group.lon],{
-        icon:atcMarkerIcon(group),pane:'ivaoPane',keyboard:true,title:group.stations.length+' IVAO ATC online'
-      }).bindPopup(atcPopupHtml(group),{className:'ivao-popup ivao-atc-popup',maxWidth:320});
+      marker=L.marker([atc.lat,atc.lon],{
+        icon:atcMarkerIcon(station),pane:'ivaoPane',keyboard:true,
+        title:station.pairedAtc?atc.callsign+' + '+station.pairedAtc.callsign:key+(atc.frequency?' · '+atc.frequency+' MHz':'')
+      }).bindPopup(atcPopupHtml(atc,station.pairedAtc),{className:'ivao-popup ivao-atc-popup',maxWidth:320});
       marker.on('click',event=>{if(event.originalEvent)L.DomEvent.stopPropagation(event.originalEvent);});
       marker.addTo(ivaoAtcMarkerLayer);
-      ivaoAtcMarkersByKey.set(group.key,marker);
+      ivaoAtcMarkersByKey.set(key,marker);
     }
     for(const [key,marker] of ivaoAtcMarkersByKey){
       if(!seen.has(key)){
