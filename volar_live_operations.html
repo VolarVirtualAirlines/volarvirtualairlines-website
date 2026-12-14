@@ -794,19 +794,19 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
    Um painel discreto reutiliza os mesmos controles da página;
    não duplica lógica de tráfego, rotas, polígonos ou filtros.
    ============================================================ */
-.vlo .map-wrap .vlo-fs-filters{position:absolute;top:12px;left:14px;z-index:1400;display:none;max-width:calc(100% - 85px);font-family:Inter,system-ui,sans-serif}
+.vlo .map-wrap .vlo-fs-filters{position:absolute;top:12px;right:62px;left:auto;z-index:1400;display:none;max-width:calc(100% - 135px);font-family:Inter,system-ui,sans-serif}
 .vlo .map-wrap:fullscreen .vlo-fs-filters,
 .vlo .map-wrap:-webkit-full-screen .vlo-fs-filters,
 .vlo .map-wrap.vlo-map-fullscreen-fallback .vlo-fs-filters{display:block}
 .vlo .map-wrap.vlo-telemetry-open:fullscreen .vlo-fs-filters,
 .vlo .map-wrap.vlo-telemetry-open:-webkit-full-screen .vlo-fs-filters,
-.vlo .map-wrap.vlo-map-fullscreen-fallback.vlo-telemetry-open .vlo-fs-filters{left:calc(var(--vlo-telemetry-width) + 14px)}
+.vlo .map-wrap.vlo-map-fullscreen-fallback.vlo-telemetry-open .vlo-fs-filters{right:62px;left:auto}
 .vlo .vlo-fs-filters-toggle{display:flex;gap:9px;align-items:center;justify-content:center;min-height:40px;padding:0 13px;background:#102b40f2;border:1px solid #42718c;border-radius:10px;color:#e9faff;font-size:12px;font-weight:800;box-shadow:0 5px 18px #0009;backdrop-filter:blur(9px)}
 .vlo .vlo-fs-filters-toggle i:first-child{color:#53e4eb}
 .vlo .vlo-fs-filters-toggle:hover,.vlo .vlo-fs-filters-toggle[aria-expanded="true"]{background:#19425a;border-color:#21d6d7}
 .vlo .vlo-fs-filters-toggle .vlo-fs-chevron{font-size:10px;color:#9dc2d6;transition:transform .15s}
 .vlo .vlo-fs-filters-toggle[aria-expanded="true"] .vlo-fs-chevron{transform:rotate(180deg)}
-.vlo .vlo-fs-filters-panel{width:min(410px,calc(100vw - 32px));max-height:min(74dvh,565px);overflow-y:auto;overscroll-behavior:contain;margin-top:8px;padding:15px;background:#081b2ced;border:1px solid #3a5c75;border-radius:13px;box-shadow:0 15px 40px #000c;color:#e7f6ff;backdrop-filter:blur(14px);scrollbar-width:thin;scrollbar-color:#416a80 #10273b}
+.vlo .vlo-fs-filters-panel{width:min(410px,calc(100vw - 32px));max-height:min(74dvh,565px);overflow-y:auto;overscroll-behavior:contain;margin-top:8px;margin-left:auto;padding:15px;background:#081b2ced;border:1px solid #3a5c75;border-radius:13px;box-shadow:0 15px 40px #000c;color:#e7f6ff;backdrop-filter:blur(14px);scrollbar-width:thin;scrollbar-color:#416a80 #10273b}
 .vlo .vlo-fs-filters-panel[hidden]{display:none!important}
 .vlo .vlo-fs-filters-heading{display:block;color:#8dcadc;font-size:10px;font-weight:850;letter-spacing:.08em;text-transform:uppercase;margin:1px 0 9px}
 .vlo .vlo-fs-companies{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-bottom:16px}
@@ -827,7 +827,7 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
   .vlo .map-wrap.vlo-telemetry-open .vlo-fs-filters-panel{position:absolute;right:0;width:min(340px,calc(100vw - 24px))}
 }
 @media(max-width:540px){
-  .vlo .map-wrap .vlo-fs-filters{left:9px;top:9px}
+  .vlo .map-wrap .vlo-fs-filters{right:55px;left:auto;top:9px;max-width:calc(100% - 64px)}
   .vlo .vlo-fs-filters-toggle{min-height:37px;padding:0 10px;font-size:11px}
   .vlo .vlo-fs-filters-panel{width:min(340px,calc(100vw - 18px));padding:11px;max-height:67dvh}
   .vlo .vlo-fs-layers{grid-template-columns:1fr 1fr;gap:5px}
