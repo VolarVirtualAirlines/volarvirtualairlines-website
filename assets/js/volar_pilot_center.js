@@ -1,4 +1,4 @@
-/* VOLAR PILOT CENTER V1.7.4 — Volar Awards Gallery | Header Alignment */
+/* VOLAR PILOT CENTER V1.7.5 — Premium Experience Badge */
 document.addEventListener('DOMContentLoaded', async () => {
   const $ = (id) => document.getElementById(id);
   const esc = (v) => String(v ?? '—').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
