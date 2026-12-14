@@ -1,4 +1,4 @@
-/* VOLAR Weather Intelligence | Runway Wind v1.1
+/* VOLAR Weather Intelligence | Runway Wind v1.2
    NOAA METAR (true wind) + OurAirports runway true headings.
    Advisory ONLY: not ATIS/ATC, not verified operational runway. */
 (function (root) {
@@ -74,30 +74,42 @@
     const fmt=n=>Number(n).toFixed(2);
     const aLabel=name=>safe(name||'');
     let ticks='';
-    for(let d=0;d<360;d+=10){
-      const major=d%30===0,[x1,y1]=point(137,d),[x2,y2]=point(major?151:144,d);
-      ticks+='<line x1="'+fmt(x1)+'" y1="'+fmt(y1)+'" x2="'+fmt(x2)+'" y2="'+fmt(y2)+'" stroke="'+(major?'#729bb3':'#355b76')+'" stroke-width="'+(major?1.7:1)+'"/>';
+    for(let d=0;d<360;d+=5){
+      const major=d%30===0,medium=!major&&d%10===0;
+      const [x1,y1]=point(136,d),[x2,y2]=point(major?151:(medium?146:142),d);
+      ticks+='<line x1="'+fmt(x1)+'" y1="'+fmt(y1)+'" x2="'+fmt(x2)+'" y2="'+fmt(y2)+'" stroke="'+(major?'#6f93aa':(medium?'#486b82':'#31566e'))+'" stroke-width="'+(major?1.6:(medium?1.15:.85))+'"/>';
     }
+    let numbers='';
+    const bearingLabels=[{b:330,t:'33'},{b:30,t:'3'},{b:60,t:'6'},{b:120,t:'12'},{b:150,t:'15'},{b:210,t:'21'},{b:240,t:'24'},{b:300,t:'30'}];
+    bearingLabels.forEach(({b,t})=>{
+      const [x,y]=point(121,b);
+      numbers+='<text x="'+fmt(x)+'" y="'+fmt(y+7)+'" text-anchor="middle" font-size="12" fill="#86a9bd" opacity=".95">'+t+'</text>';
+    });
     const label=(bearing,name)=>{
       if(!name)return '';
-      const [x,y]=point(110,bearing),[ox,oy]=point(16,bearing+90);
-      const w=Math.max(32,String(name).length*9+12);
+      const [x,y]=point(108,bearing),[ox,oy]=point(18,bearing+90);
+      const w=Math.max(36,String(name).length*9+12);
       return '<g transform="translate('+fmt(x+ox-180)+' '+fmt(y+oy-180)+')">'+
-        '<rect x="'+fmt(-w/2)+'" y="-13" width="'+fmt(w)+'" height="26" rx="7" fill="#0e3047" stroke="#81c2e2" stroke-width="1"/>'+
-        '<text text-anchor="middle" dominant-baseline="middle" fill="#ebfaff" font-size="12" font-weight="800">'+aLabel(name)+'</text></g>';
+        '<rect x="'+fmt(-w/2)+'" y="-13" width="'+fmt(w)+'" height="26" rx="7" fill="#123652" stroke="#8fd3f4" stroke-width="1"/>'+
+        '<text text-anchor="middle" dominant-baseline="middle" fill="#effcff" font-size="12" font-weight="800">'+aLabel(name)+'</text></g>';
     };
-    const [windStartX,windStartY]=point(150,from);
-    const [windEndX,windEndY]=point(150,to);
+    const [windStartX,windStartY]=point(148,from);
+    const [windEndX,windEndY]=point(148,to);
+    // MetaTAF-like visual expectation from the user: threshold identifiers displayed
+    // in the visual direction of operation. This intentionally places the preferred
+    // runway ident on the opposite side of the threshold geometry for easier reading.
     const preferred=aLabel(data.best.ident),opposite=aLabel(data.best.other);
+    const preferredBearing=degrees(heading+180), oppositeBearing=heading;
     return '<div class="vrw-compass" role="img" aria-label="Rosa dos ventos: pista '+preferred+
       ', rumo verdadeiro '+Math.round(heading)+' graus. Vento vem de '+Math.round(from)+
       ' graus e sopra para '+Math.round(to)+' graus, cruzando o eixo da pista.">'+
       '<div class="vrw-compass-title">ORIENTAÇÃO DA PISTA E VENTO</div>'+
       '<svg viewBox="0 0 360 360" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">'+
-      '<defs><marker id="vrw-compass-tip" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">'+
+      '<defs><marker id="vrw-compass-tip" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto">'+
       '<path d="M0 0 L10 5 L0 10 Z" fill="#ffd17b"/></marker></defs>'+
       '<circle cx="180" cy="180" r="153" fill="#0b253a" stroke="#376480" stroke-width="1.4"/>'+
-      '<circle cx="180" cy="180" r="136" fill="none" stroke="#254f6a" stroke-width="1"/>'+ticks+
+      '<circle cx="180" cy="180" r="136" fill="none" stroke="#254f6a" stroke-width="1"/>'+
+      '<line x1="180" y1="28" x2="180" y2="332" stroke="#31586f" stroke-width="1.2" opacity=".9"/>'+ticks+numbers+
       '<text x="180" y="18" text-anchor="middle" font-size="21" fill="#e7f6ff">N</text>'+
       '<text x="344" y="188" text-anchor="middle" font-size="20" fill="#aecad9">E</text>'+
       '<text x="180" y="355" text-anchor="middle" font-size="20" fill="#aecad9">S</text>'+
@@ -106,13 +118,11 @@
       '<rect x="161" y="76" width="38" height="208" rx="4" fill="#071017" stroke="#e8f3fb" stroke-width="2"/>'+
       '<path d="M180 93 L180 267" stroke="#f3f8fb" stroke-width="2.5" stroke-dasharray="12 11"/>'+
       '<path d="M164 91 H196 M164 94 H196 M164 97 H196 M164 263 H196 M164 266 H196 M164 269 H196" stroke="#fff" stroke-width="2"/>'+
-      '</g>'+label(heading,preferred)+label(degrees(heading+180),opposite)+
-      // Linha e seta contínuas atravessam a cabeceira. A seta sempre aponta
-      // para a direção PARA ONDE o vento sopra, não para a direção METAR.
-      '<line x1="'+fmt(windStartX)+'" y1="'+fmt(windStartY)+'" x2="'+fmt(windEndX)+'" y2="'+fmt(windEndY)+
-      '" stroke="#ffd17b" stroke-width="2.9" stroke-linecap="round" opacity=".98" marker-end="url(#vrw-compass-tip)"/>'+
+      '</g>'+
+      label(preferredBearing,preferred)+label(oppositeBearing,opposite)+
+      '<line x1="'+fmt(windStartX)+'" y1="'+fmt(windStartY)+'" x2="'+fmt(windEndX)+'" y2="'+fmt(windEndY)+'" stroke="#ffd17b" stroke-width="3" stroke-linecap="round" opacity=".98" marker-end="url(#vrw-compass-tip)"/>'+
       '</svg><div class="vrw-compass-caption"><span><i></i>Vento</span><span class="runway"><i></i>Eixo da pista</span></div>'+
-      '<div class="vrw-compass-foot">Vem de '+Math.round(from)+'° · sopra para '+Math.round(to)+'° · Rumos verdadeiros</div></div>';
+      '<div class="vrw-compass-foot">Vento vindo de '+Math.round(from)+'° · fluxo para '+Math.round(to)+'° · Rumos verdadeiros</div></div>';
   }
   root.VolarRunwayWind={load,compute,panel,compass};
 })(window);
