@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <!-- V7.6.0 — SimBrief OFP Consultation | Base V7.5.0 preservada -->
 <!-- V7.6.1 — IVAO ATC Airspace: polígonos disponíveis e fallback dos marcadores; base V7.6.0 preservada -->
+<!-- V7.6.21 — Enhanced Waypoint Markers: nós dos fixos com halo discreto acima das rotas. -->
 <!-- V7.6.12 — Filtros de companhia e camadas também no fullscreen, sincronizados com V7.6.11. -->
 <!-- V7.6.11 — ATC: DEL/GND tags sem ícones, TWR tag vermelha; estrelas amplas e círculos preservados. -->
 <!-- V7.5.0 — Volar Flight Phase Intelligence | Base V7.4.8 preservada -->
@@ -2035,8 +2036,17 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
           const fix=fixes[i],special=/^(TOD|TOC|T\/D|T\/C)$/i.test(fix.ident);
           const major=fix.type==='apt'||special||i===0||i===fixes.length-1;
           const label=safe(fixLabel(fix.ident));
-          const marker=L.circleMarker([fix.lat,fix.lon],{radius:major?4.8:3.4,color:'#07202b',weight:1.5,
-            fillColor:special?'#ffb46f':color,fillOpacity:1,bubblingMouseEvents:false})
+          // V7.6.21: halo leve e centro luminoso, independentes da cor das linhas.
+          // Ambos ficam em uma pane superior às rotas, inclusive ao trecho percorrido,
+          // desenhado adiante. O ponto geográfico e a tooltip não se deslocam.
+          const latlng=[fix.lat,fix.lon];
+          L.circleMarker(latlng,{pane:'waypointPane',radius:major?7.1:6.1,
+            color:special?'#ffd09b':'#86d7f0',weight:1,opacity:.42,
+            fillColor:special?'#ffc17d':'#79cbe9',fillOpacity:.17,interactive:false})
+            .addTo(routeLayer);
+          const marker=L.circleMarker(latlng,{pane:'waypointPane',radius:major?4.9:4.0,
+            color:'#082538',weight:1.8,opacity:1,
+            fillColor:special?'#ffd19a':'#e6f9ff',fillOpacity:1,bubblingMouseEvents:false})
             .addTo(routeLayer);
           waypointLabelMarkers.push({marker,label,name:String(fixLabel(fix.ident)),major,index:i,applied:null});
         }
@@ -2419,6 +2429,9 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
     }).addTo(map);
     // A rota fica sobre as cartas e abaixo dos ícones das aeronaves.
     routeLayer=L.layerGroup().addTo(map);
+    // V7.6.21: pane exclusiva para os nós dos fixos, acima dos dois traçados
+    // (planejado/percorrido), mas abaixo das aeronaves e identificações ATC.
+    map.createPane('waypointPane').style.zIndex='575';
     createHubLayer();
     // IVAO fica abaixo dos marcadores institucionais VVX/VAX.
     // V7.6.1: setores abaixo das aeronaves, mas acima da base cartográfica.
