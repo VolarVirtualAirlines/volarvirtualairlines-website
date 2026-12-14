@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <!-- V7.6.0 — SimBrief OFP Consultation | Base V7.5.0 preservada -->
 <!-- V7.6.1 — IVAO ATC Airspace: polígonos disponíveis e fallback dos marcadores; base V7.6.0 preservada -->
-<!-- V7.6.30 — Waypoint Turquoise & Labels on by Default: textos turquesa luminosos, Mostrar fixos selecionado ao abrir; demais funcionalidades preservadas. -->
+<!-- V7.6.31 — Weather Wind Flow Compass: METAR com rosa dos ventos compartilhada e fluxo corrigido; mantém fixos turquesa ativados por padrão da V7.6.30. -->
 <!-- V7.6.29 — Waypoint Label Contrast Refinement: fixos dourados com contorno escuro, preservando o posicionamento lateral. -->
 <!-- V7.6.26 — METAR NOAA: corrige fechamento da janela no modo normal e fullscreen. -->
 <!-- V7.6.24 — Live Refresh Countdown · base V7.6.23; marcadores DEP/ARR preservados. -->
@@ -1342,6 +1342,26 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
 .vrw-empty{color:#d5e3ee}
 .vrw-extra{color:#d6e9f4}
 @media(max-width:460px){.vrw-grid{grid-template-columns:1fr}.vrw-ident{font-size:25px}}
+
+/* V7.6.31 — Rosa dos ventos compartilhada: seta no sentido real do escoamento. */
+.vlo-metar-dialog{width:min(795px,100%);max-height:min(92dvh,860px)}
+.vrw-runway-layout{display:grid;grid-template-columns:minmax(0,1fr) 265px;align-items:center;gap:14px}
+.vrw-runway-summary{min-width:0}
+.vrw-compass{border:1px solid #456077;border-radius:13px;padding:9px 10px;
+  background:radial-gradient(circle at center,#123753 0%,#0a2337 65%,#07192b 100%)}
+.vrw-compass-title{text-align:center;font-size:10px;font-weight:800;letter-spacing:.09em;color:#e8edf8}
+.vrw-compass svg{display:block;max-width:260px;width:100%;aspect-ratio:1;margin:auto}
+.vrw-compass-caption{display:flex;align-items:center;justify-content:center;gap:11px;
+  color:#b3cbda;font-size:10px;flex-wrap:wrap}
+.vrw-compass-caption span{display:inline-flex;align-items:center;gap:5px}
+.vrw-compass-caption i{display:inline-block;width:14px;height:3px;border-radius:3px;background:#ffd17b}
+.vrw-compass-caption .runway i{background:#e9f4ff}
+.vrw-compass-foot{text-align:center;font-size:10px;line-height:1.45;color:#99bdcf;margin-top:5px}
+@media(max-width:700px){
+ .vrw-runway-layout{grid-template-columns:1fr;gap:12px}
+ .vlo-metar-dialog{width:min(590px,100%)}
+ .vrw-compass{width:min(100%,350px);margin:auto}
+}
 </style>
   <link rel="stylesheet" href="assets/js/raov-modal.css">
   <script src="assets/js/volar-runway-wind.js" defer></script>
@@ -3966,12 +3986,18 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
     try{
       if(!window.VolarRunwayWind)throw Error('Módulo de pistas indisponível');
       const preliminary=window.VolarRunwayWind.compute(m,{runways:[]});
-      if(preliminary.status!=='missing'){target.innerHTML=window.VolarRunwayWind.panel(m,{runways:[]});return;}
+      if(preliminary.status!=='missing'){target.classList.remove('vrw-runway-layout');target.innerHTML=window.VolarRunwayWind.panel(m,{runways:[]});return;}
       const runways=await window.VolarRunwayWind.load(code);
       if(requestId!==vloMetarRequest||dialog.hidden||!target.isConnected)return;
-      target.innerHTML=window.VolarRunwayWind.panel(m,runways);
+      // Mesmo diagrama do Weather Center, com direção da seta corrigida.
+      const windData=window.VolarRunwayWind.compute(m,runways);
+      const diagram=window.VolarRunwayWind.compass(windData);
+      target.classList.toggle('vrw-runway-layout',Boolean(diagram));
+      target.innerHTML=diagram?'<div class="vrw-runway-summary">'+window.VolarRunwayWind.panel(m,runways)+'</div>'+diagram:
+        window.VolarRunwayWind.panel(m,runways);
     }catch(error){
       if(requestId!==vloMetarRequest||dialog.hidden||!target.isConnected)return;
+      target.classList.remove('vrw-runway-layout');
       target.innerHTML='<div class="vrw-subtitle">PISTA MAIS FAVORÁVEL AO VENTO</div><p class="vrw-empty">Dados de pistas temporariamente indisponíveis. O METAR continua disponível.</p>';
     }
   }
