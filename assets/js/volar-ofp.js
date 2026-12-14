@@ -103,6 +103,8 @@
       notice.append(a);
     }
   }
+  // Única checagem de acesso: sessão do visitante no NewSky.
+  // Usamos a consulta autenticada do próprio voo, como no RAOV.
   async function authorizedFlight({flightId}){
     let response;
     try{
@@ -110,25 +112,25 @@
         method:'GET',credentials:'include',cache:'no-store',headers:{Accept:'application/json'}
       });
     }catch{
-      const error=new Error('Não foi possível consultar sua sessão no NewSky. Verifique a conexão ou as permissões de cookies entre os sites; não é possível afirmar que faltou login.');
-      error.code='NETWORK';throw error;
+      const e=new Error('Não foi possível verificar sua sessão NewSky. Confira se o navegador permite a consulta entre sites e tente novamente.');
+      e.code='NETWORK';throw e;
     }
     const body=await response.json().catch(()=>null);
     if(response.status===401||body?.statusCode===401||body?.error==='Unauthorized'){
-      const e=new Error('Para consultar o OFP, faça login na sua conta do NewSky e tente novamente.');e.code='LOGIN';throw e;
+      const e=new Error('Para consultar o OFP, entre na sua conta NewSky e tente novamente.');
+      e.code='LOGIN';throw e;
     }
-    if(response.status===403||body?.statusCode===403){
-      const e=new Error('Sua conta NewSky não tem permissão para consultar os dados deste voo.');e.code='DENIED';throw e;
+    if(!response.ok){
+      const e=new Error('O NewSky não disponibilizou os dados do voo nesta sessão (HTTP '+response.status+').');
+      e.code='NEWSKY';throw e;
     }
-    if(!response.ok){const e=new Error(`O NewSky não disponibilizou o voo (HTTP ${response.status}).`);e.code='NEWSKY';throw e;}
-    if(!body||body._id!==flightId||!body.pilot?._id){
-      const e=new Error('Não foi possível confirmar os dados do voo na sessão NewSky.');e.code='INVALID';throw e;
-    }
-    const userId=txt(body?.ofp?.content?.params?.user_id);
+    const f=body?.flight||body;
+    const userId=txt(f?.ofp?.content?.params?.user_id);
     if(!PILOT_ID.test(userId)){
-      const e=new Error('O NewSky não informou o SimBrief Pilot ID para este voo.');e.code='NO_ID';throw e;
+      const e=new Error('Este voo não possui SimBrief Pilot ID disponível no NewSky.');
+      e.code='NO_ID';throw e;
     }
-    return {userId,flightId:body._id,pilotId:txt(body.pilot._id)};
+    return {userId};
   }
   // Frame sandboxed: HTML LIDO original em documento isolado, sem scripts e sem origem compartilhada.
   function showPlan(plan){
@@ -146,14 +148,13 @@
     notice.hidden=true;frame.hidden=false;
     subtitle.textContent=`${plan.callsign||'SimBrief'} · ${plan.dep} → ${plan.arr} · ${plan.layout||'OFP'}`;
   }
-  async function fetchLatest(info,auth){
+  async function fetchLatest(userId){
     const controller=new AbortController();
     const timer=setTimeout(()=>controller.abort(),26000);
     try{
       const response=await fetch(API,{method:'POST',cache:'no-store',credentials:'same-origin',
         headers:{'Content-Type':'application/json',Accept:'application/json'},signal:controller.signal,
-        body:JSON.stringify({flightId:info.flightId,airline:info.airline,
-          pilotId:auth.pilotId,simbriefUserId:auth.userId,departure:info.dep,destination:info.arr})});
+        body:JSON.stringify({simbriefUserId:userId})});
       const data=await response.json().catch(()=>({}));
       if(!response.ok||data.error)throw Error(data.error||`SimBrief indisponível (HTTP ${response.status}).`);
       return data;
@@ -164,23 +165,21 @@
     const key=`${info.airline}:${info.flightId}`;
     const isCurrent=()=>backdrop&&!backdrop.hidden&&sequence===openSequence&&currentKey===key;
     try{
-      // A sessão é sempre verificada novamente em cada clique; não usar cache para autenticação.
+      // Consulta a sessão NewSky EM CADA clique, mesmo se o OFP estiver em cache.
       const auth=await authorizedFlight(info);
       if(!isCurrent())return;
-      const cacheKey=`${key}:${auth.pilotId}:${auth.userId}`;
+      const cacheKey=`${key}:${auth.userId}`;
       let data=cache.get(cacheKey);
       if(!data||data.expire<Date.now()){
-        message('Recuperando o último OFP gerado no SimBrief...');
+        message('Recuperando o último OFP do piloto no SimBrief...');
         let task=pending.get(cacheKey);
-        if(!task){task=fetchLatest(info,auth);pending.set(cacheKey,task);}
+        if(!task){task=fetchLatest(auth.userId);pending.set(cacheKey,task);}
         try{data={plan:await task,expire:Date.now()+CACHE_MS};cache.set(cacheKey,data);}
         finally{pending.delete(cacheKey);}
       }
       if(!isCurrent())return;
       showPlan(data.plan);
-    }catch(e){
-      if(isCurrent())message(e.message||'Não foi possível consultar o OFP.',true,e.code==='LOGIN');
-    }
+    }catch(e){if(isCurrent())message(e.message||'Não foi possível consultar o OFP.',true,e.code==='LOGIN');}
   }
   document.addEventListener('click',event=>{
     if(!(event.target instanceof Element))return;
