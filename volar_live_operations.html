@@ -1176,25 +1176,34 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
   .vlo .vlo-fc-status.status-descent,.vlo .vlo-fc-status.status-approach{background:#3f3020;border-color:#947247}
   .vlo .vlo-fc-status.status-stale{color:#ffdb9d}
 
-  /* V7.6.0 - OFP sob demanda; sem alterar botões/cards homologados. */
-  .vlo .vlo-ofp-card-shell{width:100%;min-width:0;display:flex;flex:0 0 auto;flex-direction:column;
-    border-radius:11px;overflow:hidden}
+  /* V7.6.16 — OFP no interior visual do card, com botão-irmão (HTML válido). */
+  .vlo .vlo-ofp-card-shell{position:relative;width:100%;min-width:0;flex:0 0 auto}
   .vlo .vlo-ofp-card-shell>.flight,.vlo .vlo-ofp-card-shell>.vlo-fc-card{
-    width:100%;border-radius:11px 11px 0 0;flex:none}
-  .vlo .vlo-ofp-card-actions{display:flex;justify-content:flex-end;gap:8px;
-    padding:5px 9px 7px;border:1px solid #29485e;border-top:0;
-    border-radius:0 0 10px 10px;background:#0a2031}
-  .vlo .vlo-ofp-trigger{display:inline-flex;align-items:center;justify-content:center;gap:7px;
-    min-height:27px;padding:5px 10px;border:1px solid #39718a;border-radius:7px;
+    width:100%;border-radius:11px;flex:none}
+  .vlo .vlo-ofp-trigger{display:inline-flex;align-items:center;justify-content:center;gap:6px;
+    min-height:27px;padding:5px 9px;border:1px solid #39718a;border-radius:7px;
     background:#14394c;color:#a7f4f5;font:800 10px Inter,system-ui,sans-serif;
     letter-spacing:.015em;white-space:nowrap;cursor:pointer}
   .vlo .vlo-ofp-trigger:hover{background:#1b4c62;border-color:#21d6d7;color:white}
   .vlo .vlo-ofp-trigger:focus-visible{outline:2px solid #21d6d7;outline-offset:2px}
   .vlo .vlo-ofp-trigger:disabled{opacity:.6;cursor:wait}
+  .vlo .vlo-ofp-card-shell>.vlo-ofp-trigger{
+    position:absolute;z-index:3;top:8px;right:58px;min-height:23px;
+    padding:3px 7px;font-size:9px;box-shadow:0 2px 6px #0005}
+  .vlo .vlo-ofp-card-shell>.vlo-ofp-trigger .vlo-ofp-short-label{display:none}
+  .vlo .vlo-fc-list>.vlo-ofp-card-shell{flex:0 0 auto}
+  .vlo .vlo-fc-list>.vlo-ofp-card-shell>.vlo-fc-card{padding-bottom:11px}
+  .vlo .vlo-fc-list .vlo-ofp-card-shell>.vlo-ofp-trigger{
+    top:11px;right:79px;min-height:22px;padding:3px 6px;font-size:9px}
+  .vlo .vlo-fc-list .vlo-ofp-card-shell>.vlo-ofp-trigger .vlo-ofp-full-label{display:none}
+  .vlo .vlo-fc-list .vlo-ofp-card-shell>.vlo-ofp-trigger .vlo-ofp-short-label{display:inline}
   .vlo .vlo-ts-ofp-action{margin:2px 0 15px}
   .vlo .vlo-ts-ofp-action .vlo-ofp-trigger{width:100%;min-height:34px;font-size:11px}
-  .vlo .vlo-fc-list>.vlo-ofp-card-shell{flex:0 0 auto}
-  .vlo .vlo-fc-list>.vlo-ofp-card-shell>.vlo-fc-card{padding-bottom:8px}
+  @media(max-width:480px){
+    .vlo .flights .vlo-ofp-card-shell>.vlo-ofp-trigger{right:50px;top:9px;padding:3px 6px}
+    .vlo .flights .vlo-ofp-card-shell>.vlo-ofp-trigger .vlo-ofp-full-label{display:none}
+    .vlo .flights .vlo-ofp-card-shell>.vlo-ofp-trigger .vlo-ofp-short-label{display:inline}
+  }
   /* Modal é inserido no body, ou dentro do elemento fullscreen nativo. */
   .vlo-ofp-backdrop[hidden]{display:none!important}
   .vlo-ofp-backdrop{position:fixed;inset:0;z-index:2147483640;
@@ -3573,8 +3582,8 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
       label==='NEWSKY'?'rede-newsky':'rede-outra';
     return {label,cssClass};
   }
-  // V7.6.0 — Botão separado do card (HTML nunca aninha <button>).
-  // O próprio NewSky autoriza a leitura no clique, como no RAOV.
+  // V7.6.16 — Botão OFP visualmente DENTRO do card, mas irmão no DOM.
+  // Nunca aninhamos <button> dentro do botão que seleciona a aeronave.
   function ofpActionButton(f){
     if(!f || f.sourceStale || !/^[a-f0-9]{24}$/i.test(f.newskyId) ||
       ['closed','landed'].includes(f.operationalStatus?.key))return null;
@@ -3585,7 +3594,7 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
     action.dataset.ofpDeparture=f.dep;
     action.dataset.ofpDestination=f.arr;
     action.dataset.ofpCallsign=f.callsign;
-    action.innerHTML='<i class="fas fa-file-alt" aria-hidden="true"></i> Consultar OFP';
+    action.innerHTML='<i class="fas fa-file-alt" aria-hidden="true"></i> <span class="vlo-ofp-full-label">Consultar OFP</span><span class="vlo-ofp-short-label">OFP</span>';
     action.title='Consultar o último planejamento SimBrief do piloto';
     action.setAttribute('aria-label','Consultar OFP SimBrief de '+f.callsign);
     return action;
@@ -3595,9 +3604,7 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
     if(!action)return card;
     const wrapper=document.createElement('div');
     wrapper.className='vlo-ofp-card-shell';
-    const footer=document.createElement('div');footer.className='vlo-ofp-card-actions';
-    footer.append(action);
-    wrapper.append(card,footer);
+    wrapper.append(card,action);
     return wrapper;
   }
   function renderFullscreenFlightCard(entry){
