@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <!-- V7.6.0 — SimBrief OFP Consultation | Base V7.5.0 preservada -->
 <!-- V7.6.1 — IVAO ATC Airspace: polígonos disponíveis e fallback dos marcadores; base V7.6.0 preservada -->
+<!-- V7.6.3 — Public IVAO ATC Airspaces | Base V7.6.2 preservada -->
 <!-- V7.5.0 — Volar Flight Phase Intelligence | Base V7.4.8 preservada -->
 <!-- V7.4.8 — Unified Flight Progress Cards | Base V7.4.7 preservada -->
 <!-- V7.4.7 — NewSky Flight Progress | Base V7.4.6 preservada -->
@@ -1222,7 +1223,7 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
     <label class="route-option"><input id="show-hubs" type="checkbox" checked><span class="hub-option-symbol" aria-hidden="true">♛</span> Hubs Volar</label>
     <label class="route-option" title="Exibir ou ocultar aeronaves da IVAO no mapa"><input id="show-ivao" type="checkbox"><span class="ivao-option-dot" aria-hidden="true"></span> Tráfego IVAO <small id="ivao-layer-status" class="ivao-option-status" aria-live="polite"></small></label>
     <label class="route-option ivao-logo-option" title="Disponível somente quando Tráfego IVAO estiver ativado. Logos exibidos conforme disponibilidade, a partir do zoom 5."><input id="show-ivao-logos" type="checkbox" disabled><span class="ivao-logo-option-symbol" aria-hidden="true">▣</span> Logos das companhias <small id="ivao-logo-layer-status" class="ivao-option-status" aria-live="polite"></small></label>
-    <label class="route-option" title="Exibir ATCs IVAO conectados e, quando disponíveis, as áreas oficiais de controle. Todos os níveis mantêm seus marcadores."><input id="show-ivao-atc" type="checkbox"><span class="ivao-atc-option-dot" aria-hidden="true"></span> ATC IVAO <small id="ivao-atc-layer-status" class="ivao-option-status" aria-live="polite"></small></label>
+    <label class="route-option" title="Exibir ATCs IVAO conectados e limites disponíveis na base pública Little Navmap. Marcadores de todos os níveis são preservados."><input id="show-ivao-atc" type="checkbox"><span class="ivao-atc-option-dot" aria-hidden="true"></span> ATC IVAO <small id="ivao-atc-layer-status" class="ivao-option-status" aria-live="polite"></small></label>
     <span class="route-help">Passe o mouse: resumo do voo · Clique: rota e telemetria</span>
   </div>
   <section class="operations" aria-label="Mapa e relação de voos">
@@ -2664,7 +2665,7 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
   }
 
   /* ============================================================
-     V7.6.2 — IVAO ATC SECTOR FETCH FIX
+     V7.6.3 — IVAO ATC PUBLIC SECTOR DATA
      Todo ATC continua marcado por seu ponto. Áreas vêm somente de
      vértices recebidos de uma fonte de dados; nunca criamos círculos.
      ============================================================ */
@@ -2725,7 +2726,7 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
       GND:'Solo',DEL:'Autorização',FSS:'Serviço de voo'}[atcSectorType(atc)]||'Controle';
     return `<div class="ivao-sector-title">${safe(atc.callsign)} · ${safe(name)}</div>`+
       `<div>${safe(atc.frequency||'Frequência não informada')}${atc.frequency?' MHz':''}</div>`+
-      `<div class="ivao-sector-desc">Cobertura publicada pela fonte IVAO; limites horizontais indicativos.</div>`;
+      `<div class="ivao-sector-desc">Base pública Little Navmap/IVAO (março de 2026); limites horizontais indicativos.</div>`;
   }
   function renderIvaoAtcSectors(){
     if(!map||!ivaoAtcSectorLayer)return;
@@ -2781,8 +2782,7 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
       if(!response.ok||!data.available){
         // Não confundir controlador online com setor publicado ou acesso autorizado.
         ivaoAtcSectorUnavailableUntil=Date.now()+15*60*1000;
-        ivaoAtcSectorNotice=/não configurado/i.test(String(data.reason||''))?
-          'Setores: acesso IVAO pendente':'Setores: API IVAO indisponível';
+        ivaoAtcSectorNotice='Setores: base pública indisponível';
         ivaoAtcStatus(ivaoAtcSectorNotice,true);
         return;
       }
@@ -2795,11 +2795,11 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
       }
       renderIvaoAtcSectors();
       const count=ivaoAtcs.filter(atc=>atcSectorSourceGeometry(atc).length).length;
-      ivaoAtcSectorNotice=count?'':'Setores não retornados';
+      ivaoAtcSectorNotice=count?'':'Sem áreas para estes ATCs';
       ivaoAtcStatus(count?count+' áreas':ivaoAtcSectorNotice,!count);
     }catch(_){
       ivaoAtcSectorUnavailableUntil=Date.now()+5*60*1000;
-      ivaoAtcSectorNotice='Setores: erro de consulta';
+      ivaoAtcSectorNotice='Setores: base pública indisponível';
       ivaoAtcStatus(ivaoAtcSectorNotice,true);
     }
     finally{ivaoAtcSectorFetching=false;}
