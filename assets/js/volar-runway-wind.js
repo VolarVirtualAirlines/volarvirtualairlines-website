@@ -1,4 +1,4 @@
-/* VOLAR Weather Intelligence | Runway Wind v1.2
+/* VOLAR Weather Intelligence | Runway Wind v1.3 · METAR Weather Codes
    NOAA METAR (true wind) + OurAirports runway true headings.
    Advisory ONLY: not ATIS/ATC, not verified operational runway. */
 (function (root) {
@@ -124,5 +124,93 @@
       '</svg><div class="vrw-compass-caption"><span><i></i>Vento</span><span class="runway"><i></i>Eixo da pista</span></div>'+
       '<div class="vrw-compass-foot">Vento vindo de '+Math.round(from)+'° · fluxo para '+Math.round(to)+'° · Rumos verdadeiros</div></div>';
   }
-  root.VolarRunwayWind={load,compute,panel,compass};
+  // V7.6.33 / V1.5 — Decodificação educativa dos grupos de tempo presente
+  // no formato METAR, sem alterar o texto original fornecido pela NOAA.
+  const WX_DESCRIPTORS={MI:'Raso',PR:'Parcial',BC:'Em bancos',DR:'Baixo, levantado pelo vento',
+    BL:'Soprado pelo vento',SH:'Pancadas',TS:'Trovoada',FZ:'Congelante'};
+  const WX_PRECIP={DZ:'Chuvisco',RA:'Chuva',SN:'Neve',SG:'Grãos de neve',IC:'Cristais de gelo',
+    PL:'Pelotas de gelo',GR:'Granizo',GS:'Granizo pequeno / pellets de neve',UP:'Precipitação desconhecida'};
+  const WX_OBSC={BR:'Névoa úmida',FG:'Nevoeiro',FU:'Fumaça',VA:'Cinzas vulcânicas',
+    DU:'Poeira em suspensão',SA:'Areia',HZ:'Névoa seca',PY:'Borrifo de água'};
+  const WX_OTHER={PO:'Redemoinhos de poeira/areia',SQ:'Rajadas súbitas (squall)',
+    FC:'Nuvem-funil / tornado / tromba-d’água',SS:'Tempestade de areia',DS:'Tempestade de poeira'};
+  const WX_PHEN={...WX_PRECIP,...WX_OBSC,...WX_OTHER};
+  const WX_GLOSSARY=[
+    ['Intensidade e proximidade',[['-','Precipitação fraca'],['+','Precipitação forte'],['VC','Nas proximidades do aeroporto'],['RE','Ocorrido recentemente']]],
+    ['Descritores',Object.entries(WX_DESCRIPTORS)],
+    ['Precipitação',Object.entries(WX_PRECIP)],
+    ['Restrição à visibilidade',Object.entries(WX_OBSC)],
+    ['Outros fenômenos',Object.entries(WX_OTHER)]
+  ];
+  function wxGroup(token){
+    const original=String(token||'').trim().toUpperCase();
+    let t=original,proximity='',intensity='',descriptor='',prefix='';
+    const parts=[];
+    if(t.startsWith('RE')){proximity='RE';t=t.slice(2);parts.push(['RE','Ocorrido recentemente']);}
+    else if(t.startsWith('VC')){proximity='VC';t=t.slice(2);parts.push(['VC','Nas proximidades do aeroporto']);}
+    else if(t[0]==='+'||t[0]==='-'){
+      intensity=t[0];t=t.slice(1);parts.push([intensity,intensity==='+'?'Precipitação forte':'Precipitação fraca']);
+    }
+    if(t.length>=2&&WX_DESCRIPTORS[t.slice(0,2)]){
+      descriptor=t.slice(0,2);t=t.slice(2);parts.push([descriptor,WX_DESCRIPTORS[descriptor]]);
+    }
+    const phenomena=[];
+    while(t.length>=2){
+      const code=t.slice(0,2);t=t.slice(2);
+      if(WX_PHEN[code]){phenomena.push(code);parts.push([code,WX_PHEN[code]]);}
+      else {parts.push([code,'Código não catalogado']);phenomena.push(code);}
+    }
+    if(t)parts.push([t,'Código não catalogado']);
+    const precip=phenomena.filter(x=>Object.hasOwn(WX_PRECIP,x));
+    const others=phenomena.filter(x=>!Object.hasOwn(WX_PRECIP,x));
+    let meaning='';
+    const joined=precip.map(x=>WX_PRECIP[x].toLowerCase()).join(' e ');
+    if(original==='+FC'){meaning='Tornado ou tromba-d’água';if(parts[0])parts[0][1]='Indicativo de tornado ou tromba-d’água';}
+    else if(descriptor==='TS')meaning='Trovoada'+(joined?' com '+joined:'');
+    else if(descriptor==='SH')meaning='Pancadas'+(joined?' de '+joined:'');
+    else if(descriptor==='FZ'&&joined)meaning=joined+' congelante';
+    else if(descriptor==='FZ'&&others.includes('FG'))meaning='Nevoeiro congelante';
+    else if(descriptor==='BL'&&phenomena.length)meaning=phenomena.map(x=>(WX_PHEN[x]||x).toLowerCase()).join(' e ')+' soprada pelo vento';
+    else if(descriptor==='DR'&&phenomena.length)meaning=phenomena.map(x=>(WX_PHEN[x]||x).toLowerCase()).join(' e ')+' levantada pelo vento';
+    else if(descriptor==='BC'&&phenomena.includes('FG'))meaning='Bancos de nevoeiro';
+    else if(descriptor==='MI'&&phenomena.includes('FG'))meaning='Nevoeiro raso';
+    else if(descriptor==='PR'&&phenomena.includes('FG'))meaning='Nevoeiro parcial';
+    else meaning=phenomena.map(x=>WX_PHEN[x]||x).join(' e ')||(descriptor?WX_DESCRIPTORS[descriptor]:'Código não catalogado');
+    if(others.length&&precip.length&&['TS','SH'].includes(descriptor)){
+      meaning+=' e '+others.map(x=>(WX_PHEN[x]||x).toLowerCase()).join(' e ');
+    }
+    if(intensity&&precip.length&&original!=='+FC'){
+      const suffix=precip.length===1&&precip[0]==='DZ'?(intensity==='-'?' fraco':' forte'):(intensity==='-'?' fraca':' forte');
+      meaning+=suffix;
+    }
+    else if(!intensity&&precip.length&&original!=='+FC'){
+      // No METAR, ausência de +/- para chuva significa intensidade moderada.
+      meaning+=' (intensidade moderada)';
+    }
+    if(proximity==='VC')meaning+=' nas proximidades';
+    if(proximity==='RE')meaning+=' (recente)';
+    // Quando há TS, SH, intensidade descreve a precipitação, NÃO a trovoada.
+    const note=descriptor==='TS'&&precip.length&&intensity?
+      'O sinal '+intensity+' qualifica a precipitação, não a intensidade da trovoada.':'';
+    return {raw:original,meaning,parts,note};
+  }
+  function decodeWx(wx){
+    const raw=String(wx??'').trim().toUpperCase();
+    if(!raw||raw==='NSW'||raw==='NONE'||raw==='NIL'||raw==='—'||raw==='-')
+      return {raw:'',summary:'Nenhum fenômeno significativo informado.',groups:[]};
+    const tokens=raw.split(/[\s,;]+/).filter(Boolean).slice(0,12);
+    const groups=tokens.map(wxGroup);
+    return {raw,groups,summary:groups.map(g=>g.meaning).join(' · ')};
+  }
+  function wxExplanationHtml(parsed){
+    if(!parsed.groups.length)return '<p class="vwx-empty">O METAR consultado não informa fenômenos significativos no momento.</p>';
+    return parsed.groups.map(group=>'<div class="vwx-token"><div class="vwx-token-head"><code>'+safe(group.raw)+'</code><strong>'+safe(group.meaning)+'</strong></div>'+
+      '<div class="vwx-parts">'+group.parts.map(([code,description])=>'<span><code>'+safe(code)+'</code> '+safe(description)+'</span>').join('')+'</div>'+
+      (group.note?'<p class="vwx-note">'+safe(group.note)+'</p>':'')+'</div>').join('');
+  }
+  function wxGlossaryHtml(){
+    return WX_GLOSSARY.map(([title,items])=>'<section class="vwx-glossary-group"><h4>'+safe(title)+'</h4><div class="vwx-glossary-grid">'+
+      items.map(([code,description])=>'<div><code>'+safe(code)+'</code> <span>'+safe(description)+'</span></div>').join('')+'</div></section>').join('');
+  }
+  root.VolarRunwayWind={load,compute,panel,compass,decodeWx,wxExplanationHtml,wxGlossaryHtml};
 })(window);
