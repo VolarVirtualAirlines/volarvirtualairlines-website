@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <!-- V7.6.0 — SimBrief OFP Consultation | Base V7.5.0 preservada -->
 <!-- V7.6.1 — IVAO ATC Airspace: polígonos disponíveis e fallback dos marcadores; base V7.6.0 preservada -->
-<!-- V7.6.10 — ATC: DEL/GND estrelas amplas translúcidas e TWR com círculo vermelho por aeroporto. -->
+<!-- V7.6.11 — ATC: DEL/GND tags sem ícones, TWR tag vermelha; estrelas amplas e círculos preservados. -->
 <!-- V7.5.0 — Volar Flight Phase Intelligence | Base V7.4.8 preservada -->
 <!-- V7.4.8 — Unified Flight Progress Cards | Base V7.4.7 preservada -->
 <!-- V7.4.7 — NewSky Flight Progress | Base V7.4.6 preservada -->
@@ -688,18 +688,19 @@ main.vlo{
 .vlo .ivao-atc-option-dot{width:10px;height:10px;display:inline-block;border-radius:2px;background:#36d0ad;border:1px solid #99ffdf;flex:0 0 auto}
 .vlo .ivao-atc-map-icon{background:transparent;border:0}
 .vlo .ivao-atc-marker{display:inline-flex;align-items:center;justify-content:center;min-width:35px;max-width:90px;height:23px;padding:2px 5px;border-radius:5px;border:1px solid #76e9cb;background:#082c31ed;color:#b2ffec;font:800 10px/1 Inter,system-ui,sans-serif;box-shadow:0 2px 8px #0009;white-space:nowrap;letter-spacing:.015em}
-/* V7.6.6 — Delivery / Ground: estrelas de 4 pontas independentes (IVAO). */
-.vlo .ivao-atc-star-marker{display:inline-flex;align-items:center;justify-content:center;gap:2px;box-sizing:border-box;width:57px;height:24px;padding:1px 3px;border-radius:14px;background:#071d28f5;border:1px solid currentColor;box-shadow:0 2px 8px #000b;font:800 9px/1 Inter,system-ui,sans-serif;letter-spacing:.015em;white-space:nowrap}
+/* V7.6.11 — Tags DEL/GND somente texto; estrelas permanecem nas áreas do mapa. */
+.vlo .ivao-atc-star-marker{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;width:42px;height:24px;padding:2px 5px;border-radius:5px;background:#071d28f5;border:1px solid currentColor;box-shadow:0 2px 8px #000b;font:800 10px/1 Inter,system-ui,sans-serif;letter-spacing:.015em;white-space:nowrap}
 .vlo .ivao-atc-star-marker.del{color:#ffe166}
 .vlo .ivao-atc-star-marker.gnd{color:#ffa544}
-.vlo .ivao-atc-star-marker svg{display:block;flex:none;width:19px;height:19px;filter:drop-shadow(0 0 2px currentColor)}
-/* DEL + GND simultâneos: duas estrelas de quatro pontas superpostas, formando oito pontas. */
-.vlo .ivao-atc-star-marker.combo{width:80px;color:#ffe166;border-color:#f2b85b;gap:3px}
-.vlo .ivao-atc-star-marker.combo svg{width:23px;height:23px;filter:drop-shadow(0 0 3px #ffa54477)}
+.vlo .ivao-atc-star-marker.combo{width:64px;border-color:#f2b85b;gap:1px}
+.vlo .ivao-atc-star-marker.combo .del-text{color:#ffe166}
+.vlo .ivao-atc-star-marker.combo .gnd-text{color:#ffa544}
+.vlo .ivao-atc-star-marker.combo .separator{color:#d4b58b}
+/* TWR na cor do círculo vermelho; demais controles mantidos. */
+.vlo .ivao-atc-marker.twr{color:#ffb3bd;border-color:#ff5263;background:#481b2be8}
 /* V7.6.8 — agrupamento no zoom distante; marcadores compactos no zoom local. */
 .vlo .ivao-atc-marker.group{min-width:43px;color:#c8fff3;border-color:#75d6c9;background:#09282edd;font-size:10px}
 .vlo .ivao-atc-map-icon{pointer-events:auto}
-.vlo .ivao-atc-star-marker.combo{width:75px}
 /* V7.6.10 — Sobreposição gráfica no aeroporto, sem bloquear cliques no radar. */
 .vlo .ivao-atc-aerodrome-decoration{background:transparent!important;border:0!important;pointer-events:none!important}
 .vlo .ivao-atc-aerodrome-decoration svg{display:block;pointer-events:none;overflow:visible}
@@ -2719,8 +2720,8 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
   function atcSymbolWidth(symbol){
     if(symbol.group)return Math.max(45,Math.min(64,24+('ATC '+symbol.members.length).length*7));
     const role=String(symbol.atc.position||'ATC').toUpperCase();
-    if(symbol.pairedAtc)return 75;
-    if(role==='GND'||role==='DEL')return 57;
+    if(symbol.pairedAtc)return 64;
+    if(role==='GND'||role==='DEL')return 42;
     return Math.max(38,Math.min(88,role.length*7+14));
   }
 
@@ -2845,20 +2846,14 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
     const label=station.group?'ATC '+station.members.length:String(atc.position||'ATC').toUpperCase();
     const isGround=label==='GND',isDelivery=label==='DEL';
     const isCombo=Boolean(station.pairedAtc);
-    const isStar=!station.group&&(isGround||isDelivery||isCombo);
+    const isGroundTag=!station.group&&(isGround||isDelivery||isCombo);
     const width=atcSymbolWidth(station);
-    const shape='M14 1 L18.5 9.5 L27 14 L18.5 18.5 L14 27 L9.5 18.5 L1 14 L9.5 9.5 Z';
-    const star=isCombo
-      ?'<svg viewBox="0 0 28 28" aria-hidden="true" focusable="false">'+
-        '<path d="'+shape+'" fill="#ffe166" stroke="#392b15" stroke-width=".7"/>'+
-        '<path d="'+shape+'" transform="rotate(45 14 14)" fill="#ffa544" stroke="#392b15" stroke-width=".7"/>'+
-        '</svg>'
-      :'<svg viewBox="0 0 28 28" aria-hidden="true" focusable="false">'+
-        '<path d="'+shape+'" fill="currentColor" stroke="#fff8" stroke-width="1"/></svg>';
+    // Estrelas DEL/GND continuam desenhadas em grande escala no círculo do aeródromo.
+    // Nas tags, somente texto: evita símbolos duplicados junto aos controles.
     const cssClass=isCombo?'combo':isGround?'gnd':'del';
-    const html=isStar
-      ?`<span class="ivao-atc-star-marker ${cssClass}">${star}<span>${isCombo?'DEL/GND':label}</span></span>`
-      :`<span class="ivao-atc-marker${station.group?' group':''}">${safe(label)}</span>`;
+    const html=isGroundTag
+      ?`<span class="ivao-atc-star-marker ${cssClass}">${isCombo?'<span class="del-text">DEL</span><span class="separator">/</span><span class="gnd-text">GND</span>':safe(label)}</span>`
+      :`<span class="ivao-atc-marker${station.group?' group':label==='TWR'?' twr':''}">${safe(label)}</span>`;
     const dx=station.dx||0,dy=station.dy||0;
     return L.divIcon({className:'ivao-atc-map-icon',iconSize:[width,24],
       iconAnchor:[width/2-dx,12-dy],popupAnchor:[dx,dy-15],html});
