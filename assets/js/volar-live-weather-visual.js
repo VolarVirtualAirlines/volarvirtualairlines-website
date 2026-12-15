@@ -264,7 +264,7 @@
       `<div class="vvi-tile vvi-category" data-cat="${knownCategory}"><small>Condição de voo</small><strong>${escapeHtml(category||'—')}</strong><em>${escapeHtml(categoryLabels[category]||'Categoria não informada')}</em></div>`+
       `<div class="vvi-tile vvi-weather"><small>Condições observadas</small><div class="vvi-weather-line"><div class="vvi-scene" data-type="${state.type}" aria-hidden="true">${sceneMarkup}</div><div class="vvi-weather-reading"><strong>${escapeHtml(asText(m.temp,'°C'))}</strong><em>${escapeHtml(state.title)}</em></div></div></div>`+
       `<div class="vvi-tile"><small>Vento</small><strong>${escapeHtml(windDisplay(m))}</strong><em>Direção e intensidade</em></div>`+
-      `<div class="vvi-tile"><small>Visibilidade</small><strong>${escapeHtml(/\bCAVOK\b/i.test(raw)?'10 km ou +':asText(m.visib,'SM'))}</strong><em>Observação reportada</em></div>`+
+      `<div class="vvi-tile"><small>Visibilidade</small><strong>${escapeHtml(window.VolarMetarVisibility?.format(m) ?? (/\bCAVOK\b/i.test(raw)?'10 km ou +':asText(m.visib,'SM')))}</strong><em>Observação reportada</em></div>`+
       `<div class="vvi-tile"><small>Teto de nuvens</small><strong>${escapeHtml(reportedCeiling(raw))}</strong><em>BKN / OVC / VV</em></div>`+
       `<div class="vvi-tile"><small>QNH</small><strong>${escapeHtml(asText(m.altim,'hPa'))}</strong><em>Pressão atmosférica</em></div>`+
       `</div>`;
