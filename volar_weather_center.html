@@ -200,6 +200,12 @@
 .vwx-details{margin-top:11px;border:1px solid #37677d;background:#0c293b;border-radius:10px;padding:13px;color:#eaf8fe}
 .vwx-details[hidden],.vwx-glossary[hidden]{display:none!important}
 .vwx-details-title{font-size:12px;font-weight:800;letter-spacing:.02em;color:#b1f5ee;margin:0 0 9px}
+/* V7.6.37 / V1.9 — Glossário no cabeçalho da decodificação, sem linha extra. */
+.vwx-details-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:9px}
+.vwx-details-head .vwx-details-title{margin:0;min-width:0;flex:1}
+.vwx-details-head .vwx-more-btn{margin:0;flex:none;white-space:nowrap}
+@media(max-width:450px){.vwx-details-head{gap:8px}.vwx-details-head .vwx-more-btn{font-size:10px;padding:5px 7px}}
+
 .vwx-empty{color:#a9c8d6;font-size:12px;line-height:1.6;margin:0}
 .vwx-token{padding:10px 0;border-top:1px solid #315368}
 .vwx-token:first-child{border-top:none;padding-top:0}
@@ -307,9 +313,11 @@
             <button type="button" class="vwx-info-btn" id="vwc-wx-toggle" aria-label="Entender códigos do fenômeno" data-tooltip="Entender códigos do fenômeno" aria-expanded="false" aria-controls="vwc-wx-details"><i class="fas fa-info-circle" aria-hidden="true"></i></button></div>
         </div>
         <section class="vwx-details" id="vwc-wx-details" hidden aria-label="Explicação dos códigos METAR">
-          <h3 class="vwx-details-title">DECODIFICAÇÃO DOS FENÔMENOS</h3>
+          <div class="vwx-details-head">
+            <h3 class="vwx-details-title">DECODIFICAÇÃO DOS FENÔMENOS</h3>
+            <button type="button" class="vwx-more-btn" id="vwc-wx-glossary-toggle" aria-expanded="false" aria-controls="vwc-wx-glossary">Ver glossário completo</button>
+          </div>
           <div id="vwc-wx-parts"></div>
-          <button type="button" class="vwx-more-btn" id="vwc-wx-glossary-toggle" aria-expanded="false" aria-controls="vwc-wx-glossary">Ver glossário completo</button>
           <div class="vwx-glossary" id="vwc-wx-glossary" hidden></div>
         </section>
         <section class="vrw-card" id="vwc-runway" aria-live="polite" aria-label="Pista sugerida pelo vento" hidden></section>
