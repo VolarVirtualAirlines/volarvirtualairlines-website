@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- V1.13.3 — Controles institucionais de suporte e voltar ao topo, compartilhados com Live Operations. -->
 <!-- V1.13.2 — Visibilidade NOAA apresentada em km; base V1.13.1 preservada. -->
 <html lang="pt-BR">
 <head>
@@ -6,7 +7,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="description" content="Volar Weather Center: consulte METARs de aeroportos do mundo todo, com dados oficiais NOAA e interpretação das condições observadas.">
   <meta name="theme-color" content="#071522">
-  <title>Volar Weather Center V1.13.2 | Volar Virtual Airlines</title>
+  <title>Volar Weather Center V1.13.3 | Volar Virtual Airlines</title>
   <link rel="icon" type="image/png" href="assets/LOGO_VOLAR_64x64_FAFICON_WEB.png">
   <link rel="stylesheet" href="style.css">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -450,8 +451,77 @@
     <div class="vwc-bottom"><span>VOLAR VIRTUAL AIRLINES · Aviation Weather Intelligence</span><a href="volar_live_operations.html">Acompanhar voos no Live Operations <i class="fas fa-arrow-right" aria-hidden="true"></i></a></div>
   </main>
   <div id="footer-container"></div>
+  <!-- V1.13.3 — Mesma estrutura de atendimento do Live Operations. -->
+  <button id="btn-voltar-topo" type="button" title="Voltar ao topo" aria-label="Voltar ao topo">↑</button>
+  <!-- BOTÃO DE SUPORTE FLUTUANTE (Atualizado para abrir o formulário) -->
+      <button type="button" id="btn-suporte" title="Precisa de ajuda?">
+          <img src="assets/support/support_icon.png" alt="Suporte">
+          <span class="label-suporte">Precisa de ajuda?</span>
+      </button>
+      
+      <!-- MODAL DA CENTRAL DE ATENDIMENTO -->
+      <div id="modal-suporte" class="modal-suporte-container">
+          <div class="modal-suporte-content">
+              <!-- Botão para fechar o modal -->
+              <button type="button" class="btn-fechar-modal" id="fechar-suporte">&times;</button>
+              
+              <div class="modal-header">
+                  <h3>Central de Atendimento</h3>
+                  <p>Volar Virtual Airlines</p>
+              </div>
+      
+              <!-- FORMULÁRIO CONFIGURADO PARA O STATICFORMS -->
+              <!-- FORMULÁRIO AJUSTADO COM AS DIRETRIZES EXATAS DO STATICFORMS -->
+              <form action="https://api.staticforms.dev/submit" method="POST" id="form-suporte">
+                  
+                  <!-- AJUSTADO: Nome mudou para apiKey e o valor correto gerado para você -->
+                  <input type="hidden" name="apiKey" value="sf_1f0637f6ba466017621733fb">
+                  
+                  <!-- Campo Anti-Spam / Honeypot (Obrigatório, mantido invisível para robôs) -->
+                  <input type="text" name="honeypot" style="display:none">
+                  
+                  <!-- AJUSTADO: Assunto padrão sugerido pela plataforma -->
+                  <input type="hidden" name="subject" value="Volar Virtual Airlines Suporte submission">
+              
+                  <!-- Campo: Nome Completo -->
+                  <div class="input-group">
+                      <label for="sup-nome">Nome Completo</label>
+                      <input type="text" id="sup-nome" name="name" placeholder="Digite seu nome" required>
+                  </div>
+              
+                  <!-- Campo: E-mail de Contato -->
+                  <div class="input-group">
+                      <label for="sup-email">E-mail de Contato</label>
+                      <input type="email" id="sup-email" name="email" placeholder="seu-email@exemplo.com" required>
+                  </div>
+              
+                  <!-- Campo: Mensagem -->
+                  <div class="input-group">
+                      <label for="sup-mensagem">Mensagem</label>
+                      <textarea id="sup-mensagem" name="message" rows="4" placeholder="Como podemos ajudar você hoje, piloto?" required></textarea>
+                  </div>
+              
+                  <!-- Botão Enviar -->
+                  <button type="submit" class="btn-enviar-suporte">Enviar Mensagem</button>
+                  
+              </form>
+      </div>
+  </div>
   <script src="assets/js/menu.js" defer></script>
   <script src="assets/js/footer.js" defer></script>
+  <!-- V1.13.3 — Reutiliza o controlador de suporte já publicado no site. -->
+  <script src="assets/js/support.js" defer></script>
+  <script>
+    // Mesmo comportamento de voltar ao topo do Live Operations.
+    document.addEventListener('DOMContentLoaded', () => {
+      const btn = document.getElementById('btn-voltar-topo');
+      if (!btn) return;
+      const toggle = () => { btn.style.display = window.scrollY > 400 ? 'flex' : 'none'; };
+      window.addEventListener('scroll', toggle, { passive: true });
+      btn.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
+      toggle();
+    });
+  </script>
   <script>
   (()=>{
     'use strict';
