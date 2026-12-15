@@ -1,4 +1,4 @@
-/* VOLAR Weather Center V1.12.4 — Multi-Runway Intelligence (worldwide)
+/* VOLAR Weather Center V1.12.5 — Parallel Runway Side Correction (worldwide)
  * Dados físicos: inventário mundial Volar gerado a partir do OurAirports.
  * Fallback: inventário do módulo VolarRunwayWind.load(ICAO).
  * Dados de preferência operacional são independentes (VolarRunwayPreferences).
@@ -221,22 +221,51 @@
       group.entries.push(entry);
     }
     for (const group of groups) {
-      group.entries.sort((x,y)=>x.r.a.localeCompare(y.r.a)||x.r.b.localeCompare(y.r.b));
+      // L/R/C são relativos ao sentido de APROXIMAÇÃO da cabeceira.
+      // Escolhemos uma direção canônica (a de menor número no grupo) para
+      // posicionar as paralelas, independentemente de a fonte usar LE/HE
+      // ou cadastrar primeiro a cabeceira oposta.
+      const endpoints=group.entries.flatMap(entry=>[
+        {name:entry.r.a,heading:entry.r.ha},
+        {name:entry.r.b,heading:entry.r.hb}
+      ]);
+      endpoints.sort((a,b)=>Number(a.name.slice(0,2))-Number(b.name.slice(0,2)) || a.name.localeCompare(b.name));
+      const referenceHeading=endpoints[0].heading;
+      const angleDelta=(a,b)=>{const d=Math.abs(norm(a-b));return Math.min(d,360-d);};
+      const suffixRank={L:0,C:1,R:2};
+      for (const entry of group.entries) {
+        const r=entry.r;
+        const aligned=angleDelta(r.ha,referenceHeading)<=angleDelta(r.hb,referenceHeading)?r.a:r.b;
+        entry.alignedName=aligned;
+        const suffix=aligned.slice(2);
+        entry.sideRank=Object.prototype.hasOwnProperty.call(suffixRank,suffix)?suffixRank[suffix]:null;
+      }
+      // Para paralelas identificadas L/C/R, o ordenamento é LEFT → CENTER
+      // → RIGHT visto da aproximação. Sem sufixo, apenas um ordenamento
+      // determinístico e visual: não inferimos a localização geográfica.
+      group.entries.sort((x,y)=>{
+        if (x.sideRank!==null && y.sideRank!==null && x.sideRank!==y.sideRank)
+          return x.sideRank-y.sideRank;
+        if (x.sideRank!==null && y.sideRank===null) return -1;
+        if (x.sideRank===null && y.sideRank!==null) return 1;
+        return x.alignedName.localeCompare(y.alignedName) || x.r.key.localeCompare(y.r.key);
+      });
       const n=group.entries.length;
       const gap=n>1?Math.min(29,96/(n-1)):0;
       group.entries.forEach((entry,index)=>{
-        entry.lateral=(index-(n-1)/2)*gap;
+        // Offset positivo significa ESQUERDA em relação ao rumo verdadeiro
+        // de aproximação. A normal (−cos h, −sin h) aponta para esse lado
+        // na projeção SVG: x cresce para leste e y cresce para sul.
+        entry.lateral=((n-1)/2-index)*gap;
+        entry.referenceHeading=referenceHeading;
         entry.groupSize=n;
-        // Normal única de 0–180°: garante afastamento coerente mesmo com
-        // identificações de cabeceira invertidas entre registros.
-        entry.axis=group.angle;
       });
     }
     // Pistas preferíveis ao vento são desenhadas por último, em destaque.
     entries.sort((x,y)=>Number(x.selected)-Number(y.selected));
     for (const entry of entries) {
       const r=entry.r, lateral=entry.lateral;
-      const dx=lateral*Math.cos(entry.axis*RAD), dy=lateral*Math.sin(entry.axis*RAD);
+      const dx=-lateral*Math.cos(entry.referenceHeading*RAD), dy=-lateral*Math.sin(entry.referenceHeading*RAD);
       const p1=point(r.ha,R-5),p2=point(r.hb,R-5);
       const x1=p1[0]+dx,y1=p1[1]+dy,x2=p2[0]+dx,y2=p2[1]+dy;
       const stroke=entry.selected?'#7ef1db':r.closed?'#b88a89':'#9bbbd0';
