@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="description" content="Volar Weather Center: consulte METARs de aeroportos do mundo todo, com dados oficiais NOAA e interpretação das condições observadas.">
   <meta name="theme-color" content="#071522">
-  <title>Volar Weather Center V1.12.5 | Volar Virtual Airlines</title>
+  <title>Volar Weather Center V1.13.1 | Volar Virtual Airlines</title>
   <link rel="icon" type="image/png" href="assets/LOGO_VOLAR_64x64_FAFICON_WEB.png">
   <link rel="stylesheet" href="style.css">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -281,6 +281,35 @@
   .vrm-advantage-notice strong{color:#ffe1a9}
   .vrm-compass{align-self:center}
   @media(max-width:650px){.vrm-runway-grid{grid-template-columns:1fr}}
+
+/* V1.13.1 — Detalhes complementares premium, sem duplicar o painel V1.13. */
+.vwc-complementary{margin-top:17px}
+.vwc-complementary-head{display:flex;align-items:center;justify-content:space-between;
+  gap:10px;flex-wrap:wrap;margin-bottom:9px}
+.vwc-complementary-head h3{display:flex;align-items:center;gap:9px;margin:0;
+  font:850 11px/1.45 Inter,system-ui,sans-serif;letter-spacing:.09em;color:#91e4e4}
+.vwc-complementary-head h3 i{color:#d0b7f4;font-size:14px}
+.vwc-complementary-head>span{font:600 10px/1.4 Inter,system-ui,sans-serif;color:#8facbf}
+.vwc-complementary-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,255px),1fr));
+  gap:11px;margin-top:0}
+.vwc-complementary-grid>.vwc-complementary-metric{position:relative;min-width:0;min-height:100px;
+  padding:14px 15px 13px;border:1px solid #345b71;border-radius:12px;
+  background:linear-gradient(145deg,#113349,#0c2639 80%);overflow:visible}
+.vwc-complementary-grid>.vwc-complementary-metric::before{content:"";position:absolute;top:13px;bottom:13px;left:0;
+  width:3px;border-radius:0 5px 5px 0;background:#4acecf;opacity:.75}
+.vwc-complementary-grid>.vwc-complementary-metric:nth-child(2)::before{background:#e5c47c}
+.vwc-complementary-grid>.vwc-complementary-metric:nth-child(3)::before{background:#77acd7}
+.vwc-complementary-grid>.vwc-complementary-metric:nth-child(4)::before{background:#bc8cf3}
+.vwc-complementary-grid>.vwc-complementary-metric small{display:flex;align-items:center;gap:7px;
+  margin:0 30px 7px 0;color:#a1d6dd;font:800 10px/1.4 Inter,system-ui,sans-serif}
+.vwc-complementary-grid>.vwc-complementary-metric small i{font-size:12px;color:#7fd9dd}
+.vwc-complementary-grid>.vwc-complementary-metric strong{font:800 14px/1.5 Inter,system-ui,sans-serif;
+  color:#e8f8ff;overflow-wrap:anywhere}
+.vwc-complementary-note{display:block;margin-top:5px;color:#83aabb;font:600 10px/1.45 Inter,system-ui,sans-serif}
+.vwc-complementary-grid .vwx-meaning{margin:7px 30px 0 0;font-size:11px}
+.vwc-complementary-grid .vwx-info-btn{top:11px;right:11px}
+.vwc-complementary-grid>.vwc-complementary-metric[hidden]{display:none!important}
+@media(max-width:700px){.vwc-complementary-grid{gap:9px}.vwc-complementary-grid>.vwc-complementary-metric{min-height:92px;padding:12px}}
   </style>
   <script src="assets/js/volar-runway-wind.js?v=1.8.0" defer></script>
   <script src="assets/js/volar-runway-multi.js?v=1.12.5" defer></script>
@@ -359,18 +388,47 @@
         <div class="vwc-meta"><span><i class="far fa-clock" aria-hidden="true"></i> Observação: <strong id="vwc-observed">—</strong></span><span class="vwc-meta-sep">•</span><span id="vwc-access-time">—</span></div>
         <div class="vwc-section-label"><span>METAR ORIGINAL</span><button type="button" id="vwc-copy" class="vwc-btn secondary" title="Copiar METAR"><i class="far fa-copy" aria-hidden="true"></i> Copiar</button></div>
         <pre class="vwc-raw" id="vwc-raw"></pre>
-        <div class="vwc-grid" aria-label="Leitura simplificada do METAR">
-          <div class="vwc-metric"><small>Vento</small><strong id="vwc-wind">—</strong></div>
-          <div class="vwc-metric"><small>Visibilidade</small><strong id="vwc-visibility">—</strong></div>
-          <div class="vwc-metric"><small>Temperatura</small><strong id="vwc-temp">—</strong></div>
-          <div class="vwc-metric"><small>Ponto de orvalho</small><strong id="vwc-dew">—</strong></div>
-          <div class="vwc-metric"><small>QNH</small><strong id="vwc-qnh">—</strong></div>
-          <div class="vwc-metric"><small>Condição de voo</small><strong id="vwc-flight-cat">—</strong></div>
-          <div class="vwc-metric"><small>Nuvens</small><strong id="vwc-clouds">—</strong></div>
-          <div class="vwc-metric vwx-phenomena"><small>Fenômenos</small><strong id="vwc-weather">—</strong>
-            <span class="vwx-meaning" id="vwc-wx-meaning">—</span>
-            <button type="button" class="vwx-info-btn" id="vwc-wx-toggle" aria-label="Entender códigos do fenômeno" data-tooltip="Entender códigos do fenômeno" aria-expanded="false" aria-controls="vwc-wx-details"><i class="fas fa-info-circle" aria-hidden="true"></i></button></div>
+        <!-- V1.13.1 — Dados complementares: preserva identificadores dos campos originais
+             para manter o módulo V1.13, a decodificação e os cálculos intactos. -->
+        <div class="vwc-original-metrics" hidden aria-hidden="true">
+          <span id="vwc-wind">—</span><span id="vwc-visibility">—</span>
+          <span id="vwc-temp">—</span><span id="vwc-qnh">—</span>
+          <span id="vwc-flight-cat">—</span>
         </div>
+        <section class="vwc-complementary" aria-labelledby="vwc-complementary-title">
+          <div class="vwc-complementary-head">
+            <h3 id="vwc-complementary-title"><i class="fas fa-layer-group" aria-hidden="true"></i> DETALHES COMPLEMENTARES</h3>
+            <span>Informações adicionais à leitura visual</span>
+          </div>
+          <div class="vwc-grid vwc-complementary-grid" aria-label="Detalhes complementares do METAR">
+            <div class="vwc-metric vwc-complementary-metric">
+              <small><i class="fas fa-thermometer-half" aria-hidden="true"></i> Ponto de orvalho</small>
+              <strong id="vwc-dew">—</strong>
+              <span class="vwc-complementary-note">Temperatura de saturação</span>
+            </div>
+            <div class="vwc-metric vwc-complementary-metric" id="vwc-temperature-spread-card" hidden>
+              <small><i class="fas fa-temperature-low" aria-hidden="true"></i> Diferença T / Td</small>
+              <strong id="vwc-temperature-spread">—</strong>
+              <span class="vwc-complementary-note">Temperatura menos ponto de orvalho</span>
+            </div>
+            <div class="vwc-metric vwc-complementary-metric" id="vwc-wind-variation-card" hidden>
+              <small><i class="fas fa-arrows-alt-h" aria-hidden="true"></i> Variação de direção</small>
+              <strong id="vwc-wind-variation">—</strong>
+              <span class="vwc-complementary-note">Faixa de vento reportada</span>
+            </div>
+            <div class="vwc-metric vwc-complementary-metric" id="vwc-clouds-card" hidden>
+              <small><i class="fas fa-cloud" aria-hidden="true"></i> Camadas de nuvens</small>
+              <strong id="vwc-clouds">—</strong>
+              <span class="vwc-complementary-note">Cobertura e altura quando informadas</span>
+            </div>
+            <div class="vwc-metric vwc-complementary-metric vwx-phenomena" id="vwc-phenomena-card" hidden>
+              <small><i class="fas fa-cloud-showers-heavy" aria-hidden="true"></i> Códigos de fenômenos</small>
+              <strong id="vwc-weather">—</strong>
+              <span class="vwx-meaning" id="vwc-wx-meaning">—</span>
+              <button type="button" class="vwx-info-btn" id="vwc-wx-toggle" aria-label="Entender códigos do fenômeno" data-tooltip="Entender códigos do fenômeno" aria-expanded="false" aria-controls="vwc-wx-details"><i class="fas fa-info-circle" aria-hidden="true"></i></button>
+            </div>
+          </div>
+        </section>
         <section class="vwx-details" id="vwc-wx-details" hidden aria-label="Explicação dos códigos METAR">
           <div class="vwx-details-head">
             <h3 class="vwx-details-title">DECODIFICAÇÃO DOS FENÔMENOS</h3>
@@ -459,8 +517,27 @@
       field('vwc-temp',valueUnit(data.temp,'°C'));
       field('vwc-dew',valueUnit(data.dewp,'°C'));
       field('vwc-qnh',valueUnit(data.altim,'hPa'));
-      field('vwc-clouds',clouds(data.clouds));
-      field('vwc-weather',data.wxString);
+      // V1.13.1 — mantém dados originais, refinando apenas o quadro complementar.
+      // CAVOK não significa ausência absoluta de nuvens: não criar detalhes duplicados.
+      const rawMetar=String(data.rawOb||'').toUpperCase();
+      const cavok=/\bCAVOK\b/.test(rawMetar);
+      const sky=clouds(data.clouds);
+      field('vwc-clouds',sky);
+      // Não repetir CAVOK ou tempo claro: exibir nuvens somente quando há camadas adicionais.
+      const cloudRows=Array.isArray(data.clouds)?data.clouds:[];
+      $('vwc-clouds-card').hidden=!cloudRows.some(c=>/^(FEW|SCT|BKN|OVC|VV)$/.test(String(c?.cover||'').toUpperCase()));
+      const weatherCodes=String(data.wxString||'').trim();
+      field('vwc-weather',weatherCodes);
+      $('vwc-phenomena-card').hidden=!weatherCodes;
+      // Diferença T - Td é um cálculo aritmético complementar, não uma previsão.
+      const t=data.temp,td=data.dewp;
+      const spreadValid=t!==null&&t!==undefined&&t!==''&&td!==null&&td!==undefined&&td!==''&&Number.isFinite(Number(t))&&Number.isFinite(Number(td))&&Number(t)>=Number(td);
+      $('vwc-temperature-spread-card').hidden=!spreadValid;
+      if(spreadValid)field('vwc-temperature-spread',(Number(t)-Number(td)).toLocaleString('pt-BR',{maximumFractionDigits:1})+' °C');
+      const variation=rawMetar.match(/(?:^|\s)(\d{3})V(\d{3})(?=\s|$)/);
+      const variationCard=$('vwc-wind-variation-card');
+      variationCard.hidden=!variation;
+      if(variation)field('vwc-wind-variation',variation[1]+'° a '+variation[2]+'°');
       const wx=window.VolarRunwayWind.decodeWx(data.wxString);
       field('vwc-wx-meaning',wx.summary);
       $('vwc-wx-parts').innerHTML=window.VolarRunwayWind.wxExplanationHtml(wx);
