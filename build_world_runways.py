@@ -33,6 +33,10 @@ def main():
                 code=(row.get('airport_ident') or '').strip().upper()
                 if len(code)!=4 or not code.isalnum():
                     continue
+                # Pistas fechadas no inventário comunitário não devem integrar
+                # a base de pistas operacionais exibidas ao piloto.
+                if (row.get('closed') or '').strip().lower() in ('1','true','yes','y'):
+                    continue
                 left=(row.get('le_ident') or '').strip().upper()
                 right=(row.get('he_ident') or '').strip().upper()
                 # Apenas pistas convencionais; helipontos ficam fora da lógica de cabeceira.
