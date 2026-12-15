@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- V7.6.40 — METAR Visibility in KM: mesmo padrão do Weather Center V1.13.2; base V7.6.39 preservada. -->
 <!-- V7.6.39 — METAR Visual Intelligence: resumo animado e detalhes complementares da Weather Center V1.13.1. -->
 <!-- V7.6.38 — METAR Multi-Runway Intelligence: modal ICAO integrado aos motores compartilhados do Weather Center V1.12.5. -->
 <!-- V7.6.0 — SimBrief OFP Consultation | Base V7.5.0 preservada -->
@@ -1474,7 +1475,8 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
   <!-- V7.6.38 — Reutiliza os mesmos módulos já publicados pelo Volar Weather Center. -->
   <script src="assets/js/volar-runway-multi.js?v=1.12.5" defer></script>
   <script src="assets/js/volar-runway-preferences.js?v=1.10.0" defer></script>
-  <script src="assets/js/volar-live-weather-visual.js?v=7.6.39" defer></script>
+  <script src="assets/js/volar-metar-visibility.js?v=1.0.0" defer></script>
+  <script src="assets/js/volar-live-weather-visual.js?v=7.6.40" defer></script>
 </head>
 <body>
 <header class="navbar">
@@ -4057,7 +4059,7 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
       `<div class="vlo-metar-raw">${raw}</div>`+
       `<div class="vlo-metar-grid">`+
       vloMetarField('Vento',wind)+
-      vloMetarField('Visibilidade',vloMetarValue(m.visib,'SM'))+
+      vloMetarField('Visibilidade',vloMetarSafe(window.VolarMetarVisibility?.format(m) ?? vloMetarValue(m.visib,'SM')))+
       vloMetarField('Temperatura',vloMetarValue(m.temp,'°C'))+
       vloMetarField('Ponto de orvalho',vloMetarValue(m.dewp,'°C'))+
       vloMetarField('QNH',vloMetarValue(m.altim,'hPa'))+
