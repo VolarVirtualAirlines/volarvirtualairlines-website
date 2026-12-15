@@ -1,4 +1,4 @@
-/* VOLAR Weather Center V1.12.1 — Multi-Runway Intelligence (worldwide)
+/* VOLAR Weather Center V1.12.3 — Multi-Runway Intelligence (worldwide)
  * Dados físicos: inventário mundial Volar gerado a partir do OurAirports.
  * Fallback: inventário do módulo VolarRunwayWind.load(ICAO).
  * Dados de preferência operacional são independentes (VolarRunwayPreferences).
@@ -8,6 +8,9 @@
   'use strict';
   const INVENTORY_URL = '/assets/data/runway/volar_runways_world.csv';
   const RAD = Math.PI / 180;
+  // Faixas exclusivamente informativas, não limites para escolha operacional de pista.
+  const LOW_HEADWIND_KT = 2.0;
+  const LOW_ADVANTAGE_KT = 2.5;
   const norm = d => ((d % 360) + 360) % 360;
   const value = x => x !== null && x !== undefined && String(x).trim() !== '';
   const clean = x => String(x ?? '').trim().toUpperCase();
@@ -167,7 +170,15 @@
     const companions = best ? candidates.filter(x => x.name.slice(0,2) === best.name.slice(0,2) &&
       Math.abs(x.head-best.head) <= 0.15).sort((x,y) => x.name.localeCompare(y.name)) : [];
     const bestName = companions.map(x => x.name).join(' / ');
-    return { ...inventory, wind:w, ends, best, companions, bestName };
+    // Compare com cabeceiras de OUTRA direção, nunca com a paralela equivalente.
+    const alternative = best ? candidates.find(x => x.name.slice(0,2) !== best.name.slice(0,2)) || null : null;
+    const marginKt = alternative ? best.head - alternative.head : null;
+    // Vento significativo também pode ter quase toda a força de través.
+    // Nestes casos a indicação é matematicamente correta, mas pouco conclusiva.
+    const lowAdvantage = Boolean(best && !w.weak && best.head >= 0 &&
+      (best.head <= LOW_HEADWIND_KT || (marginKt !== null && marginKt <= LOW_ADVANTAGE_KT)));
+    return { ...inventory, wind:w, ends, best, companions, bestName,
+      alternative, marginKt, lowAdvantage };
   }
   const fmt = n => Math.abs(n).toFixed(1).replace('.', ',');
   const point = (heading,r,cx=160,cy=160) => [cx + r*Math.sin(heading*RAD), cy - r*Math.cos(heading*RAD)];
@@ -278,11 +289,19 @@
     let intro='<div class="vrw-subtitle">PISTA MAIS FAVORÁVEL AO VENTO</div>';
     if (model.best) {
       intro += `<div class="vrw-primary"><strong class="vrw-ident">${esc(model.bestName)}</strong><span class="vrw-wind">Vento ${String(w.dir).padStart(3,'0')}° / ${w.speed} kt</span>`+
-        (w.weak?'<span class="vrm-weak">TENDÊNCIA FRACA</span>':'')+'</div>';
+        (w.weak?'<span class="vrm-weak">TENDÊNCIA FRACA</span>':'')+
+        (model.lowAdvantage?'<span class="vrm-low-advantage">VANTAGEM METEOROLÓGICA REDUZIDA</span>':'')+'</div>';
       intro += '<div class="vrw-grid">'+
         `<div><small>${model.best.head>=0?'Proa':'Cauda'}</small><strong>${fmt(model.best.head)} kt</strong></div>`+
         `<div><small>Través ${model.best.cross<0?'da esquerda':'da direita'}</small><strong>${fmt(model.best.cross)} kt</strong></div></div>`;
       if (w.weak) intro += '<p class="vrw-note">Vento muito fraco: diferença matemática entre pistas, sem preferência operacional significativa.</p>';
+      if (model.lowAdvantage) {
+        const lowProa = model.best.head <= LOW_HEADWIND_KT;
+        const reason = lowProa
+          ? `A cabeceira indicada recebe apenas ${fmt(model.best.head)} kt de proa, com ${fmt(model.best.cross)} kt de través.`
+          : `A vantagem sobre a próxima direção cadastrada é de apenas ${fmt(model.marginKt)} kt de proa.`;
+        intro += `<p class="vrw-note vrm-advantage-notice"><strong>Indicação meteorológica pouco conclusiva.</strong> ${reason} Pequenas mudanças no vento podem mudar a escolha matemática. Consulte também a preferência operacional publicada, ATIS e ATC.</p>`;
+      }
       if (w.gust!==null && w.gust>w.speed) intro += `<p class="vrw-note">Rajadas ${w.gust} kt; componentes calculadas com vento sustentado.</p>`;
     } else if (w.calm) intro += '<p class="vrw-empty">Vento calmo. Sem cabeceira preferível pelo vento; confira ATIS/ATC e preferências operacionais.</p>';
     else if (w.variable) intro += '<p class="vrw-empty">Vento variável: sem direção definida para determinar cabeceira pelo vento.</p>';
