@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="description" content="Volar Weather Center: consulte METARs de aeroportos do mundo todo, com dados oficiais NOAA e interpretação das condições observadas.">
   <meta name="theme-color" content="#071522">
-  <title>Volar Weather Center V1.5 | Volar Virtual Airlines</title>
+  <title>Volar Weather Center V1.10 | Volar Virtual Airlines</title>
   <link rel="icon" type="image/png" href="assets/LOGO_VOLAR_64x64_FAFICON_WEB.png">
   <link rel="stylesheet" href="style.css">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -226,8 +226,32 @@
 .vwx-glossary-grid code{min-width:30px;text-align:center;font-size:10px}
 @media(max-width:540px){.vwx-glossary-grid{grid-template-columns:1fr}.vwx-details{padding:11px}}
 
+
+/* V1.10 — Runway Intelligence: preferencias documentadas (informativas). */
+.vri-card{margin-top:12px;padding:14px 16px;border-radius:11px;border:1px solid #516084;
+ background:linear-gradient(115deg,#182c49,#12253a);color:#e8f5ff;font-family:Inter,system-ui,sans-serif}
+.vri-card[hidden]{display:none!important}
+.vri-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.vri-title{color:#d3bdff;font-size:11px;font-weight:850;letter-spacing:.065em}
+.vri-tag{font-size:10px;font-weight:800;border:1px solid #6e66a1;color:#d4c8ff;background:#302c4f;
+ padding:5px 8px;border-radius:6px}
+.vri-intro,.vri-empty,.vri-footnote{margin:9px 0 0;color:#bfcee2;font-size:11px;line-height:1.6}
+.vri-intro strong{color:#f0edff}
+.vri-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:8px;margin-top:11px}
+.vri-item{border:1px solid #495675;background:#11283e;border-radius:9px;padding:11px 12px;min-width:0}
+.vri-item h4{margin:0 0 6px;color:#f2e7ff;font-size:15px;font-weight:850}
+.vri-item p{font-size:11px;line-height:1.5;color:#bacde0;margin:5px 0 0}
+.vri-item .vri-op{color:#8fe3de;font-weight:750;font-size:10px;text-transform:uppercase}
+.vri-item .vri-type{color:#d8ccf5;font-size:10px;font-weight:700}
+.vri-item details{margin-top:9px;font-size:11px;color:#bad1e1}
+.vri-item summary{cursor:pointer;color:#ddd5ff;font-weight:750}
+.vri-item details p{overflow-wrap:anywhere}
+.vri-item a{color:#a7eef4;text-decoration:underline;text-underline-offset:2px;overflow-wrap:anywhere}
+@media(max-width:700px){.vri-card{padding:12px}.vri-list{grid-template-columns:1fr}}
+
   </style>
   <script src="assets/js/volar-runway-wind.js?v=1.8.0" defer></script>
+  <script src="assets/js/volar-runway-preferences.js?v=1.10.0" defer></script>
 </head>
 <body class="vwc-body">
   <header class="navbar">
@@ -321,6 +345,7 @@
           <div class="vwx-glossary" id="vwc-wx-glossary" hidden></div>
         </section>
         <section class="vrw-card" id="vwc-runway" aria-live="polite" aria-label="Pista sugerida pelo vento" hidden></section>
+        <section class="vri-card" id="vwc-runway-intelligence" aria-live="polite" aria-label="Preferências operacionais de pista publicadas" hidden></section>
         <div class="vwc-warning" id="vwc-stale" hidden><i class="fas fa-exclamation-triangle" aria-hidden="true"></i><span id="vwc-stale-text">Observação desatualizada.</span></div>
         <div class="vwc-info"><i class="fas fa-info-circle" aria-hidden="true"></i><span>Dados meteorológicos observados, que podem diferir das condições do simulador. Confirme ATIS/ATC e informações oficiais para decisões operacionais. O último METAR disponível pode não ser recente.</span></div>
       </div>
@@ -410,6 +435,7 @@
       $('vwc-wx-glossary-toggle').setAttribute('aria-expanded','false');
 
       void displayRunway(data,code);
+      void displayOperationalRunway(data,code);
       const cat=String(data.fltCat||'').trim().toUpperCase();
       const category=$('vwc-category');
       category.className='vwc-category'+(categories[cat]?' cat-'+cat.toLowerCase():'');
@@ -438,6 +464,42 @@
         if(activeCode!==requestedIcao||activeRecord!==currentRecord)return;
         target.classList.remove('vrw-runway-layout');
         target.innerHTML='<div class="vrw-subtitle">PISTA MAIS FAVORÁVEL AO VENTO</div><p class="vrw-empty">Dados de pistas temporariamente indisponíveis. O METAR continua disponível.</p>';
+      }
+    }
+    // A base CSV informa referencias publicadas; nao substitui o ATC, ATIS, NOTAM
+    // nem a avaliacao meteorologica do modulo volar-runway-wind.js.
+    async function displayOperationalRunway(m,icao){
+      const target=$('vwc-runway-intelligence');
+      const requestedIcao=icao,currentRecord=m;
+      target.hidden=true;
+      target.replaceChildren();
+      try{
+        if(!window.VolarRunwayPreferences)throw Error('Módulo de preferências indisponível.');
+        const assessment=window.VolarRunwayPreferences.windAssessment(m);
+        if(assessment.needsReference){
+          target.hidden=false;
+          const title=document.createElement('div');title.className='vri-title';
+          title.textContent='RUNWAY INTELLIGENCE · REFERÊNCIA DOCUMENTAL';
+          const text=document.createElement('p');text.className='vri-empty';
+          text.textContent='Consultando preferências operacionais publicadas...';
+          target.append(title,text);
+        }
+        const entries=await window.VolarRunwayPreferences.lookup(icao);
+        if(activeCode!==requestedIcao||activeRecord!==currentRecord)return;
+        window.VolarRunwayPreferences.render(target,{icao,assessment,entries});
+      }catch(ex){
+        if(activeCode!==requestedIcao||activeRecord!==currentRecord)return;
+        const assessment=window.VolarRunwayPreferences?.windAssessment(m);
+        target.hidden=!assessment?.needsReference;
+        target.replaceChildren();
+        if(!target.hidden){
+          const title=document.createElement('div');title.className='vri-title';
+          title.textContent='RUNWAY INTELLIGENCE · BASE INDISPONÍVEL';
+          const msg=document.createElement('p');msg.className='vri-empty';
+          msg.textContent='Não foi possível consultar o CSV de preferências. A indicação pelo vento continua independente; confirme ATIS, ATC e AIP.';
+          target.append(title,msg);
+        }
+        console.warn('[Volar Runway Intelligence] Falha ao carregar base CSV:',ex);
       }
     }
     function error(title,message){field('vwc-error-title',title);field('vwc-error-text',message);showPanel('vwc-error');}
