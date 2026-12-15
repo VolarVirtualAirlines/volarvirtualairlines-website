@@ -12,5 +12,12 @@
         "alt": "VOLAR WHEATER CENTER",
         "start": "2026-12-15",
         "end": "2026-12-31"
+      },
+      {
+        "image": "assets/announcements/announcements_3.png",
+        "version": 1,
+        "alt": "BRAZIL LAND GAMES",
+        "start": "2026-12-15",
+        "end": "2027-01-31"
       }
 ]
