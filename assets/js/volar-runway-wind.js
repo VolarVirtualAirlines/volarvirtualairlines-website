@@ -1,4 +1,4 @@
-/* VOLAR Weather Intelligence | Runway Wind v1.3 · METAR Weather Codes
+/* VOLAR Weather Intelligence | Runway Wind v1.8 · Agrupamento de pistas paralelas
    NOAA METAR (true wind) + OurAirports runway true headings.
    Advisory ONLY: not ATIS/ATC, not verified operational runway. */
 (function (root) {
@@ -37,8 +37,12 @@
     if(!candidates.length)return {status:'missing',text:'Não existem rumos verdadeiros confiáveis cadastrados para as cabeceiras deste aeroporto.'};
     candidates.sort((a,b)=>b.head-a.head||Math.abs(a.cross)-Math.abs(b.cross)||b.lengthFt-a.lengthFt||a.ident.localeCompare(b.ident));
     const best=candidates[0];
-    const equivalent=candidates.filter(c=>c.ident!==best.ident&&Math.abs(c.head-best.head)<.5&&Math.abs(Math.abs(c.cross)-Math.abs(best.cross))<.5);
-    return {status:'ready',best,equivalent,windFrom:from,windSpeed:speed,gust,stale:(metarAge(m)??0)>7200000};
+    const equivalent=candidates.filter(c=>c.ident!==best.ident&&Math.abs((degrees(c.heading-best.heading)+180)%360-180)<=8&&Math.abs(c.head-best.head)<.5&&Math.abs(Math.abs(c.cross)-Math.abs(best.cross))<.5);
+    const preferredGroup=[best,...equivalent];
+    const sortIdent=(a,b)=>String(a).localeCompare(String(b),undefined,{numeric:true,sensitivity:'base'});
+    const preferredIdents=[...new Set(preferredGroup.map(c=>c.ident).filter(Boolean))].sort(sortIdent);
+    const oppositeIdents=[...new Set(preferredGroup.map(c=>c.other).filter(Boolean))].sort(sortIdent);
+    return {status:'ready',best,equivalent,preferredGroup,preferredIdents,oppositeIdents,windFrom:from,windSpeed:speed,gust,stale:(metarAge(m)??0)>7200000};
   }
   function shortKnots(n){return Math.abs(n).toFixed(1).replace('.',',')+' kt';}
   function panel(m,runways){
@@ -51,14 +55,15 @@
     const crossSide=Math.abs(b.cross)<.5?'—':b.cross>0?'da direita':'da esquerda';
     const gustCross=data.gust!==null&&data.gust>data.windSpeed?
       ' · com rajada: '+shortKnots(data.gust*Math.sin((data.windFrom-b.heading)*Math.PI/180))+' de través':' ';
-    const alt=data.equivalent.length?' · Alternativa(s) equivalente(s): '+data.equivalent.slice(0,4).map(x=>safe(x.ident)).join(', '):'';
+    const preferredLabel=(data.preferredIdents&&data.preferredIdents.length?data.preferredIdents:[b.ident]).join(' / ');
+    const oppositeLabel=(data.oppositeIdents&&data.oppositeIdents.length?data.oppositeIdents.join(' / '):'');
     return '<div class="vrw-head"><div><div class="vrw-subtitle">PISTA MAIS FAVORÁVEL AO VENTO</div>'+
-      '<div class="vrw-primary"><span class="vrw-ident">'+safe(b.ident)+'</span><span class="vrw-wind">Vento '+
+      '<div class="vrw-primary"><span class="vrw-ident">'+safe(preferredLabel)+'</span><span class="vrw-wind">Vento '+
       String(Math.round(data.windFrom)).padStart(3,'0')+'° / '+safe(data.windSpeed)+' kt</span></div></div></div>'+
       '<div class="vrw-grid"><div><small>'+head+'</small><strong>'+shortKnots(b.head)+'</strong></div>'+
       '<div><small>Través '+crossSide+'</small><strong>'+shortKnots(b.cross)+'</strong></div></div>'+
       (data.gust!==null&&data.gust>data.windSpeed?'<p class="vrw-extra">Rajadas: '+safe(data.gust)+' kt'+gustCross+'</p>':'')+
-      (alt?'<p class="vrw-extra">'+alt.slice(3)+'</p>':'')+
+      (oppositeLabel?'<p class="vrw-extra">Cabeceira(s) oposta(s): '+safe(oppositeLabel)+'</p>':'')+
       '<p class="vrw-note">Estimativa pelo vento observado e rumos verdadeiros das pistas (OurAirports). '+
       (data.stale?'⚠ METAR com mais de 2 horas. ':'')+
       'Não indica a pista em uso nem considera NOTAM, ATIS, ATC, comprimento, procedimentos ou limitações da aeronave.</p>';
@@ -98,7 +103,8 @@
     // MetaTAF-like visual expectation from the user: threshold identifiers displayed
     // in the visual direction of operation. This intentionally places the preferred
     // runway ident on the opposite side of the threshold geometry for easier reading.
-    const preferred=aLabel(data.best.ident),opposite=aLabel(data.best.other);
+    const preferred=aLabel((data.preferredIdents&&data.preferredIdents.length?data.preferredIdents:[data.best.ident]).join('/'));
+    const opposite=aLabel((data.oppositeIdents&&data.oppositeIdents.length?data.oppositeIdents:[data.best.other]).join('/'));
     const preferredBearing=degrees(heading+180), oppositeBearing=heading;
     return '<div class="vrw-compass" role="img" aria-label="Rosa dos ventos: pista '+preferred+
       ', rumo verdadeiro '+Math.round(heading)+' graus. Vento vem de '+Math.round(from)+
