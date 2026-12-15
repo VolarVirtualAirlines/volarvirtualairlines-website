@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- V7.6.38 — METAR Multi-Runway Intelligence: modal ICAO integrado aos motores compartilhados do Weather Center V1.12.5. -->
 <!-- V7.6.0 — SimBrief OFP Consultation | Base V7.5.0 preservada -->
 <!-- V7.6.1 — IVAO ATC Airspace: polígonos disponíveis e fallback dos marcadores; base V7.6.0 preservada -->
 <!-- V7.6.37 — Purple METAR Info Icon: ícone compacto e destacado para explicar os códigos dos fenômenos; base V7.6.34. -->
@@ -1418,11 +1419,60 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
 .vwx-glossary-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
 .vwx-glossary-grid>div{display:flex;align-items:flex-start;gap:6px;font-size:11px;color:#bbd7e1;line-height:1.5}
 .vwx-glossary-grid code{min-width:30px;text-align:center;font-size:10px}
-@media(max-width:540px){.vwx-glossary-grid{grid-template-columns:1fr}.vwx-details{padding:11px}}
+  @media(max-width:540px){.vwx-glossary-grid{grid-template-columns:1fr}.vwx-details{padding:11px}}
 
+/* V7.6.38 · NOAA METAR Modal — mesmas pistas, condições e preferências do Weather Center V1.12.5.
+   Estilos limitados à janela METAR para preservar radar, cards, fullscreen, outros modais. */
+.vlo-metar-dialog{width:min(1040px,100%);max-height:min(94dvh,980px)}
+.vlo-metar-dialog .vrw-runway-layout{
+  display:grid;grid-template-columns:minmax(0,1fr) minmax(250px,310px);
+  gap:15px;align-items:center;padding:15px 16px
+}
+.vlo-metar-dialog .vrw-runway-summary{min-width:0}
+.vlo-metar-dialog .vrm-compass{align-self:center;min-width:0}
+.vlo-metar-dialog .vrm-inventory{grid-column:1/-1;min-width:0;border-top:1px solid #365b70;padding-top:13px;margin-top:5px}
+.vlo-metar-dialog .vrm-title{font-size:10px;font-weight:850;color:#a3e6e7;letter-spacing:.08em;margin-bottom:10px}
+.vlo-metar-dialog .vrm-runway-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.vlo-metar-dialog .vrm-runway-item{min-width:0;border:1px solid #355970;border-radius:9px;background:#0d2a3d;padding:11px 12px}
+.vlo-metar-dialog .vrm-runway-name{display:flex;align-items:center;gap:8px;flex-wrap:wrap;color:#f2fbff;font-size:12px;font-weight:800}
+.vlo-metar-dialog .vrm-best{font-size:9px;font-weight:850;color:#73efd0;border:1px solid #2f9277;background:#113d39;border-radius:5px;padding:3px 5px}
+.vlo-metar-dialog .vrm-runway-meta{margin-top:5px;font-size:10px;color:#9dbfce}
+.vlo-metar-dialog .vrm-runway-wind{margin-top:7px;font-size:11px;line-height:1.6;color:#e0f2f8}
+.vlo-metar-dialog .vrm-split{color:#6f9daf;margin:0 5px}
+.vlo-metar-dialog .vrm-note{font-size:10px;line-height:1.6;color:#a9c6d2;margin:11px 0 0}
+.vlo-metar-dialog .vrm-weak{display:inline-block;border:1px solid #bb9252;border-radius:6px;background:#48381b;color:#ffe3a9;font-size:10px;font-weight:850;padding:5px 8px}
+.vlo-metar-dialog .vrm-low-advantage{display:inline-flex;align-items:center;border:1px solid #bc9455;border-radius:6px;background:#493821;color:#ffe0a2;font-size:10px;font-weight:850;letter-spacing:.025em;padding:5px 8px}
+.vlo-metar-dialog .vrm-advantage-notice{border-left:3px solid #d9aa62;background:#46382132;border-radius:0 6px 6px 0;color:#e4d5b8;padding:7px 10px;max-width:670px}
+.vlo-metar-dialog .vrm-advantage-notice strong{color:#ffe1a9}
+/* Preferências operacionais informativas: mesmas classes da página Weather Center. */
+.vlo-metar-dialog .vri-card{margin-top:12px;padding:14px 16px;border-radius:11px;border:1px solid #516084;background:linear-gradient(115deg,#182c49,#12253a);color:#e8f5ff}
+.vlo-metar-dialog .vri-card[hidden]{display:none!important}
+.vlo-metar-dialog .vri-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.vlo-metar-dialog .vri-title{color:#d3bdff;font-size:11px;font-weight:850;letter-spacing:.065em}
+.vlo-metar-dialog .vri-tag{font-size:10px;font-weight:800;border:1px solid #6e66a1;color:#d4c8ff;background:#302c4f;padding:5px 8px;border-radius:6px}
+.vlo-metar-dialog .vri-intro,.vlo-metar-dialog .vri-empty,.vlo-metar-dialog .vri-footnote{margin:9px 0 0;color:#bfcee2;font-size:11px;line-height:1.6}
+.vlo-metar-dialog .vri-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:8px;margin-top:11px}
+.vlo-metar-dialog .vri-item{border:1px solid #495675;background:#11283e;border-radius:9px;padding:11px 12px;min-width:0}
+.vlo-metar-dialog .vri-item h4{margin:0 0 6px;color:#f2e7ff;font-size:15px;font-weight:850}
+.vlo-metar-dialog .vri-item p{font-size:11px;line-height:1.5;color:#bacde0;margin:5px 0 0}
+.vlo-metar-dialog .vri-item .vri-op{color:#8fe3de;font-weight:750;font-size:10px;text-transform:uppercase}
+.vlo-metar-dialog .vri-item .vri-type{color:#d8ccf5;font-size:10px;font-weight:700}
+.vlo-metar-dialog .vri-item details{margin-top:9px;font-size:11px;color:#bad1e1}
+.vlo-metar-dialog .vri-item summary{cursor:pointer;color:#ddd5ff;font-weight:750}
+.vlo-metar-dialog .vri-item details p{overflow-wrap:anywhere}
+.vlo-metar-dialog .vri-item a{color:#a7eef4;text-decoration:underline;text-underline-offset:2px;overflow-wrap:anywhere}
+@media(max-width:740px){
+  .vlo-metar-dialog{width:min(590px,100%)}
+  .vlo-metar-dialog .vrw-runway-layout{grid-template-columns:1fr;gap:12px;padding:13px}
+  .vlo-metar-dialog .vrm-compass{width:min(100%,350px);margin:0 auto}
+  .vlo-metar-dialog .vrm-runway-grid,.vlo-metar-dialog .vri-list{grid-template-columns:1fr}
+}
 </style>
   <link rel="stylesheet" href="assets/js/raov-modal.css">
   <script src="assets/js/volar-runway-wind.js?v=1.8.0" defer></script>
+  <!-- V7.6.38 — Reutiliza os mesmos módulos já publicados pelo Volar Weather Center. -->
+  <script src="assets/js/volar-runway-multi.js?v=1.12.5" defer></script>
+  <script src="assets/js/volar-runway-preferences.js?v=1.10.0" defer></script>
 </head>
 <body>
 <header class="navbar">
@@ -4020,7 +4070,8 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
       `<button type="button" class="vwx-more-btn" data-vwx-toggle aria-expanded="false" aria-controls="vlo-wx-glossary">Ver glossário completo</button></div>`+
       window.VolarRunwayWind.wxExplanationHtml(wx)+
       `<div class="vwx-glossary" id="vlo-wx-glossary" hidden></div></section>`+
-      `<section class="vrw-card" id="vlo-metar-runway" aria-live="polite"><div class="vrw-subtitle">PISTA MAIS FAVORÁVEL AO VENTO</div><p class="vrw-empty">Consultando rumos das pistas...</p></section>`+
+      `<section class="vrw-card" id="vlo-metar-runway" aria-live="polite" aria-label="Análise meteorológica de todas as pistas"><div class="vrw-subtitle">MULTI-RUNWAY INTELLIGENCE</div><p class="vrw-empty">Consultando inventário mundial de pistas...</p></section>`+
+      `<section class="vri-card" id="vlo-metar-preferences" aria-live="polite" aria-label="Preferências operacionais publicadas" hidden></section>`+
       (age!==null&&Number.isFinite(age)&&age>7200000?
         `<p class="vlo-metar-warning">⚠ Esta observação tem mais de 2 horas. Confira o horário antes de utilizá-la.</p>`:'')+
       `<p class="vlo-metar-warning">Meteorologia observada (NOAA), não necessariamente igual à do simulador.</p>`;
@@ -4051,33 +4102,90 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
       }
       if(requestId!==vloMetarRequest||dialog.hidden)return;
       dialog.querySelector('#vlo-metar-body').innerHTML=vloMetarRender(data.value,code);
-      if(data.value?.rawOb)void vloMetarShowRunway(data.value,code,requestId,dialog);
+      if(data.value?.rawOb){
+        // Módulos independentes: falha de inventário não bloqueia preferências nem METAR.
+        void vloMetarShowRunway(data.value,code,requestId,dialog);
+        void vloMetarShowPreferences(data.value,code,requestId,dialog);
+      }
     }catch(error){
       if(requestId!==vloMetarRequest||dialog.hidden)return;
       dialog.querySelector('#vlo-metar-body').innerHTML=`<p class="vlo-metar-error">${vloMetarSafe(error.message||'Não foi possível consultar o METAR.')}</p>`;
     }
   }
 
-  // V7.6.28 — Pista pelo vento: execução sob demanda, independente da NOAA.
+  // V7.6.38 — A mesma fonte e o mesmo motor Multi-Runway V1.12.5 do Weather Center.
+  // Reutiliza o inventário mundial, com fallback do módulo anterior, sem deduções de pista em uso.
   async function vloMetarShowRunway(m,code,requestId,dialog){
     const target=dialog.querySelector('#vlo-metar-runway');
     if(!target)return;
+    const current=()=>requestId===vloMetarRequest&&!dialog.hidden&&target.isConnected;
+    let previous={runways:[]};
     try{
-      if(!window.VolarRunwayWind)throw Error('Módulo de pistas indisponível');
-      const preliminary=window.VolarRunwayWind.compute(m,{runways:[]});
-      if(preliminary.status!=='missing'){target.classList.remove('vrw-runway-layout');target.innerHTML=window.VolarRunwayWind.panel(m,{runways:[]});return;}
-      const runways=await window.VolarRunwayWind.load(code);
-      if(requestId!==vloMetarRequest||dialog.hidden||!target.isConnected)return;
-      // Mesmo diagrama do Weather Center, com direção da seta corrigida.
-      const windData=window.VolarRunwayWind.compute(m,runways);
-      const diagram=window.VolarRunwayWind.compass(windData);
-      target.classList.toggle('vrw-runway-layout',Boolean(diagram));
-      target.innerHTML=diagram?'<div class="vrw-runway-summary">'+window.VolarRunwayWind.panel(m,runways)+'</div>'+diagram:
-        window.VolarRunwayWind.panel(m,runways);
-    }catch(error){
-      if(requestId!==vloMetarRequest||dialog.hidden||!target.isConnected)return;
-      target.classList.remove('vrw-runway-layout');
-      target.innerHTML='<div class="vrw-subtitle">PISTA MAIS FAVORÁVEL AO VENTO</div><p class="vrw-empty">Dados de pistas temporariamente indisponíveis. O METAR continua disponível.</p>';
+      if(!window.VolarMultiRunway)throw Error('Módulo Multi-Runway não carregado');
+      if(window.VolarRunwayWind?.load){
+        try{previous=await window.VolarRunwayWind.load(code);}
+        catch(ex){console.warn('[Volar Live METAR] Fallback de pistas indisponível:',ex);}
+      }
+      const inventory=await window.VolarMultiRunway.load(code,previous);
+      if(!current())return;
+      const view=window.VolarMultiRunway.render(m,inventory);
+      target.classList.toggle('vrw-runway-layout',inventory.runways.length>0);
+      target.innerHTML=view.html;
+    }catch(ex){
+      if(!current())return;
+      console.warn('[Volar Live METAR] Multi-Runway indisponível:',ex);
+      // Preserva o painel histórico quando uma dependência da nova análise falhar.
+      try{
+        const base=previous.runways?.length?previous:await window.VolarRunwayWind.load(code);
+        if(!current())return;
+        const data=window.VolarRunwayWind.compute(m,base);
+        const chart=window.VolarRunwayWind.compass(data);
+        target.classList.toggle('vrw-runway-layout',Boolean(chart));
+        target.innerHTML=chart?'<div class="vrw-runway-summary">'+window.VolarRunwayWind.panel(m,base)+'</div>'+chart:
+          window.VolarRunwayWind.panel(m,base);
+      }catch(_){
+        if(!current())return;
+        target.classList.remove('vrw-runway-layout');
+        target.innerHTML='<div class="vrw-subtitle">PISTAS E VENTO</div><p class="vrw-empty">Inventário de pistas temporariamente indisponível. O METAR permanece disponível.</p>';
+      }
+    }
+  }
+
+  // V7.6.38 — CSV de preferência operacional, separado do cálculo meteorológico.
+  // Cada registro é informativo: auto_apply=NO; AIP/NOTAM/ATIS/ATC prevalecem.
+  async function vloMetarShowPreferences(m,code,requestId,dialog){
+    const target=dialog.querySelector('#vlo-metar-preferences');
+    if(!target)return;
+    const current=()=>requestId===vloMetarRequest&&!dialog.hidden&&target.isConnected;
+    target.hidden=true;
+    target.replaceChildren();
+    try{
+      if(!window.VolarRunwayPreferences)throw Error('Módulo de preferências indisponível');
+      const assessment=window.VolarRunwayPreferences.windAssessment(m);
+      if(assessment.needsReference){
+        target.hidden=false;
+        const label=document.createElement('div');label.className='vri-title';
+        label.textContent='RUNWAY INTELLIGENCE · REFERÊNCIA DOCUMENTAL';
+        const note=document.createElement('p');note.className='vri-empty';
+        note.textContent='Consultando preferências operacionais publicadas...';
+        target.append(label,note);
+      }
+      const entries=await window.VolarRunwayPreferences.lookup(code);
+      if(!current())return;
+      window.VolarRunwayPreferences.render(target,{icao:code,assessment,entries});
+    }catch(ex){
+      if(!current())return;
+      console.warn('[Volar Live METAR] Preferências indisponíveis:',ex);
+      const assessment=window.VolarRunwayPreferences?.windAssessment(m);
+      target.hidden=!assessment?.needsReference;
+      target.replaceChildren();
+      if(!target.hidden){
+        const title=document.createElement('div');title.className='vri-title';
+        title.textContent='RUNWAY INTELLIGENCE · BASE INDISPONÍVEL';
+        const note=document.createElement('p');note.className='vri-empty';
+        note.textContent='Não foi possível consultar a base de preferências. A análise de vento permanece disponível. Confirme AIP/NOTAM/ATIS/ATC.';
+        target.append(title,note);
+      }
     }
   }
 
