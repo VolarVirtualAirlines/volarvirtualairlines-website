@@ -174,36 +174,64 @@
   function compass(model) {
     if (!model.runways.length) return '';
     const R=106, c=160, w=model.wind;
+    // Escala legível de 30 em 30 graus. Marcas finas permanecem a cada 10°.
+    // A graduação é gráfica; não modifica rumo verdadeiro de pistas ou vento.
     let marks = '';
     for (let d=0; d<360; d+=10) {
-      const large=d%30===0, a=point(d,large?120:125), b=point(d,132);
-      marks += `<line x1="${a[0].toFixed(2)}" y1="${a[1].toFixed(2)}" x2="${b[0].toFixed(2)}" y2="${b[1].toFixed(2)}" stroke="${large?'#6488a1':'#3e6075'}" stroke-width="${large?'1.2':'0.7'}"/>`;
+      const large=d%30===0, a=point(d,large?121:126), b=point(d,132);
+      marks += `<line x1="${a[0].toFixed(2)}" y1="${a[1].toFixed(2)}" x2="${b[0].toFixed(2)}" y2="${b[1].toFixed(2)}" stroke="${large?'#7494a9':'#44677b'}" stroke-width="${large?'1.25':'0.8'}"/>`;
     }
+    // N/E/S/W separados das indicações numéricas para evitar conflito nas bordas.
     for (const [d,l] of [[0,'N'],[90,'E'],[180,'S'],[270,'W']]) {
-      const p=point(d,149);
-      marks += `<text x="${p[0].toFixed(1)}" y="${(p[1]+4).toFixed(1)}" fill="#d7edf8" text-anchor="middle" font-size="14" font-weight="750">${l}</text>`;
+      const p=point(d,150);
+      marks += `<text x="${p[0].toFixed(1)}" y="${(p[1]+4).toFixed(1)}" fill="#d7edf8" text-anchor="middle" font-size="13" font-weight="800">${l}</text>`;
+    }
+    // Graduação de 30 em 30 graus. Nos pontos cardeais, N/E/S/W representam
+    // respectivamente 000°/090°/180°/270° (também informados na legenda).
+    for (let d=30; d<360; d+=30) {
+      if (d%90===0) continue;
+      const p=point(d,145);
+      marks += `<text x="${p[0].toFixed(1)}" y="${(p[1]+3.7).toFixed(1)}" fill="#c5deeb" text-anchor="middle" font-size="11" font-weight="750">${String(d).padStart(3,'0')}°</text>`;
     }
     let lines='';
-    // Parallel axes are diagrammatic, offset slightly to avoid complete overlap.
-    const entries = model.runways.map((r,i) => ({r,i,selected: model.companions.some(e => e.runway === r)}));
-    entries.sort((x,y)=>Number(x.selected)-Number(y.selected));
-    const offsets = new Map();
+    // Organizar por rumo verdadeiro modulo 180 (ambas as direções compartilham
+    // um eixo), agrupando paralelas com diferenca de até 6 graus.
+    // O afastamento é SOMENTE visual: não representa localização geográfica.
+    const entries=model.runways.map((r,i)=>({r,i,selected:model.companions.some(e=>e.runway===r)}));
+    const groups=[];
+    const axisAngle=r=>norm(r.ha)%180;
+    const axisDistance=(a,b)=>{const diff=Math.abs(a-b);return Math.min(diff,180-diff);};
     for (const entry of entries) {
-      const r=entry.r, angle=norm(r.ha%180), bucket=Math.round(angle/7), count=offsets.get(bucket)||0;
-      offsets.set(bucket,count+1);
-      const lateral=(count%2===0?1:-1)*Math.ceil((count+1)/2)*6;
-      const dx=lateral*Math.cos(r.ha*RAD), dy=lateral*Math.sin(r.ha*RAD);
+      const angle=axisAngle(entry.r);
+      let group=groups.find(g=>axisDistance(g.angle,angle)<=6);
+      if (!group) {group={angle,entries:[]};groups.push(group);}
+      group.entries.push(entry);
+    }
+    for (const group of groups) {
+      group.entries.sort((x,y)=>x.r.a.localeCompare(y.r.a)||x.r.b.localeCompare(y.r.b));
+      const n=group.entries.length;
+      const gap=n>1?Math.min(29,96/(n-1)):0;
+      group.entries.forEach((entry,index)=>{
+        entry.lateral=(index-(n-1)/2)*gap;
+        entry.groupSize=n;
+        // Normal única de 0–180°: garante afastamento coerente mesmo com
+        // identificações de cabeceira invertidas entre registros.
+        entry.axis=group.angle;
+      });
+    }
+    // Pistas preferíveis ao vento são desenhadas por último, em destaque.
+    entries.sort((x,y)=>Number(x.selected)-Number(y.selected));
+    for (const entry of entries) {
+      const r=entry.r, lateral=entry.lateral;
+      const dx=lateral*Math.cos(entry.axis*RAD), dy=lateral*Math.sin(entry.axis*RAD);
       const p1=point(r.ha,R-5),p2=point(r.hb,R-5);
       const x1=p1[0]+dx,y1=p1[1]+dy,x2=p2[0]+dx,y2=p2[1]+dy;
       const stroke=entry.selected?'#7ef1db':r.closed?'#b88a89':'#9bbbd0';
-      const width=entry.selected?9:6;
+      const width=entry.selected?8:6;
       lines += `<g><line x1="${x1.toFixed(2)}" y1="${y1.toFixed(2)}" x2="${x2.toFixed(2)}" y2="${y2.toFixed(2)}" stroke="#061929" stroke-width="${width+3}" stroke-linecap="round"/>`;
       lines += `<line x1="${x1.toFixed(2)}" y1="${y1.toFixed(2)}" x2="${x2.toFixed(2)}" y2="${y2.toFixed(2)}" stroke="${stroke}" stroke-width="${width}" stroke-linecap="round"/>`;
       lines += `<line x1="${x1.toFixed(2)}" y1="${y1.toFixed(2)}" x2="${x2.toFixed(2)}" y2="${y2.toFixed(2)}" stroke="#061929" stroke-width="1.2" stroke-dasharray="6 4"/>`;
-      // Rótulos nas CABECEIRAS FÍSICAS, não na direção para a qual apontam.
-      // Exemplo: RWY 01 aponta para o norte, mas sua soleira fica no extremo sul.
-      // p1 está no rumo de aproximação de A (extremo oposto à soleira A),
-      // e p2 está no rumo de aproximação de B (extremo oposto à soleira B).
+      // Soleiras físicas: A na ponta oposta ao sentido do heading A, B idem.
       for (const [name,x,y] of [[r.a,x2,y2],[r.b,x1,y1]]) {
         const W=Math.max(29,15+name.length*7);
         lines += `<rect x="${(x-W/2).toFixed(1)}" y="${(y-10).toFixed(1)}" width="${W}" height="20" rx="5" fill="${entry.selected?'#155349':'#102d42'}" stroke="${stroke}" stroke-width="1"/>`;
@@ -223,7 +251,7 @@
       `<svg viewBox="0 0 320 320" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Rosa dos ventos com ${model.runways.length} eixos de pista cadastrados">`+
       `<circle cx="${c}" cy="${c}" r="136" fill="none" stroke="#456b82"/>${marks}${lines}</svg>`+
       `<div class="vrw-compass-caption"><span><i></i> Vento</span><span class="runway"><i></i> Pistas</span></div>`+
-      `<div class="vrw-compass-foot">Diagrama esquemático dos eixos · não representa posições físicas</div></div>`;
+      `<div class="vrw-compass-foot">N 000° · E 090° · S 180° · W 270°<br>Escala de 30° · separação visual esquemática</div></div>`;
   }
   function inventoryTable(model) {
     if (!model.runways.length) return '';
