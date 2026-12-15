@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="description" content="Volar Weather Center: consulte METARs de aeroportos do mundo todo, com dados oficiais NOAA e interpretação das condições observadas.">
   <meta name="theme-color" content="#071522">
-  <title>Volar Weather Center V1.11 | Volar Virtual Airlines</title>
+  <title>Volar Weather Center V1.12 | Volar Virtual Airlines</title>
   <link rel="icon" type="image/png" href="assets/LOGO_VOLAR_64x64_FAFICON_WEB.png">
   <link rel="stylesheet" href="style.css">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -260,9 +260,24 @@
 .vrw-weak-caution{color:#ffd8a4;font-size:11px;line-height:1.55;margin:7px 0 0}
 .vrw-weak-source{color:#8aaec2;font-size:10px;line-height:1.55;margin:8px 0 0}
 
+
+  /* V1.12 — Multi-Runway Intelligence: inventario mundial e rose de todos os eixos. */
+  .vrm-inventory{grid-column:1/-1;min-width:0;border-top:1px solid #365b70;padding-top:15px;margin-top:5px}
+  .vrm-title{font-size:10px;font-weight:850;color:#a3e6e7;letter-spacing:.08em;margin-bottom:10px}
+  .vrm-runway-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+  .vrm-runway-item{min-width:0;border:1px solid #355970;border-radius:9px;background:#0d2a3d;padding:11px 12px}
+  .vrm-runway-name{display:flex;align-items:center;gap:8px;flex-wrap:wrap;color:#f2fbff;font-size:12px;font-weight:800}
+  .vrm-best{font-size:9px;font-weight:850;color:#73efd0;border:1px solid #2f9277;background:#113d39;border-radius:5px;padding:3px 5px}
+  .vrm-runway-meta{margin-top:5px;font-size:10px;color:#9dbfce}
+  .vrm-runway-wind{margin-top:7px;font-size:11px;line-height:1.6;color:#e0f2f8}
+  .vrm-split{color:#6f9daf;margin:0 5px}
+  .vrm-note{font-size:10px;line-height:1.6;color:#a9c6d2;margin:11px 0 0}
+  .vrm-weak{display:inline-block;border:1px solid #bb9252;border-radius:6px;background:#48381b;color:#ffe3a9;font-size:10px;font-weight:850;padding:5px 8px}
+  .vrm-compass{align-self:center}
+  @media(max-width:650px){.vrm-runway-grid{grid-template-columns:1fr}}
   </style>
   <script src="assets/js/volar-runway-wind.js?v=1.8.0" defer></script>
-  <script src="assets/js/volar-runway-weak-wind.js?v=1.11.0" defer></script>
+  <script src="assets/js/volar-runway-multi.js?v=1.12.0" defer></script>
   <script src="assets/js/volar-runway-preferences.js?v=1.10.0" defer></script>
 </head>
 <body class="vwc-body">
@@ -459,40 +474,33 @@
       if(stale)field('vwc-stale-text','A observação tem mais de 2 horas. Verifique o horário antes de utilizá-la.');
       showPanel('vwc-results');
     }
+    // V1.12: inventario mundial de pistas. Todas as cabeceiras cadastradas
+    // sao avaliadas; preferencias operacionais continuam em painel separado.
     async function displayRunway(m,icao){
       const target=$('vwc-runway');
       target.hidden=false;
       target.classList.remove('vrw-runway-layout');
-      target.innerHTML='<div class="vrw-subtitle">PISTA MAIS FAVORÁVEL AO VENTO</div><p class="vrw-empty">Consultando rumos das pistas...</p>';
+      target.innerHTML='<div class="vrw-subtitle">MULTI-RUNWAY INTELLIGENCE</div><p class="vrw-empty">Consultando inventário mundial e rumos de todas as pistas...</p>';
       const requestedIcao=icao,currentRecord=m;
       try{
-        if(!window.VolarRunwayWind)throw Error('Módulo de pistas não carregado.');
-        // V1.11: a versão anterior encerrava a avaliação em vento fraco
-        // ANTES de carregar os dados reais das cabeceiras. Agora, havendo
-        // direção e vento sustentado de 1 a 3 kt, calculamos a tendência.
-        const weak=window.VolarRunwayWeakWind?.readWind(m);
-        if(weak?.status==='weak-directional'){
-          const runways=await window.VolarRunwayWind.load(icao);
-          if(activeCode!==requestedIcao||activeRecord!==currentRecord)return;
-          const tendency=window.VolarRunwayWeakWind.calculate(m,runways);
-          if(window.VolarRunwayWeakWind.render(target,tendency))return;
-          // Dados de pista sem rumos utilizáveis: manter mensagem existente.
-          renderWindRunway(target,m,runways);
-          const explanation=document.createElement('p');
-          explanation.className='vrw-weak-source';
-          explanation.textContent='Vento com direção definida, porém não foi possível obter rumos das cabeceiras para calcular a tendência fraca.';
-          target.append(explanation);
-          return;
+        if(!window.VolarMultiRunway)throw Error('Módulo Multi-Runway indisponível.');
+        // O carregador atual pode retornar apenas parte das pistas; o arquivo
+        // mundial complementa o inventario sem exigir cadastros por aeroporto.
+        let existing={runways:[]};
+        if(window.VolarRunwayWind?.load){
+          try{existing=await window.VolarRunwayWind.load(icao);}
+          catch(ex){console.warn('[Volar Multi-Runway] Fonte anterior indisponível:',ex);}
         }
-        const preliminary=window.VolarRunwayWind.compute(m,{runways:[]});
-        if(preliminary.status!=='missing'){renderWindRunway(target,m,{runways:[]});return;}
-        const runways=await window.VolarRunwayWind.load(icao);
+        const full=await window.VolarMultiRunway.load(icao,existing);
         if(activeCode!==requestedIcao||activeRecord!==currentRecord)return;
-        renderWindRunway(target,m,runways);
-      }catch(error){
+        const view=window.VolarMultiRunway.render(m,full);
+        target.classList.toggle('vrw-runway-layout',full.runways.length>0);
+        target.innerHTML=view.html;
+      }catch(ex){
         if(activeCode!==requestedIcao||activeRecord!==currentRecord)return;
         target.classList.remove('vrw-runway-layout');
-        target.innerHTML='<div class="vrw-subtitle">PISTA MAIS FAVORÁVEL AO VENTO</div><p class="vrw-empty">Dados de pistas temporariamente indisponíveis. Não foi possível calcular a tendência pelo vento; o METAR continua disponível.</p>';
+        target.innerHTML='<div class="vrw-subtitle">MULTI-RUNWAY INTELLIGENCE</div><p class="vrw-empty">Não foi possível consultar o inventário de pistas. METAR e preferências operacionais continuam disponíveis.</p>';
+        console.warn('[Volar Multi-Runway]',ex);
       }
     }
     // A base CSV informa referencias publicadas; nao substitui o ATC, ATIS, NOTAM
