@@ -1,4 +1,4 @@
-/* VOLAR Weather Center V1.12 — Multi-Runway Intelligence (worldwide)
+/* VOLAR Weather Center V1.12.1 — Multi-Runway Intelligence (worldwide)
  * Dados físicos: inventário mundial Volar gerado a partir do OurAirports.
  * Fallback: inventário do módulo VolarRunwayWind.load(ICAO).
  * Dados de preferência operacional são independentes (VolarRunwayPreferences).
@@ -200,7 +200,11 @@
       lines += `<g><line x1="${x1.toFixed(2)}" y1="${y1.toFixed(2)}" x2="${x2.toFixed(2)}" y2="${y2.toFixed(2)}" stroke="#061929" stroke-width="${width+3}" stroke-linecap="round"/>`;
       lines += `<line x1="${x1.toFixed(2)}" y1="${y1.toFixed(2)}" x2="${x2.toFixed(2)}" y2="${y2.toFixed(2)}" stroke="${stroke}" stroke-width="${width}" stroke-linecap="round"/>`;
       lines += `<line x1="${x1.toFixed(2)}" y1="${y1.toFixed(2)}" x2="${x2.toFixed(2)}" y2="${y2.toFixed(2)}" stroke="#061929" stroke-width="1.2" stroke-dasharray="6 4"/>`;
-      for (const [name,x,y] of [[r.a,x1,y1],[r.b,x2,y2]]) {
+      // Rótulos nas CABECEIRAS FÍSICAS, não na direção para a qual apontam.
+      // Exemplo: RWY 01 aponta para o norte, mas sua soleira fica no extremo sul.
+      // p1 está no rumo de aproximação de A (extremo oposto à soleira A),
+      // e p2 está no rumo de aproximação de B (extremo oposto à soleira B).
+      for (const [name,x,y] of [[r.a,x2,y2],[r.b,x1,y1]]) {
         const W=Math.max(29,15+name.length*7);
         lines += `<rect x="${(x-W/2).toFixed(1)}" y="${(y-10).toFixed(1)}" width="${W}" height="20" rx="5" fill="${entry.selected?'#155349':'#102d42'}" stroke="${stroke}" stroke-width="1"/>`;
         lines += `<text x="${x.toFixed(1)}" y="${(y+4).toFixed(1)}" fill="#fff" font-size="11" font-weight="800" text-anchor="middle">${esc(name)}</text>`;
