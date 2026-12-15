@@ -1,86 +1,16 @@
 [
       {
-        "image": "assets/announcements/VOLAR_1ANO.png",
+        "image": "assets/announcements/announcements_1.png",
         "version": 1,
-        "alt": "VOLAR - 1 Ano!",
-        "start": "2026-10-07",
-        "end": "2026-11-07"
-      },
-      {
-        "image": "assets/announcements/announcements_4.png",
-        "version": 1,
-        "alt": "AIRAC 2610",
-        "start": "2026-10-01",
-        "end": "2026-10-10"
-      },
-      {
-        "image": "assets/announcements/announcements_12.png",
-        "version": 1,
-        "alt": "Executive",
-        "start": "2026-09-01",
-        "end": "2026-09-30"
-      },
-      {
-        "image": "assets/announcements/announcements_11.png",
-        "version": 1,
-        "alt": "A321Neo",
-        "start": "2026-08-28",
-        "end": "2026-09-10"
-      },
-      {
-        "image": "assets/announcements/announcements_10.png",
-        "version": 1,
-        "alt": "A220-300",
-        "start": "2026-08-19",
-        "end": "2026-09-30"
-      },
-      {
-        "image": "assets/announcements/announcements_9.png",
-        "version": 1,
-        "alt": "FOKKER 100",
-        "start": "2026-08-10",
-        "end": "2026-08-20"
+        "alt": "VOLAR LIVE OPERATIONS",
+        "start": "2026-12-15",
+        "end": "2026-12-31"
       },
       {
         "image": "assets/announcements/announcements_2.png",
         "version": 1,
-        "alt": "B737-800 LIVERY KIDS",
-        "start": "2026-07-31",
-        "end": "2026-08-15"
-     },
-     {
-        "image": "assets/announcements/announcements_7.png",
-        "version": 1,
-        "alt": "VOLAR RAOV",
-        "start": "2026-11-05",
-        "end": "2026-12-05"
-    },
-    {
-        "image": "assets/announcements/announcements_6.png",
-        "version": 1,
-        "alt": "Nova Página de Pilotos VVX",
-        "start": "2026-07-28",
-        "end": "2026-08-15"
-    },
-    {
-        "image": "assets/announcements/announcements_1.png",
-        "version": 1,
-        "alt": "VAX - Volar Virtual Academy",
-        "start": "2026-06-30",
-        "end": "2026-07-07"
-    },
-    {
-        "image": "assets/announcements/announcements_3.png",
-        "version": 2,
-        "alt": "JOIN Boeing B737-800",
-        "start": "2026-07-07",
-        "end": "2026-07-20"
-    },
-    {
-        "image": "assets/announcements/announcements_5.png",
-        "version": 1,
-        "alt": "SAYINTENTIONS.AI - MAIS DETALHES EM VOLAR NEWS",
-        "start": "2026-08-10",
-        "end": "2026-08-20"
-    }
+        "alt": "VOLAR WHEATER CENTER",
+        "start": "2026-12-15",
+        "end": "2026-12-31"
+      }
 ]
