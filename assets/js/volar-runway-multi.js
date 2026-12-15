@@ -1,4 +1,4 @@
-/* VOLAR Weather Center V1.12.3 — Multi-Runway Intelligence (worldwide)
+/* VOLAR Weather Center V1.12.4 — Multi-Runway Intelligence (worldwide)
  * Dados físicos: inventário mundial Volar gerado a partir do OurAirports.
  * Fallback: inventário do módulo VolarRunwayWind.load(ICAO).
  * Dados de preferência operacional são independentes (VolarRunwayPreferences).
@@ -85,7 +85,9 @@
     const map = new Map();
     for (const row of rows) {
       const r = parseRunway(row, provenance);
-      if (!r) continue;
+      // Registros fechados do OurAirports não representam pistas operacionais.
+      // Ex.: SBBE 07/20 (33 x 33 m) — não deve criar um terceiro eixo.
+      if (!r || r.closed) continue;
       const old = map.get(r.key);
       if (!old || (old.approx && !r.approx) || (!old.lengthFt && r.lengthFt)) map.set(r.key, r);
     }
