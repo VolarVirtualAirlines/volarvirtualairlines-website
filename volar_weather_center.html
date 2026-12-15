@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="description" content="Volar Weather Center: consulte METARs de aeroportos do mundo todo, com dados oficiais NOAA e interpretação das condições observadas.">
   <meta name="theme-color" content="#071522">
-  <title>Volar Weather Center V1.10 | Volar Virtual Airlines</title>
+  <title>Volar Weather Center V1.11 | Volar Virtual Airlines</title>
   <link rel="icon" type="image/png" href="assets/LOGO_VOLAR_64x64_FAFICON_WEB.png">
   <link rel="stylesheet" href="style.css">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -249,8 +249,20 @@
 .vri-item a{color:#a7eef4;text-decoration:underline;text-underline-offset:2px;overflow-wrap:anywhere}
 @media(max-width:700px){.vri-card{padding:12px}.vri-list{grid-template-columns:1fr}}
 
+  
+/* V1.11 — Tendência matemática com vento fraco e direção definida. */
+.vrw-weak-top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:6px}
+.vrw-weak-tag{display:inline-flex;align-items:center;border-radius:6px;padding:5px 9px;
+ font-size:10px;font-weight:850;letter-spacing:.04em;border:1px solid #d0a455;
+ color:#ffe0a6;background:#4a3622}
+.vrw-weak-summary{color:#d0e9f2;font-size:12px;line-height:1.55;margin:7px 0 0}
+.vrw-weak-notice{color:#bad1e0;font-size:11px;line-height:1.55;margin:10px 0 0}
+.vrw-weak-caution{color:#ffd8a4;font-size:11px;line-height:1.55;margin:7px 0 0}
+.vrw-weak-source{color:#8aaec2;font-size:10px;line-height:1.55;margin:8px 0 0}
+
   </style>
   <script src="assets/js/volar-runway-wind.js?v=1.8.0" defer></script>
+  <script src="assets/js/volar-runway-weak-wind.js?v=1.11.0" defer></script>
   <script src="assets/js/volar-runway-preferences.js?v=1.10.0" defer></script>
 </head>
 <body class="vwc-body">
@@ -455,6 +467,23 @@
       const requestedIcao=icao,currentRecord=m;
       try{
         if(!window.VolarRunwayWind)throw Error('Módulo de pistas não carregado.');
+        // V1.11: a versão anterior encerrava a avaliação em vento fraco
+        // ANTES de carregar os dados reais das cabeceiras. Agora, havendo
+        // direção e vento sustentado de 1 a 3 kt, calculamos a tendência.
+        const weak=window.VolarRunwayWeakWind?.readWind(m);
+        if(weak?.status==='weak-directional'){
+          const runways=await window.VolarRunwayWind.load(icao);
+          if(activeCode!==requestedIcao||activeRecord!==currentRecord)return;
+          const tendency=window.VolarRunwayWeakWind.calculate(m,runways);
+          if(window.VolarRunwayWeakWind.render(target,tendency))return;
+          // Dados de pista sem rumos utilizáveis: manter mensagem existente.
+          renderWindRunway(target,m,runways);
+          const explanation=document.createElement('p');
+          explanation.className='vrw-weak-source';
+          explanation.textContent='Vento com direção definida, porém não foi possível obter rumos das cabeceiras para calcular a tendência fraca.';
+          target.append(explanation);
+          return;
+        }
         const preliminary=window.VolarRunwayWind.compute(m,{runways:[]});
         if(preliminary.status!=='missing'){renderWindRunway(target,m,{runways:[]});return;}
         const runways=await window.VolarRunwayWind.load(icao);
@@ -463,7 +492,7 @@
       }catch(error){
         if(activeCode!==requestedIcao||activeRecord!==currentRecord)return;
         target.classList.remove('vrw-runway-layout');
-        target.innerHTML='<div class="vrw-subtitle">PISTA MAIS FAVORÁVEL AO VENTO</div><p class="vrw-empty">Dados de pistas temporariamente indisponíveis. O METAR continua disponível.</p>';
+        target.innerHTML='<div class="vrw-subtitle">PISTA MAIS FAVORÁVEL AO VENTO</div><p class="vrw-empty">Dados de pistas temporariamente indisponíveis. Não foi possível calcular a tendência pelo vento; o METAR continua disponível.</p>';
       }
     }
     // A base CSV informa referencias publicadas; nao substitui o ATC, ATIS, NOTAM
