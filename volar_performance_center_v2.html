@@ -9,7 +9,7 @@
   <link rel="stylesheet" href="style.css">
   <link rel="icon" type="image/png" href="assets/LOGO_VOLAR_64x64_FAFICON_WEB.png">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
-  <link rel="stylesheet" href="assets/css/volar_performance_center_v2.css?v=2.3.0-live-header">
+  <link rel="stylesheet" href="assets/css/volar_performance_center_v2.css?v=2.4.1-loading">
 </head>
 <body>
   <header class="navbar">
@@ -22,7 +22,7 @@
     <div class="vpf2-shell">
       <section class="vpf2-hero vpf2-hero-integrated" aria-labelledby="vpf2-title">
         <div class="vpf2-hero-copy">
-          <div class="vpf2-eyebrow"><span class="vpf2-live-dot" aria-hidden="true"></span> HISTORICAL &amp; OPERATIONAL INTELLIGENCE</div>
+          <div class="vpf2-eyebrow">STATISTICS &bull; RANKINGS &bull; HISTORICAL ANALYSIS</div>
           <h1 id="vpf2-title">Volar <span>Performance Center</span></h1>
           <p>Indicadores operacionais, rankings e evolução histórica da Volar.</p>
           <div class="vpf2-hero-facts" aria-label="Áreas do Performance Center">
@@ -66,11 +66,15 @@
         <div><strong>Banco de dados operacional.</strong> Atualizações sincronizadas automaticamente a cada 3 horas.</div>
       </div>
 
-      <section class="vpf2-filterbar" aria-label="Filtros do Performance Center">
+      <section class="vpf2-filterbar" id="vpf2-filterbar" aria-label="Filtros do Performance Center">
         <div class="vpf2-filterblock"><span class="vpf2-field-caption">COMPANHIA</span><div class="vpf2-segments" id="vpf2-scopes" role="group" aria-label="Companhia"><button class="is-active" type="button" data-scope="all" aria-pressed="true">Geral</button><button type="button" data-scope="vvx" aria-pressed="false">VVX</button><button type="button" data-scope="vax" aria-pressed="false">VAX</button></div></div>
         <span class="vpf2-filter-divider" aria-hidden="true"></span>
-        <div class="vpf2-filterblock"><span class="vpf2-field-caption">PERÍODO</span><div class="vpf2-segments" id="vpf2-periods" role="group" aria-label="Período"><button type="button" data-period="day" aria-pressed="false">Dia</button><button class="is-active" type="button" data-period="month" aria-pressed="true">Mês</button><button type="button" data-period="year" aria-pressed="false">Ano</button></div></div>
-        <div class="vpf2-filterblock vpf2-dateblock"><label class="vpf2-field-caption" for="vpf2-month">DATA DE REFERÊNCIA</label><input id="vpf2-month" type="month" value="2026-12" min="2025-01"><input id="vpf2-day" type="date" value="2026-12-17" hidden><select id="vpf2-year" hidden aria-label="Ano"><option value="2026">2026</option></select></div>
+        <div class="vpf2-filterblock"><span class="vpf2-field-caption">PERÍODO</span><div class="vpf2-segments" id="vpf2-periods" role="group" aria-label="Período"><button type="button" data-period="all" aria-pressed="false" title="Todo o histórico disponível">Geral</button><button type="button" data-period="day" aria-pressed="false">Dia</button><button class="is-active" type="button" data-period="month" aria-pressed="true">Mês</button><button type="button" data-period="year" aria-pressed="false">Ano</button></div></div>
+        <div class="vpf2-filterblock vpf2-dateblock" id="vpf2-dateblock"><label class="vpf2-field-caption" for="vpf2-month">DATA DE REFERÊNCIA</label><input id="vpf2-month" type="month" value="2026-12" min="2025-01"><input id="vpf2-day" type="date" value="2026-12-17" hidden><select id="vpf2-year" hidden aria-label="Ano"><option value="2026">2026</option></select></div>
+              <div id="vpf2-loading-bar" class="vpf2-loading-bar" role="progressbar"
+             aria-label="Carregando indicadores" aria-valuetext="Consultando informações do banco de dados" hidden>
+          <span class="vpf2-loading-bar-shimmer" aria-hidden="true"></span>
+        </div>
       </section>
 
       <div id="vpf2-overview">
@@ -78,7 +82,7 @@
         <section class="vpf2-kpis" id="vpf2-kpis" aria-label="Indicadores principais"></section>
 
         <section class="vpf2-comparison" aria-labelledby="vpf2-compare-title">
-          <div class="vpf2-panel-title"><div><div class="vpf2-overline">EVOLUÇÃO OPERACIONAL</div><h2 id="vpf2-compare-title"><i class="fa-solid fa-chart-line" aria-hidden="true"></i> Evolução comparativa</h2><p>Compare o ritmo diário dos voos e das horas voadas. Linhas tracejadas mostram a tendência linear calculada.</p></div><span class="vpf2-pill vpf2-pill-purple" id="vpf2-compare-period">DEZ × NOV 2026</span></div>
+          <div class="vpf2-panel-title"><div><div class="vpf2-overline">EVOLUÇÃO OPERACIONAL</div><h2 id="vpf2-compare-title"><i class="fa-solid fa-chart-line" aria-hidden="true"></i> Evolução comparativa</h2><p id="vpf2-compare-description">Compare o ritmo diário dos voos e das horas voadas. Linhas tracejadas mostram a tendência linear calculada.</p></div><span class="vpf2-pill vpf2-pill-purple" id="vpf2-compare-period">DEZ × NOV 2026</span></div>
           <div class="vpf2-month-summary" id="vpf2-month-summary"></div>
           <div class="vpf2-chart-grid">
             <div class="vpf2-chart-box"><div class="vpf2-chart-top"><div><span class="vpf2-chart-kicker">MOVIMENTO OPERACIONAL</span><h3><i class="fa-solid fa-plane-departure" aria-hidden="true"></i> Voos realizados</h3></div><span class="vpf2-chart-unit">VOOS / DIA</span></div><div class="vpf2-chart-wrap" id="vpf2-flights-chart"></div><div class="vpf2-chart-legend" id="vpf2-flights-legend"></div></div>
@@ -118,7 +122,7 @@
   <script src="assets/js/menu.js"></script>
   <script src="assets/js/footer.js"></script>
   <script src="assets/js/support.js"></script>
-  <script src="assets/js/volar_performance_center_v2.js?v=2.2.0-refino1"></script>
+  <script src="assets/js/volar_performance_center_v2.js?v=2.4.1-loading"></script>
   <script>
     document.addEventListener('DOMContentLoaded', () => {
       const b = document.getElementById('btn-voltar-topo');
