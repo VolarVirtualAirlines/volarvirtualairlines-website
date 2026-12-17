@@ -462,3 +462,31 @@
   #vpf2 #vpf2-periods button{font-size:11px;padding:9px 2px}
   #vpf2 #vpf2-periods button[data-period="custom"]{font-size:10px;letter-spacing:-.25px}
 }
+
+
+/* V2.6 — PONTOS SINCRONIZADOS NOS GRÁFICOS (sem popup sobre os dados) */
+#vpf2 .vpf2-chart-footer{
+  display:flex; align-items:center; justify-content:space-between;
+  flex-wrap:wrap; gap:10px 15px; min-height:26px; padding-top:7px;
+}
+#vpf2 .vpf2-chart-legend{min-width:0;flex:0 1 auto;gap:7px 12px}
+#vpf2 .vpf2-chart-point-summary{
+  margin-left:auto; flex:0 1 auto; min-width:0; max-width:100%;
+  color:#d8edf7; font-size:11px; font-weight:650; letter-spacing:0;
+  white-space:nowrap; text-align:right; font-variant-numeric:tabular-nums;
+}
+#vpf2 .vpf2-chart-point-summary .vpf2-summary-date{color:#64e4e7;font-weight:800}
+#vpf2 .vpf2-chart-point-summary .vpf2-summary-sep{color:#567a92;padding:0 6px;font-weight:400}
+#vpf2 .vpf2-chart-point-summary .vpf2-summary-average{color:#bfaeff}
+#vpf2 .vpf2-point-hit{fill:transparent;stroke:none;cursor:pointer;pointer-events:all}
+#vpf2 .vpf2-point{pointer-events:none;transition:r .16s,fill .16s,stroke-width .16s}
+#vpf2 .vpf2-point.vpf2-point-selected{stroke:#eefbff;stroke-width:2.3;filter:drop-shadow(0 0 3px #50e1e5)}
+#vpf2 .vpf2-point-hit:focus-visible{outline:none;stroke:#e9faff;stroke-width:1.5;fill:#64e1e51b}
+@media(max-width:1250px){
+  #vpf2 .vpf2-chart-point-summary{white-space:normal;text-align:right;margin-left:auto;flex:1 1 100%}
+  #vpf2 .vpf2-chart-footer{align-items:flex-start}
+}
+@media(prefers-reduced-motion:reduce){#vpf2 .vpf2-point{transition:none}}
+
+/* A indicação permanece na extremidade direita, sem sobrepor o gráfico. */
+#vpf2 .vpf2-point-hit{touch-action:manipulation}
