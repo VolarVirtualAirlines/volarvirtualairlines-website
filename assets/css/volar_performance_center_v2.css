@@ -136,3 +136,121 @@
   #vpf2 .vpf2-filterbar{grid-template-columns:1fr;padding:13px}
   #vpf2 .vpf2-dateblock{grid-column:auto;max-width:none}
 }
+
+
+/* V2.3 — CABECALHO LIVRE · PADRAO VOLAR LIVE OPERATIONS
+   O hero nao e mais um card. O grafico continua como painel independente.
+   Apenas cabecalho: barra operacional e filtros da V2.2 permanecem intactos.
+*/
+#vpf2{padding-top:18px}
+#vpf2 .vpf2-hero.vpf2-hero-integrated{
+  padding:12px clamp(10px,1.15vw,22px) 16px;
+  min-height:230px;
+  gap:clamp(26px,4.3vw,80px);
+  align-items:center;
+  justify-content:space-between;
+  overflow:visible;
+  isolation:initial;
+  border:0;
+  border-radius:0;
+  background:transparent;
+  box-shadow:none;
+}
+#vpf2 .vpf2-hero.vpf2-hero-integrated::before,
+#vpf2 .vpf2-hero.vpf2-hero-integrated::after{content:none}
+#vpf2 .vpf2-hero-copy{
+  flex:1 1 auto;
+  min-width:0;
+  max-width:none;
+  padding:2px 0;
+}
+#vpf2 .vpf2-eyebrow{
+  margin-bottom:15px;
+  gap:14px;
+  font-size:clamp(10px,.75vw,12px);
+  letter-spacing:2px;
+}
+#vpf2 .vpf2-live-dot{
+  width:12px;height:12px;
+  background:#50ead5;
+  border:2px solid #8bffec;
+  position:relative;
+  box-shadow:0 0 0 4px #33e5cd29,0 0 0 8px #33e5cd12,0 0 18px #5bffe7;
+  animation:vpf2-beacon-pulse 3s ease-in-out infinite;
+}
+#vpf2 .vpf2-live-dot::after{
+  content:'';
+  position:absolute;
+  inset:-8px;
+  border:1px solid #5ce6d866;
+  border-radius:50%;
+}
+#vpf2 .vpf2-hero-copy h1{
+  font-size:clamp(35px,3.15vw,56px);
+  line-height:1.15;
+  letter-spacing:-1.45px;
+  margin:0 0 16px;
+}
+#vpf2 .vpf2-hero-copy>p{
+  font-size:clamp(13px,1.06vw,16px);
+  line-height:1.55;
+  max-width:900px;
+}
+#vpf2 .vpf2-hero-facts{
+  margin-top:25px;
+  font-size:clamp(11px,.9vw,14px);
+  gap:8px 0;
+}
+#vpf2 .vpf2-hero-facts>span{gap:10px}
+#vpf2 .vpf2-hero-facts>span+span::before{
+  height:17px;
+  margin:0 clamp(12px,1.25vw,25px);
+}
+#vpf2 .vpf2-hero-facts i{font-size:clamp(12px,.9vw,15px)}
+#vpf2 .vpf2-hero-analytics{
+  flex:0 0 clamp(355px,27vw,485px);
+  min-width:0;
+  max-width:none;
+  padding:14px 19px 11px;
+  border:1px solid #2a8a9b99;
+  border-radius:16px;
+  background:linear-gradient(155deg,#122e4280,#101f357e 65%,#20243a91);
+  box-shadow:0 12px 28px #010b1a20,inset 0 1px 0 #affffb16;
+}
+#vpf2 .vpf2-analytics-svg{max-height:178px}
+#vpf2 .vpf2-demo-notice{margin-top:16px}
+@keyframes vpf2-beacon-pulse{
+  0%,100%{box-shadow:0 0 0 4px #33e5cd29,0 0 0 8px #33e5cd12,0 0 18px #5bffe7}
+  50%{box-shadow:0 0 0 5px #33e5cd34,0 0 0 11px #33e5cd0a,0 0 22px #5bffe7}
+}
+@media(max-width:1350px){
+  #vpf2 .vpf2-hero.vpf2-hero-integrated{gap:28px;min-height:205px}
+  #vpf2 .vpf2-hero-analytics{flex-basis:350px}
+  #vpf2 .vpf2-hero-copy h1{font-size:clamp(32px,3.25vw,45px)}
+  #vpf2 .vpf2-hero-facts{margin-top:19px}
+}
+@media(max-width:940px){
+  #vpf2 .vpf2-hero.vpf2-hero-integrated{min-height:0;padding:9px 6px 16px}
+  #vpf2 .vpf2-hero-analytics{flex-basis:290px;min-width:240px;display:block}
+  #vpf2 .vpf2-hero-copy h1{font-size:clamp(29px,3.7vw,38px)}
+  #vpf2 .vpf2-hero-facts{font-size:11px}
+  #vpf2 .vpf2-hero-facts>span+span::before{margin:0 10px}
+}
+@media(max-width:760px){
+  #vpf2 .vpf2-hero.vpf2-hero-integrated{align-items:stretch;flex-direction:column;gap:18px}
+  #vpf2 .vpf2-hero-analytics{display:block;flex-basis:auto;width:min(100%,440px);align-self:flex-start}
+  #vpf2 .vpf2-hero-copy h1{font-size:clamp(30px,6.6vw,42px);margin-bottom:12px}
+  #vpf2 .vpf2-hero-facts{margin-top:16px;gap:10px 0}
+}
+@media(max-width:480px){
+  #vpf2{padding-top:14px}
+  #vpf2 .vpf2-hero.vpf2-hero-integrated{padding:7px 3px 12px;gap:18px}
+  #vpf2 .vpf2-hero-copy h1{font-size:clamp(29px,8vw,36px);letter-spacing:-.8px}
+  #vpf2 .vpf2-eyebrow{font-size:9px;letter-spacing:1.15px;line-height:1.5}
+  #vpf2 .vpf2-hero-facts>span+span::before{display:none}
+  #vpf2 .vpf2-hero-facts{column-gap:16px}
+  #vpf2 .vpf2-hero-analytics{padding:12px 14px 9px}
+}
+@media(prefers-reduced-motion:reduce){
+  #vpf2 .vpf2-live-dot{animation:none!important}
+}
