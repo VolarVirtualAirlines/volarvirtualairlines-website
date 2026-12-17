@@ -9,7 +9,7 @@
   <link rel="stylesheet" href="style.css">
   <link rel="icon" type="image/png" href="assets/LOGO_VOLAR_64x64_FAFICON_WEB.png">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
-  <link rel="stylesheet" href="assets/css/volar_performance_center_v2.css?v=2.5.0-custom">
+  <link rel="stylesheet" href="assets/css/volar_performance_center_v2.css?v=2.6.0-synced-charts">
 </head>
 <body>
   <header class="navbar">
@@ -102,8 +102,8 @@
           <div class="vpf2-panel-title"><div><div class="vpf2-overline">EVOLUÇÃO OPERACIONAL</div><h2 id="vpf2-compare-title"><i class="fa-solid fa-chart-line" aria-hidden="true"></i> Evolução comparativa</h2><p id="vpf2-compare-description">Compare o ritmo diário dos voos e das horas voadas. Linhas tracejadas mostram a tendência linear calculada.</p></div><span class="vpf2-pill vpf2-pill-purple" id="vpf2-compare-period">DEZ × NOV 2026</span></div>
           <div class="vpf2-month-summary" id="vpf2-month-summary"></div>
           <div class="vpf2-chart-grid">
-            <div class="vpf2-chart-box"><div class="vpf2-chart-top"><div><span class="vpf2-chart-kicker">MOVIMENTO OPERACIONAL</span><h3><i class="fa-solid fa-plane-departure" aria-hidden="true"></i> Voos realizados</h3></div><span class="vpf2-chart-unit">VOOS / DIA</span></div><div class="vpf2-chart-wrap" id="vpf2-flights-chart"></div><div class="vpf2-chart-legend" id="vpf2-flights-legend"></div></div>
-            <div class="vpf2-chart-box"><div class="vpf2-chart-top"><div><span class="vpf2-chart-kicker">TEMPO DE OPERAÇÃO</span><h3><i class="fa-regular fa-clock" aria-hidden="true"></i> Horas voadas</h3></div><span class="vpf2-chart-unit">HORAS / DIA</span></div><div class="vpf2-chart-wrap" id="vpf2-hours-chart"></div><div class="vpf2-chart-legend" id="vpf2-hours-legend"></div></div>
+            <div class="vpf2-chart-box"><div class="vpf2-chart-top"><div><span class="vpf2-chart-kicker">MOVIMENTO OPERACIONAL</span><h3><i class="fa-solid fa-plane-departure" aria-hidden="true"></i> Voos realizados</h3></div><span class="vpf2-chart-unit">VOOS / DIA</span></div><div class="vpf2-chart-wrap" id="vpf2-flights-chart"></div><div class="vpf2-chart-footer"><div class="vpf2-chart-legend" id="vpf2-flights-legend"></div><output class="vpf2-chart-point-summary" id="vpf2-flights-selected" aria-live="polite" hidden></output></div></div>
+            <div class="vpf2-chart-box"><div class="vpf2-chart-top"><div><span class="vpf2-chart-kicker">TEMPO DE OPERAÇÃO</span><h3><i class="fa-regular fa-clock" aria-hidden="true"></i> Horas voadas</h3></div><span class="vpf2-chart-unit">HORAS / DIA</span></div><div class="vpf2-chart-wrap" id="vpf2-hours-chart"></div><div class="vpf2-chart-footer"><div class="vpf2-chart-legend" id="vpf2-hours-legend"></div><output class="vpf2-chart-point-summary" id="vpf2-hours-selected" aria-live="polite" hidden></output></div></div>
           </div>
           <div class="vpf2-comparison-note" id="vpf2-compare-note"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i> Os gráficos serão preenchidos com registros reais do D1.</div>
         </section>
@@ -139,7 +139,7 @@
   <script src="assets/js/menu.js"></script>
   <script src="assets/js/footer.js"></script>
   <script src="assets/js/support.js"></script>
-  <script src="assets/js/volar_performance_center_v2.js?v=2.5.0-custom"></script>
+  <script src="assets/js/volar_performance_center_v2.js?v=2.6.0-synced-charts"></script>
   <script>
     document.addEventListener('DOMContentLoaded', () => {
       const b = document.getElementById('btn-voltar-topo');
