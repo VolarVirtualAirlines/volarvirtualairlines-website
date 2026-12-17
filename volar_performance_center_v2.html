@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Volar Performance Center V2.0 | Volar Virtual Airlines</title>
+  <meta name="description" content="Volar Performance Center V2.0 — histórico operacional, rankings e inteligência de voo VVX/VAX.">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Montserrat:wght@600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <link rel="icon" type="image/png" href="assets/LOGO_VOLAR_64x64_FAFICON_WEB.png">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
+  <link rel="stylesheet" href="assets/css/volar_performance_center_v2.css?v=2.0.0-preview">
+</head>
+<body>
+  <header class="navbar">
+    <div class="logo-container"><a href="index.html"><img src="assets/LOGO_WEBSITE.png" alt="Volar Virtual Airlines" class="logo"></a></div>
+    <div id="menu-container"></div>
+  </header>
+
+  <main id="vpf2">
+    <div class="vpf2-ambient" aria-hidden="true"></div>
+    <div class="vpf2-shell">
+      <div class="vpf2-breadcrumb"><i class="fa-solid fa-chart-line" aria-hidden="true"></i> VOLAR INTELLIGENCE <span>/</span> PERFORMANCE CENTER <span class="vpf2-version">V2.0</span></div>
+      <section class="vpf2-hero" aria-labelledby="vpf2-title">
+        <div class="vpf2-hero-copy">
+          <div class="vpf2-eyebrow"><span class="vpf2-live-dot"></span> HISTORICAL &amp; OPERATIONAL INTELLIGENCE</div>
+          <h1 id="vpf2-title">Performance <span>Center.</span></h1>
+          <p>Uma visão completa da excelência operacional Volar. Descubra tendências, explore resultados e acompanhe a evolução de cada voo.</p>
+          <div class="vpf2-hero-tags"><span><i class="fa-solid fa-database" aria-hidden="true"></i> Histórico operacional</span><span><i class="fa-solid fa-ranking-star" aria-hidden="true"></i> Rankings &amp; excelência</span><span><i class="fa-solid fa-plane" aria-hidden="true"></i> VVX + VAX</span></div>
+        </div>
+        <div class="vpf2-hero-emblem" aria-hidden="true"><div class="vpf2-emblem-ring"><i class="fa-solid fa-plane-up"></i></div><span>FLY BEYOND</span></div>
+      </section>
+
+      <div class="vpf2-demo-notice" role="status" id="vpf2-data-notice">
+        <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
+        <div><strong>Prévia visual independente — integração D1 na próxima etapa.</strong> Os totais históricos destacados são do inventário de 17/12/2026. A distribuição diária dos gráficos é <strong>ilustrativa</strong>; ainda não representa os dias reais do banco.</div>
+      </div>
+
+      <section class="vpf2-filterbar" aria-label="Filtros do Performance Center">
+        <div class="vpf2-filterblock"><span class="vpf2-field-caption">COMPANHIA</span><div class="vpf2-segments" id="vpf2-scopes" role="group" aria-label="Companhia"><button class="is-active" type="button" data-scope="all" aria-pressed="true">Geral</button><button type="button" data-scope="vvx" aria-pressed="false">VVX</button><button type="button" data-scope="vax" aria-pressed="false">VAX</button></div></div>
+        <span class="vpf2-filter-divider" aria-hidden="true"></span>
+        <div class="vpf2-filterblock"><span class="vpf2-field-caption">PERÍODO</span><div class="vpf2-segments" id="vpf2-periods" role="group" aria-label="Período"><button type="button" data-period="day" aria-pressed="false">Dia</button><button class="is-active" type="button" data-period="month" aria-pressed="true">Mês</button><button type="button" data-period="year" aria-pressed="false">Ano</button></div></div>
+        <div class="vpf2-filterblock vpf2-dateblock"><label class="vpf2-field-caption" for="vpf2-month">DATA DE REFERÊNCIA</label><input id="vpf2-month" type="month" value="2026-12" min="2026-10" max="2026-12"><input id="vpf2-day" type="date" value="2026-12-17" hidden><select id="vpf2-year" hidden aria-label="Ano"><option value="2026">2026</option></select></div>
+        <div class="vpf2-filter-meta"><i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i><span id="vpf2-range-label">Outubro–dezembro de 2026</span></div>
+      </section>
+
+      <div id="vpf2-overview">
+        <div class="vpf2-section-title"><div><div class="vpf2-overline">01 / VISÃO GERAL</div><h2>Panorama de desempenho</h2><p>Os números essenciais da operação, organizados em um só lugar.</p></div><span class="vpf2-subtle-tag" id="vpf2-kpi-coverage">Base histórica</span></div>
+        <section class="vpf2-kpis" id="vpf2-kpis" aria-label="Indicadores principais"></section>
+
+        <section class="vpf2-comparison" aria-labelledby="vpf2-compare-title">
+          <div class="vpf2-panel-title"><div><div class="vpf2-overline">EVOLUÇÃO OPERACIONAL</div><h2 id="vpf2-compare-title"><i class="fa-solid fa-chart-line" aria-hidden="true"></i> Este mês × Mês anterior</h2><p>Compare o ritmo diário dos voos e das horas voadas. Linhas tracejadas mostram a tendência linear calculada.</p></div><span class="vpf2-pill vpf2-pill-purple" id="vpf2-compare-period">DEZ × NOV 2026</span></div>
+          <div class="vpf2-month-summary" id="vpf2-month-summary"></div>
+          <div class="vpf2-chart-grid">
+            <div class="vpf2-chart-box"><div class="vpf2-chart-top"><div><span class="vpf2-chart-kicker">MOVIMENTO OPERACIONAL</span><h3><i class="fa-solid fa-plane-departure" aria-hidden="true"></i> Voos realizados</h3></div><span class="vpf2-chart-unit">VOOS / DIA</span></div><div class="vpf2-chart-wrap" id="vpf2-flights-chart"></div><div class="vpf2-chart-legend" id="vpf2-flights-legend"></div></div>
+            <div class="vpf2-chart-box"><div class="vpf2-chart-top"><div><span class="vpf2-chart-kicker">TEMPO DE OPERAÇÃO</span><h3><i class="fa-regular fa-clock" aria-hidden="true"></i> Horas voadas</h3></div><span class="vpf2-chart-unit">HORAS / DIA</span></div><div class="vpf2-chart-wrap" id="vpf2-hours-chart"></div><div class="vpf2-chart-legend" id="vpf2-hours-legend"></div></div>
+          </div>
+          <div class="vpf2-comparison-note" id="vpf2-compare-note"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i> Sem dados diários reais conectados, as tendências servem apenas para demonstrar a apresentação visual.</div>
+        </section>
+
+        <div class="vpf2-section-title vpf2-section-spaced"><div><div class="vpf2-overline">02 / EXPLORAR INTELIGÊNCIA</div><h2>Qual área você quer explorar?</h2><p>Selecione um assunto para revelar gráficos, indicadores e rankings específicos.</p></div><span class="vpf2-subtle-tag">9 CENTROS DE ANÁLISE</span></div>
+        <section class="vpf2-topic-grid" id="vpf2-topic-grid" aria-label="Áreas de análise"></section>
+        <div class="vpf2-bottom-line"><span><i class="fa-solid fa-satellite-dish" aria-hidden="true"></i> D1 · DATA INTELLIGENCE</span><span>Beyond Numbers. Driven by Excellence.</span></div>
+      </div>
+
+      <section class="vpf2-detail" id="vpf2-detail" hidden aria-labelledby="vpf2-detail-title">
+        <div class="vpf2-detail-bar"><button type="button" id="vpf2-back" class="vpf2-back"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Voltar à visão geral</button><span class="vpf2-pill" id="vpf2-detail-range">HISTÓRICO</span></div>
+        <div class="vpf2-detail-hero"><div class="vpf2-detail-icon" id="vpf2-detail-icon"></div><div><div class="vpf2-overline">ANÁLISE ESPECIALIZADA</div><h2 id="vpf2-detail-title"></h2><p id="vpf2-detail-subtitle"></p></div></div>
+        <div id="vpf2-detail-content"></div>
+      </section>
+    </div>
+  </main>
+
+  <div id="footer-container"></div>
+  <button type="button" id="btn-voltar-topo" title="Voltar ao topo" aria-label="Voltar ao topo">↑</button>
+  <button type="button" id="btn-suporte" title="Precisa de ajuda?"><img src="assets/support/support_icon.png" alt="Suporte"><span class="label-suporte">Precisa de ajuda?</span></button>
+  <div id="modal-suporte" class="modal-suporte-container"><div class="modal-suporte-content">
+    <button type="button" class="btn-fechar-modal" id="fechar-suporte" aria-label="Fechar central de atendimento">&times;</button>
+    <div class="modal-header"><h3>Central de Atendimento</h3><p>Volar Virtual Airlines</p></div>
+    <form action="https://api.staticforms.dev/submit" method="POST" id="form-suporte">
+      <input type="hidden" name="apiKey" value="sf_1f0637f6ba466017621733fb"><input type="text" name="honeypot" style="display:none"><input type="hidden" name="subject" value="Volar Virtual Airlines Suporte submission">
+      <div class="input-group"><label for="sup-nome">Nome Completo</label><input type="text" id="sup-nome" name="name" placeholder="Digite seu nome" required></div>
+      <div class="input-group"><label for="sup-email">E-mail de Contato</label><input type="email" id="sup-email" name="email" placeholder="seu-email@exemplo.com" required></div>
+      <div class="input-group"><label for="sup-mensagem">Mensagem</label><textarea id="sup-mensagem" name="message" rows="4" placeholder="Como podemos ajudar você hoje, piloto?" required></textarea></div>
+      <button type="submit" class="btn-enviar-suporte">Enviar Mensagem</button>
+    </form>
+  </div></div>
+
+  <script src="assets/js/menu.js"></script>
+  <script src="assets/js/footer.js"></script>
+  <script src="assets/js/support.js"></script>
+  <script src="assets/js/volar_performance_center_v2.js?v=2.0.0-preview"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      const b = document.getElementById('btn-voltar-topo');
+      if (!b) return;
+      const refresh = () => { b.style.display = window.scrollY > 400 ? 'flex' : 'none'; };
+      window.addEventListener('scroll', refresh, { passive: true }); refresh();
+      b.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
+    });
+  </script>
+</body>
+</html>
