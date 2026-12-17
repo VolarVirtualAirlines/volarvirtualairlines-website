@@ -9,7 +9,7 @@
   <link rel="stylesheet" href="style.css">
   <link rel="icon" type="image/png" href="assets/LOGO_VOLAR_64x64_FAFICON_WEB.png">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
-  <link rel="stylesheet" href="assets/css/volar_performance_center_v2.css?v=2.0.0-d1-live">
+  <link rel="stylesheet" href="assets/css/volar_performance_center_v2.css?v=2.1.0-header">
 </head>
 <body>
   <header class="navbar">
@@ -21,14 +21,45 @@
     <div class="vpf2-ambient" aria-hidden="true"></div>
     <div class="vpf2-shell">
       <div class="vpf2-breadcrumb"><i class="fa-solid fa-chart-line" aria-hidden="true"></i> VOLAR INTELLIGENCE <span>/</span> PERFORMANCE CENTER <span class="vpf2-version">V2.0</span></div>
-      <section class="vpf2-hero" aria-labelledby="vpf2-title">
+      <section class="vpf2-hero vpf2-hero-compact" aria-labelledby="vpf2-title">
         <div class="vpf2-hero-copy">
-          <div class="vpf2-eyebrow"><span class="vpf2-live-dot"></span> HISTORICAL &amp; OPERATIONAL INTELLIGENCE</div>
-          <h1 id="vpf2-title">Performance <span>Center.</span></h1>
-          <p>Uma visão completa da excelência operacional Volar. Descubra tendências, explore resultados e acompanhe a evolução de cada voo.</p>
-          <div class="vpf2-hero-tags"><span><i class="fa-solid fa-database" aria-hidden="true"></i> Histórico operacional</span><span><i class="fa-solid fa-ranking-star" aria-hidden="true"></i> Rankings &amp; excelência</span><span><i class="fa-solid fa-plane" aria-hidden="true"></i> VVX + VAX</span></div>
+          <div class="vpf2-eyebrow"><span class="vpf2-live-dot" aria-hidden="true"></span> HISTORICAL &amp; OPERATIONAL INTELLIGENCE</div>
+          <h1 id="vpf2-title">Volar <span>Performance Center</span></h1>
+          <p>Indicadores operacionais, rankings e evolução histórica da Volar.</p>
+          <div class="vpf2-hero-facts" aria-label="Áreas do Performance Center">
+            <span><i class="fa-solid fa-database" aria-hidden="true"></i> Histórico operacional</span>
+            <span><i class="fa-solid fa-ranking-star" aria-hidden="true"></i> Rankings &amp; excelência</span>
+            <span><i class="fa-solid fa-layer-group" aria-hidden="true"></i> VVX + VAX</span>
+          </div>
         </div>
-        <div class="vpf2-hero-emblem" aria-hidden="true"><div class="vpf2-emblem-ring"><i class="fa-solid fa-plane-up"></i></div><span>FLY BEYOND</span></div>
+        <div class="vpf2-hero-analytics" aria-hidden="true">
+          <div class="vpf2-analytics-heading">
+            <span><i class="fa-solid fa-chart-line"></i> PERFORMANCE INSIGHTS</span>
+            <span class="vpf2-analytics-mark">VVX / VAX</span>
+          </div>
+          <svg class="vpf2-analytics-svg" viewBox="0 0 390 132" xmlns="http://www.w3.org/2000/svg" focusable="false">
+            <defs>
+              <linearGradient id="vpf2-hero-area" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#51dce2" stop-opacity=".22"/><stop offset="1" stop-color="#51dce2" stop-opacity="0"/></linearGradient>
+              <linearGradient id="vpf2-hero-bar" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#6195e7" stop-opacity=".06"/><stop offset="1" stop-color="#8e82db" stop-opacity=".43"/></linearGradient>
+            </defs>
+            <g class="vpf2-analytics-grid">
+              <line x1="12" y1="28" x2="378" y2="28"/><line x1="12" y1="61" x2="378" y2="61"/><line x1="12" y1="94" x2="378" y2="94"/><line x1="12" y1="123" x2="378" y2="123"/>
+              <line x1="73" y1="11" x2="73" y2="123"/><line x1="157" y1="11" x2="157" y2="123"/><line x1="241" y1="11" x2="241" y2="123"/><line x1="325" y1="11" x2="325" y2="123"/>
+            </g>
+            <g class="vpf2-analytics-bars">
+              <rect x="28" y="91" width="15" height="32" rx="3" style="--bar-delay:.10s"/><rect x="65" y="77" width="15" height="46" rx="3" style="--bar-delay:.22s"/>
+              <rect x="102" y="86" width="15" height="37" rx="3" style="--bar-delay:.34s"/><rect x="139" y="63" width="15" height="60" rx="3" style="--bar-delay:.46s"/>
+              <rect x="176" y="73" width="15" height="50" rx="3" style="--bar-delay:.58s"/><rect x="213" y="53" width="15" height="70" rx="3" style="--bar-delay:.70s"/>
+              <rect x="250" y="61" width="15" height="62" rx="3" style="--bar-delay:.82s"/><rect x="287" y="42" width="15" height="81" rx="3" style="--bar-delay:.94s"/>
+              <rect x="324" y="51" width="15" height="72" rx="3" style="--bar-delay:1.06s"/><rect x="361" y="26" width="15" height="97" rx="3" style="--bar-delay:1.18s"/>
+            </g>
+            <path class="vpf2-analytics-area" d="M12 102 C44 104 49 78 84 84 S131 99 164 74 S208 82 242 54 S288 75 322 40 S358 35 378 17 L378 123 L12 123 Z"/>
+            <path class="vpf2-analytics-guide" d="M12 91 C58 78 85 111 123 90 S178 95 223 81 S280 86 321 58 S354 70 378 49"/>
+            <path class="vpf2-analytics-line" pathLength="1" d="M12 102 C44 104 49 78 84 84 S131 99 164 74 S208 82 242 54 S288 75 322 40 S358 35 378 17"/>
+            <circle class="vpf2-analytics-point" cx="242" cy="54" r="3.8"/><circle class="vpf2-analytics-point vpf2-analytics-point-last" cx="378" cy="17" r="5"/>
+          </svg>
+          <div class="vpf2-analytics-bottom"><span>EVOLUÇÃO · TENDÊNCIA · INTELIGÊNCIA</span><span class="vpf2-analytics-bottom-icon"><i class="fa-solid fa-chart-simple"></i></span></div>
+        </div>
       </section>
 
       <div class="vpf2-demo-notice" role="status" id="vpf2-data-notice">
