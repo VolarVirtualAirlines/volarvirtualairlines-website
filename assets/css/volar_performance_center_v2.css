@@ -254,3 +254,52 @@
 @media(prefers-reduced-motion:reduce){
   #vpf2 .vpf2-live-dot{animation:none!important}
 }
+
+
+/* VOLAR V2.4 — Subtitulo editorial e quarto filtro de periodo (Geral) */
+#vpf2 .vpf2-eyebrow{gap:0;letter-spacing:1.75px;}
+#vpf2 .vpf2-eyebrow .vpf2-live-dot{display:none!important;}
+#vpf2 .vpf2-filterbar.is-all-period{grid-template-columns:repeat(2,minmax(0,1fr));}
+#vpf2 .vpf2-filterbar.is-all-period .vpf2-dateblock{display:none!important;}
+#vpf2 .vpf2-segments button[data-period="all"]{white-space:nowrap;}
+@media(max-width:1180px){#vpf2 .vpf2-filterbar.is-all-period{grid-template-columns:repeat(2,minmax(0,1fr));}}
+@media(max-width:600px){#vpf2 .vpf2-filterbar.is-all-period{grid-template-columns:1fr;}}
+
+
+/* Performance Center V2.4.1 — indicação de consulta D1 sob os filtros.
+   Barra indeterminada: mostra atividade real, sem simular percentual. */
+#vpf2 .vpf2-filterbar{position:relative;}
+#vpf2 .vpf2-loading-bar{
+  position:absolute;
+  left:0;right:0;top:calc(100% + 10px);
+  height:3px;
+  z-index:3;
+  overflow:hidden;
+  border-radius:99px;
+  background:linear-gradient(90deg,rgba(144,103,227,.15),rgba(75,221,225,.15));
+  box-shadow:0 1px 9px rgba(78,218,218,.10);
+}
+#vpf2 .vpf2-loading-bar-shimmer{
+  position:absolute;
+  inset:0 auto 0 0;
+  width:33%;
+  border-radius:inherit;
+  background:linear-gradient(90deg,
+    rgba(159,104,247,0),#a06ced 17%,#b69aff 38%,#59e2e8 75%,rgba(76,226,230,0) 100%);
+  box-shadow:0 0 9px rgba(151,115,232,.36);
+  will-change:transform;
+  animation:vpf2-loading-sweep 1.55s cubic-bezier(.35,.02,.7,.98) infinite;
+}
+@keyframes vpf2-loading-sweep{
+  from{transform:translateX(-110%);}
+  to{transform:translateX(410%);}
+}
+@media(prefers-reduced-motion:reduce){
+  #vpf2 .vpf2-loading-bar-shimmer{
+    animation:none!important;
+    transform:none!important;
+    width:100%;
+    background:linear-gradient(90deg,#9f71ea,#5edbe7);
+    opacity:.85;
+  }
+}
