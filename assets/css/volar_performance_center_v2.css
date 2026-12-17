@@ -73,3 +73,66 @@
 @media(max-width:850px){#vpf2 .vpf2-hero-analytics{display:none}#vpf2 .vpf2-hero{min-height:0}}
 @media(max-width:600px){#vpf2 .vpf2-hero-facts{font-size:10px}#vpf2 .vpf2-hero-facts>span{white-space:normal}#vpf2 .vpf2-hero-facts>span+span::before{margin:0 9px}}
 @media(prefers-reduced-motion:reduce){#vpf2 .vpf2-analytics-bars rect,#vpf2 .vpf2-analytics-line,#vpf2 .vpf2-analytics-point{animation:none!important;transform:none!important}#vpf2 .vpf2-analytics-line{stroke-dashoffset:0!important}}
+
+
+/* V2.2 — REFINAMENTO VISUAL 01 */
+#vpf2{padding-top:30px}
+#vpf2 .vpf2-breadcrumb{display:none!important}
+#vpf2 .vpf2-hero{
+  gap:clamp(18px,3.2vw,54px);
+  padding:clamp(20px,2vw,28px) clamp(22px,3vw,36px);
+  border-radius:15px;
+  min-height:0;
+}
+#vpf2 .vpf2-hero::after{width:30%}
+#vpf2 .vpf2-eyebrow{margin-bottom:8px;font-size:10px;letter-spacing:1.8px}
+#vpf2 h1{margin:0 0 6px;font-size:clamp(28px,2.6vw,42px);line-height:1.14}
+#vpf2 .vpf2-hero-copy>p{max-width:620px;font-size:clamp(11px,.95vw,13px);line-height:1.48}
+#vpf2 .vpf2-hero-facts{margin-top:16px;font-size:11px;gap:6px 0}
+#vpf2 .vpf2-hero-facts>span+span::before{margin:0 15px;height:11px}
+#vpf2 .vpf2-hero-analytics{
+  flex:0 1 370px;min-width:255px;max-width:380px;
+  padding:12px 14px 8px;border-radius:11px;
+}
+#vpf2 .vpf2-analytics-svg{margin:2px 0 0}
+#vpf2 .vpf2-demo-notice{
+  margin-top:14px;
+  border:1px solid #224b53;
+  background:linear-gradient(90deg,#122a2a,#182a30 55%,#18263a 100%);
+  border-radius:12px;
+  padding:10px 14px;
+  gap:10px;
+  color:#bfe4dd;
+  font-size:12px;
+  align-items:center;
+}
+#vpf2 .vpf2-demo-notice i{color:#58e4c7;margin-top:0}
+#vpf2 .vpf2-demo-notice strong{color:#e8fff8}
+#vpf2 .vpf2-filterbar{
+  display:grid;
+  grid-template-columns:minmax(250px,1.15fr) minmax(250px,1.15fr) minmax(245px,.95fr);
+  align-items:end;
+  gap:16px;
+  padding:17px 18px;
+  margin:16px 0 35px;
+}
+#vpf2 .vpf2-filterblock{min-width:0}
+#vpf2 .vpf2-filter-divider,#vpf2 .vpf2-filter-meta{display:none!important}
+#vpf2 .vpf2-segments{width:100%}
+#vpf2 .vpf2-segments button{flex:1;min-width:0;padding:10px 14px}
+#vpf2 .vpf2-dateblock input,#vpf2 .vpf2-dateblock select{width:100%;min-width:0}
+@media(max-width:1180px){
+  #vpf2 .vpf2-filterbar{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #vpf2 .vpf2-dateblock{grid-column:1/-1;max-width:340px}
+}
+@media(max-width:850px){
+  #vpf2 .vpf2-hero{padding:20px 18px;gap:16px}
+}
+@media(max-width:600px){
+  #vpf2{padding-top:22px}
+  #vpf2 .vpf2-hero{padding:18px 16px;border-radius:13px}
+  #vpf2 h1{font-size:clamp(27px,8.8vw,36px)}
+  #vpf2 .vpf2-demo-notice{padding:10px 12px;align-items:flex-start}
+  #vpf2 .vpf2-filterbar{grid-template-columns:1fr;padding:13px}
+  #vpf2 .vpf2-dateblock{grid-column:auto;max-width:none}
+}
