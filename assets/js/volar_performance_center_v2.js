@@ -172,12 +172,12 @@
     document.querySelectorAll('#vpf2-periods button').forEach(x=>{const active=x.dataset.period===state.period;x.classList.toggle('is-active',active);x.setAttribute('aria-pressed',active);});
     $('vpf2-month').hidden=state.period!=='month';$('vpf2-day').hidden=state.period!=='day';$('vpf2-year').hidden=state.period!=='year';
     $('vpf2-month').value=state.month;$('vpf2-day').value=state.day;$('vpf2-year').value=state.year;
-    $('vpf2-range-label').textContent=`${companyLabel()} · ${periodCaption()}`;
+    const rangeLabel=$('vpf2-range-label'); if(rangeLabel) rangeLabel.textContent=`${companyLabel()} · ${periodCaption()}`;
   }
   function renderNotice(){const box=$('vpf2-data-notice');if(!box)return;
-    box.innerHTML=state.loading?`${ico('spinner fa-spin')} <div><strong>Atualizando dados reais...</strong> Consultando o histórico operacional no D1.</div>`:
-      state.error?`${ico('triangle-exclamation')} <div><strong>Não foi possível consultar o D1.</strong> ${esc(state.error)}. Nenhum número ilustrativo será exibido.</div>`:
-      `${ico('circle-check')} <div><strong>Dados reais · D1 conectado.</strong> Voos encerrados e não excluídos; período em horário de Brasília. Atualização automática da base conforme sincronizações NewSky.</div>`;
+    box.innerHTML=state.loading?`${ico('spinner fa-spin')} <div><strong>Sincronizando leitura do painel...</strong> Consultando o D1 para atualizar os indicadores do período selecionado.</div>`:
+      state.error?`${ico('triangle-exclamation')} <div><strong>Banco de dados indisponível no momento.</strong> ${esc(state.error)}. Tente novamente em instantes.</div>`:
+      `${ico('database')} <div><strong>Banco de dados operacional.</strong> Atualizações sincronizadas automaticamente a cada 3 horas.</div>`;
   }
   function render(){renderFilters();renderNotice();renderKPIs();renderComparison();if(state.topic)renderDetail();}
   async function load(){
