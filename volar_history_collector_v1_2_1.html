@@ -1,0 +1,451 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>Volar | Historical Flight Collector</title>
+  <style>
+    :root{color-scheme:dark;--bg:#071320;--panel:#0d2031;--panel2:#10283a;--stroke:#254258;--text:#e8f8ff;--muted:#99b8c8;--teal:#33ded5;--purple:#b39aff;--warn:#ffd17d;--red:#ff8798}
+    *{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:radial-gradient(ellipse at 90% 0%,#15415b 0%,transparent 36%),radial-gradient(ellipse at 5% 20%,#201c48 0%,transparent 40%),var(--bg);font:15px/1.5 Inter,Segoe UI,Arial,sans-serif;color:var(--text);min-height:100vh}
+    .wrap{max-width:1320px;margin:auto;padding:28px 26px 65px}.eyebrow{font-size:11px;letter-spacing:.17em;color:var(--teal);font-weight:800}.hero{display:flex;align-items:center;justify-content:space-between;gap:20px;padding:18px 0 25px}.hero h1{margin:3px 0 5px;font-size:clamp(25px,4vw,43px);letter-spacing:-.035em}.hero p{margin:0;color:var(--muted);max-width:780px}.mark{font-size:12px;font-weight:900;letter-spacing:.22em;border:1px solid #4b6681;border-radius:12px;padding:16px;color:var(--teal);white-space:nowrap}.card{border:1px solid var(--stroke);background:linear-gradient(145deg,#10283b 0%,#091927 100%);border-radius:17px;padding:22px;margin-bottom:18px;box-shadow:0 12px 36px #0003}.card h2{font-size:18px;margin:0 0 5px}.sub{color:var(--muted);font-size:13px;margin:0 0 17px}.fields{display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:15px;align-items:end}.field label{display:block;color:var(--muted);font-size:12px;margin-bottom:7px;font-weight:650}.field input,.field select{width:100%;height:42px;background:#091723;color:var(--text);border:1px solid #385268;border-radius:9px;padding:0 12px;font:inherit}.field input:focus,.field select:focus{outline:2px solid #178e9a;outline-offset:1px}.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:18px}button{cursor:pointer;border:1px solid #426178;border-radius:9px;padding:11px 16px;background:#173046;color:var(--text);font:700 13px Inter,Segoe UI,Arial,sans-serif;transition:.15s}button:hover:not(:disabled){transform:translateY(-1px);border-color:#7dd7dc}button:disabled{cursor:not-allowed;opacity:.4}button.primary{background:linear-gradient(120deg,#24c5cb,#47e0bd);border-color:transparent;color:#03222c}button.secondary{background:#2b284e;color:#e3d9ff;border-color:#6c619e}button.danger{color:#ffc0c4;border-color:#89445a;background:#391d2c}.note{margin:15px 0 0;color:var(--muted);font-size:12px}.note strong{color:#d6ecf6}.metrics{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin-bottom:18px}.metric{padding:19px;border:1px solid var(--stroke);border-radius:13px;background:#0f2333}.metric small{display:block;color:var(--muted);font-size:12px}.metric strong{display:block;font-size:29px;line-height:1.35;font-weight:800;letter-spacing:-.045em;font-variant-numeric:tabular-nums}.metric.purple strong{color:var(--purple)}.metric.teal strong{color:var(--teal)}.status{display:flex;align-items:flex-start;gap:10px;color:#c9e7f0;font-size:14px;margin-bottom:14px}.dot{height:9px;width:9px;background:#738b99;border-radius:50%;margin-top:6px;flex:none}.dot.running{background:#48e4c4;box-shadow:0 0 0 5px #32cbb82b}.dot.error{background:var(--red)}.bar{height:10px;background:#06111b;border:1px solid #2c4658;border-radius:20px;overflow:hidden}.bar>div{height:100%;width:0%;background:linear-gradient(90deg,var(--purple),var(--teal));transition:width .25s}.between{display:flex;justify-content:space-between;gap:12px;color:var(--muted);font-size:12px;margin:8px 0 0}.logs{height:230px;overflow:auto;margin:0;white-space:pre-wrap;overflow-wrap:anywhere;background:#07131f;border:1px solid #294259;border-radius:10px;padding:12px;font:12px/1.6 ui-monospace,Cascadia Code,Consolas,monospace;color:#a3d1dc}.tablewrap{max-height:340px;overflow:auto;border:1px solid #294259;border-radius:10px}table{border-collapse:collapse;width:100%;font-size:13px}td,th{padding:10px 12px;text-align:left;border-bottom:1px solid #1d394d}th{position:sticky;top:0;background:#123044;color:#cae0e8;font-weight:750;z-index:1}td{color:#c2dce8}td:nth-child(n+3){font-variant-numeric:tabular-nums}tr:last-child td{border:0}.pilot-action{padding:6px 10px;font-size:12px;white-space:nowrap}.pilot-action:focus-visible{outline:2px solid var(--teal);outline-offset:2px}.foot{font-size:12px;color:var(--muted);line-height:1.7}.foot b{color:var(--warn)}.tag{display:inline-block;border-radius:6px;background:#21394b;padding:2px 7px;font-size:11px;color:#b0d4e3;margin-left:6px}@media(max-width:860px){.fields{grid-template-columns:1fr 1fr}.fields .field:first-child{grid-column:1/-1}.metrics{grid-template-columns:repeat(3,1fr)}}@media(max-width:560px){.wrap{padding:19px 12px 40px}.hero{display:block}.mark{display:inline-block;margin-top:18px}.fields{grid-template-columns:1fr}.fields .field:first-child{grid-column:auto}.metrics{grid-template-columns:repeat(2,1fr)}.metric strong{font-size:24px}}
+  </style>
+</head>
+<body>
+<main class="wrap">
+  <header class="hero">
+    <div>
+      <div class="eyebrow">VOLAR DATA OPERATIONS · EXTRAÇÃO HISTÓRICA</div>
+      <h1>Historical Flight Collector <span style="color:var(--teal)">V1.2.1</span></h1>
+      <p>Coleta histórica autorizada de voos <strong>VVX / VAX</strong> diretamente do NewSky. Somente voos concluídos e válidos seguem para os lotes do D1; excluídos, não realizados e em andamento ficam de fora.</p>
+    </div>
+    <div class="mark">VVX / VAX<br><span style="color:var(--muted);letter-spacing:.04em">FLY BEYOND.</span></div>
+  </header>
+
+  <section class="card">
+    <h2>01 — Preparação</h2>
+    <p class="sub">Carregamos os pilotos das mesmas fontes do Volar Pilot Center. Esta página deve estar hospedada no domínio da Volar e aberta no navegador onde você está autenticado no NewSky.</p>
+    <div class="fields">
+      <div class="field"><label for="pilotSelect">Pilotos para consulta</label><select id="pilotSelect" disabled><option value="">Carregue a lista para selecionar</option></select></div>
+      <div class="field"><label for="startDate">Data inicial (UTC)</label><input id="startDate" type="date" value="2025-10-01"></div>
+      <div class="field"><label for="endDate">Data final (UTC)</label><input id="endDate" type="date"></div>
+    </div>
+    <div class="actions">
+      <button id="loadBtn" class="secondary">Carregar pilotos VVX / VAX</button>
+      <button id="startBtn" class="primary" disabled>Selecione um piloto ou todos</button>
+      <button id="stopBtn" class="danger" disabled>Interromper</button>
+      <button id="exportBtn" disabled>Exportar pacote D1 (.json)</button>
+    </div>
+    <p class="note">O exportador <strong>não grava nada no D1</strong>. Voos excluídos são ignorados; voos não realizados ou ainda em andamento não entram nos lotes. Não solicita senhas/tokens nem envia o arquivo a outro servidor. Consultas sequenciais e limitadas; em meses com 30 resultados, o período é subdividido automaticamente.</p>
+  </section>
+
+  <section class="metrics" aria-label="Indicadores da coleta">
+    <div class="metric"><small>Pilotos carregados</small><strong id="mPilots">0</strong></div>
+    <div class="metric"><small>Voos válidos para D1</small><strong id="mFlights">0</strong></div>
+    <div class="metric teal"><small>VVX</small><strong id="mVVX">0</strong></div>
+    <div class="metric purple"><small>VAX</small><strong id="mVAX">0</strong></div>
+    <div class="metric"><small>Consultas à API</small><strong id="mCalls">0</strong></div>
+  </section>
+
+  <section class="card">
+    <h2>02 — Acompanhamento</h2>
+    <p class="sub">A coleta percorre cada piloto mês a mês, dividindo intervalos saturados para não depender do parâmetro <code>skip</code>.</p>
+    <div class="status"><span id="dot" class="dot"></span><span id="status" role="status" aria-live="polite">Aguardando carregamento dos pilotos.</span></div>
+    <div class="bar" role="progressbar" aria-label="Progresso da coleta" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progressOuter"><div id="progress"></div></div>
+    <div class="between"><span id="work">Nenhum piloto processado.</span><span id="percent">0%</span></div>
+  </section>
+
+  <section class="card">
+    <h2>03 — Pilotos</h2>
+    <p class="sub">Identificação por <code>_id</code> NewSky, sem duplicar quem aparece nas duas companhias. Para testar, clique em <strong>Coletar piloto</strong> na linha desejada. A opção de coletar todos continua disponível no campo acima.</p>
+    <div class="tablewrap"><table><thead><tr><th>Piloto</th><th>Cadastro</th><th>VVX</th><th>VAX</th><th>Situação</th><th>Ação</th></tr></thead><tbody id="pilotRows"><tr><td colspan="6">Carregue os pilotos para começar.</td></tr></tbody></table></div>
+  </section>
+
+  <section class="card">
+    <h2>04 — Registro da execução</h2>
+    <p class="sub">Falhas e intervalos pendentes aparecem no relatório. Registros excluídos ou incompletos são contados separadamente e não entram nos lotes do D1.</p>
+    <pre class="logs" id="logs" aria-live="off">Aguardando início...</pre>
+  </section>
+
+  <p class="foot"><b>Importação segura:</b> O arquivo gerado contém apenas voos concluídos válidos nos lotes <code>{airline, flights, dry_run:true}</code>, cada um com no máximo 20 voos e aproximadamente 120 KB, compatíveis com <code>POST /import-history</code> do Worker V1.3.6. A importação posterior exige autenticação de administrador e homologação; nenhuma credencial é salva no arquivo. Dados de pouso (FPM/G) não são retornados pelo <code>bydate</code> e permanecem a cargo da coleta de landing metrics. Os pilotos listados são os que constam nos cadastros atuais do Pilot Center; ex-pilotos removidos desses cadastros não são descobertos automaticamente.</p>
+</main>
+<script>
+(() => {
+  'use strict';
+  const BASE = 'https://newsky.app/api/pilot/flights/bydate';
+  const ALLOWED = new Set(['VVX','VAX']);
+  const MAX_RESULTS = 30; // limite efetivamente observado no NewSky
+  const MAX_BATCH = 20;
+  const MAX_BATCH_BYTES = 120000; // Worker permite 140000 bytes
+  const MIN_SPLIT_MS = 60 * 1000;
+  const THROTTLE_MS = 450;
+  const MAX_API_CALLS = 20000;
+  const $ = id => document.getElementById(id);
+  const nf = n => Number(n || 0).toLocaleString('pt-BR');
+  const encoder = new TextEncoder();
+  const dateISO = value => new Date(value).toISOString();
+  const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
+  const fmt = d => new Date(d).toLocaleDateString('pt-BR', {timeZone:'UTC'});
+  const state = {
+    pilots:[], selected:[], flights:new Map(), problems:[], failures:[], calls:0,
+    otherAirlines:0, duplicate:0, invalid:0, excludedDeleted:0, excludedOpen:0, excludedNotFlown:0, excludedIds:new Set(), audit:[], done:0, totalTasks:0,
+    running:false, stopped:false, completed:false, currentAbort:null, startedAt:null, lastError:null
+  };
+  const ui = {load:$('loadBtn'),start:$('startBtn'),stop:$('stopBtn'),export:$('exportBtn'),
+    select:$('pilotSelect'),from:$('startDate'),to:$('endDate'),status:$('status'),dot:$('dot'),
+    work:$('work'),percent:$('percent'),progress:$('progress'),outer:$('progressOuter'),logs:$('logs'),rows:$('pilotRows')};
+
+  // Fim do período: dia UTC atual, não depende de locale da máquina.
+  ui.to.value = new Date().toISOString().slice(0,10);
+  const logLines = [];
+  function log(s) {
+    const time = new Date().toLocaleTimeString('pt-BR');
+    logLines.push('['+time+'] '+s);
+    if (logLines.length > 420) logLines.splice(0,logLines.length-420);
+    ui.logs.textContent = logLines.join('\n');
+    ui.logs.scrollTop = ui.logs.scrollHeight;
+  }
+  function status(s, type='') {ui.status.textContent=s;ui.dot.className='dot'+(type?' '+type:'');}
+  function metrics() {
+    const arr=[...state.flights.values()];
+    $('mPilots').textContent=nf(state.pilots.length);
+    $('mFlights').textContent=nf(arr.length);
+    $('mVVX').textContent=nf(arr.filter(x=>x.airline?.icao==='VVX').length);
+    $('mVAX').textContent=nf(arr.filter(x=>x.airline?.icao==='VAX').length);
+    $('mCalls').textContent=nf(state.calls);
+  }
+  function progress(text) {
+    const v=state.totalTasks?Math.min(100,Math.round(state.done/state.totalTasks*100)):0;
+    ui.progress.style.width=v+'%';ui.outer.setAttribute('aria-valuenow',v);
+    ui.percent.textContent=v+'%';ui.work.textContent=text||`${state.done}/${state.totalTasks} meses/piloto concluídos`;
+    metrics();
+  }
+  function renderPilots() {
+    ui.rows.replaceChildren();
+    for (const p of state.pilots) {
+      const tr=document.createElement('tr');
+      const values=[p.name,p.sources.join(' + '),nf(p.vvx||0),nf(p.vax||0),p.status||'Pendente'];
+      for(const x of values){const td=document.createElement('td');td.textContent=x;tr.appendChild(td);}
+      const actionCell=document.createElement('td');
+      const action=document.createElement('button');
+      action.className='pilot-action';action.type='button';action.textContent='Coletar piloto';
+      action.dataset.pilotId=p.id;
+      action.setAttribute('aria-label','Iniciar coleta histórica de '+p.name);
+      action.disabled=state.running;
+      actionCell.appendChild(action);tr.appendChild(actionCell);
+      ui.rows.appendChild(tr);
+    }
+  }
+  async function getRoster(endpoint) {
+    const ctl=new AbortController(); const t=setTimeout(()=>ctl.abort(),22000);
+    try {
+      const response=await fetch(endpoint,{credentials:'same-origin',cache:'no-store',signal:ctl.signal});
+      if(!response.ok)throw new Error(`HTTP ${response.status} em ${endpoint}`);
+      const data=await response.json();
+      if(data?.error||!Array.isArray(data?.dados))throw new Error('Estrutura inválida em '+endpoint);
+      return data.dados;
+    } finally {clearTimeout(t);}
+  }
+  async function loadPilots() {
+    if(location.protocol==='file:') {
+      status('Abra esta página hospedada no domínio da Volar; arquivo local não acessa /dados_pilotos.', 'error');
+      log('ERRO: use o mesmo domínio do Pilot Center; não abra por file://.');return;
+    }
+    ui.load.disabled=true;ui.start.disabled=true;status('Carregando pilotos VVX e VAX...', 'running');
+    try {
+      // Falha em uma das fontes impede executar inadvertidamente uma coleta parcial.
+      const [vvx,vax]=await Promise.all([getRoster('/dados_pilotos'),getRoster('/dados_cadetes')]);
+      const map=new Map();
+      for(const [source,list] of [['VVX',vvx],['VAX',vax]]) for(const item of list) {
+        const id=(typeof item?._id==='string'||typeof item?._id==='number')?String(item._id).trim():'';
+        if(!id){state.problems.push({reason:'piloto_sem_id',source});continue;}
+        let p=map.get(id);
+        if(!p){p={id,name:item.fullname||item.name||item.callsign||id,sources:[],vvx:0,vax:0,status:'Pendente'};map.set(id,p);}
+        if(!p.sources.includes(source))p.sources.push(source);
+        if(p.name===id&&(item.fullname||item.name))p.name=item.fullname||item.name;
+      }
+      if(!map.size)throw new Error('Nenhum piloto encontrado nas fontes do Pilot Center.');
+      if(state.problems.length)throw new Error('Há registros sem pilot_id nos cadastros. Corrija a fonte antes de prosseguir.');
+      state.pilots=[...map.values()].sort((a,b)=>a.name.localeCompare(b.name,'pt-BR'));
+      ui.select.replaceChildren();
+      ui.select.add(new Option('Selecione um piloto para testar…',''));
+      for(const p of state.pilots) ui.select.add(new Option(p.name+' · '+p.sources.join('/'),p.id));
+      ui.select.add(new Option('TODOS os pilotos VVX + VAX ('+state.pilots.length+')','all'));
+      ui.select.value='';ui.select.disabled=false;
+      updateStartSelection();
+      renderPilots();metrics();
+      status(state.pilots.length+' pilotos únicos carregados. Pronto para consultar o NewSky.');
+      log(`Pilotos carregados: VVX=${vvx.length}, VAX=${vax.length}, únicos=${state.pilots.length}.`);
+    } catch(err){status('Falha ao carregar pilotos: '+err.message,'error');log('ERRO: '+err.message);}
+    finally{ui.load.disabled=false;}
+  }
+  function updateStartSelection(){
+    if(state.running)return;
+    const id=ui.select.value;
+    const pilot=state.pilots.find(p=>p.id===id);
+    ui.start.disabled=!id||!state.pilots.length;
+    ui.start.textContent=!id?'Selecione um piloto ou todos':id==='all'?'Iniciar coleta · TODOS os pilotos':`Iniciar coleta · ${pilot?.name||'piloto'}`;
+  }
+  function windows(start, end) {
+    const a=[];
+    let y=new Date(start).getUTCFullYear(),m=new Date(start).getUTCMonth();
+    for(let cursor=Date.UTC(y,m,1);cursor<=end;) {
+      const next=Date.UTC(y,m+1,1),lo=Math.max(cursor,start),hi=Math.min(next-1,end);
+      if(hi>=lo)a.push({start:lo,end:hi,label:String(y)+'-'+String(m+1).padStart(2,'0')});
+      cursor=next;const d=new Date(cursor);y=d.getUTCFullYear();m=d.getUTCMonth();
+    }
+    return a;
+  }
+  async function pauseBetweenCalls() {
+    await sleep(THROTTLE_MS);
+    if(state.stopped)throw new Error('Interrompido pelo operador.');
+    if(state.calls>=MAX_API_CALLS)throw new Error('Limite de segurança de consultas atingido.');
+  }
+  async function requestByDate(p,start,end) {
+    let last;
+    for(let attempt=0;attempt<3;attempt++) {
+      await pauseBetweenCalls();
+      const ctl=new AbortController();state.currentAbort=ctl;
+      const to=setTimeout(()=>ctl.abort(),25000);
+      try {
+        state.calls++;metrics();
+        const r=await fetch(BASE,{
+          method:'POST',credentials:'include',cache:'no-store',signal:ctl.signal,
+          headers:{'Content-Type':'application/json','Accept':'application/json'},
+          body:JSON.stringify({id:p.id,start:dateISO(start),end:dateISO(end),includeDeleted:false,skip:0,count:100})
+        });
+        if(!r.ok){const err=new Error(`HTTP ${r.status}`);err.http=r.status;throw err;}
+        const data=await r.json();
+        if(!Array.isArray(data?.results))throw new Error('Retorno sem results[] (verifique autenticação/CORS).');
+        if(data.results.some(f=>f?.pilot?._id!==p.id))throw new Error('A API retornou registros de outro piloto. Consulta rejeitada.');
+        return data.results;
+      } catch(e) {
+        last=e;
+        if(state.stopped)throw new Error('Interrompido pelo operador.');
+        if([400,401,403,404,422].includes(e.http))break;
+        if(attempt<2)await sleep(900*(attempt+1));
+      } finally {clearTimeout(to);state.currentAbort=null;}
+    }
+    throw new Error(`NewSky ${fmt(start)}–${fmt(end)}: ${last?.message||'erro desconhecido'}`);
+  }
+  function recordFlight(p,f) {
+    const airline=String(f?.airline?.icao||'').toUpperCase();
+    if(!ALLOWED.has(airline)){state.otherAirlines++;return;}
+    const id=(typeof f?._id==='string')?f._id.trim():'';
+
+    // Defesa em profundidade: jamais encaminhar deleted=true ao importador D1,
+    // mesmo se o NewSky ignorar includeDeleted:false.
+    if(f?.deleted===true) {
+      if(!state.excludedIds.has(id)) {
+        state.excludedIds.add(id);
+        state.excludedDeleted++;
+      }
+      return;
+    }
+    const skipSpecial=(reason,field)=>{
+      if(state.excludedIds.has(id))return;
+      state.excludedIds.add(id);
+      state[field]++;
+      // Somente metadados de auditoria: nunca inserir estes registros nos batches.
+      state.audit.push({flight_id:id||null,pilot_id:p.id,airline,reason,
+        date:f?.close||f?.depTimeAct||f?.depTime||null});
+    };
+    if(!f?.close) {
+      skipSpecial('voo_aberto_ou_sem_encerramento','excludedOpen');
+      return;
+    }
+    const totals=f?.result?.totals;
+    if(!f?.takeoffTimeAct||!f?.arrTimeAct||!Number.isFinite(Number(f.rating))||
+       Number(f.rating)<0||Number(f.rating)>10||
+       !totals||!(Number(totals.time)>0)||!(Number(totals.distance)>0)) {
+      skipSpecial('voo_sem_operacao_concluida','excludedNotFlown');
+      return;
+    }
+    if(!id||!Number.isFinite(Date.parse(f.updatedAt))||
+       !Number.isFinite(Date.parse(f.depTimeAct))&&!Number.isFinite(Date.parse(f.depTime))) {
+      state.invalid++;
+      state.problems.push({reason:'voo_incompatível_com_importador_D1',pilot_id:p.id,airline,
+        flight_id:id||null});
+      return;
+    }
+    if(state.flights.has(id)) {
+      state.duplicate++;
+      const old=state.flights.get(id);
+      if(old.airline?.icao!==airline) {
+        state.problems.push({reason:'flight_id_conflito_de_companhia',flight_id:id,airline_old:old.airline?.icao,airline_new:airline});
+        return;
+      }
+      if(Date.parse(f.updatedAt)>Date.parse(old.updatedAt))state.flights.set(id,f);
+      return;
+    }
+    state.flights.set(id,f);
+    p[airline.toLowerCase()]++;
+  }
+  async function scanRange(p,start,end,depth=0) {
+    if(state.stopped)throw new Error('Interrompido pelo operador.');
+    const rows=await requestByDate(p,start,end);
+    if(rows.length>=MAX_RESULTS){
+      if(end-start<=MIN_SPLIT_MS||depth>=26){
+        const err=new Error('30 registros mesmo em intervalo mínimo; possível truncamento.');
+        state.problems.push({reason:'janela_saturada',pilot_id:p.id,start:dateISO(start),end:dateISO(end),records:rows.length});
+        throw err;
+      }
+      const half=Math.floor((start+end)/2);
+      await scanRange(p,start,half,depth+1);
+      await scanRange(p,half+1,end,depth+1);
+      return;
+    }
+    for(const raw of rows)recordFlight(p,raw);
+  }
+  async function run() {
+    if(state.running||!state.pilots.length||!ui.select.value)return;
+    const start=Date.parse(ui.from.value+'T00:00:00.000Z');
+    const end=Math.min(Date.now(),Date.parse(ui.to.value+'T23:59:59.999Z'));
+    if(!Number.isFinite(start)||!Number.isFinite(end)||start>end){status('Confira o período: data inicial precisa ser anterior à final.','error');return;}
+    const ids=ui.select.value==='all'?null:new Set([ui.select.value]);
+    state.selected=state.pilots.filter(p=>!ids||ids.has(p.id));
+    const months=windows(start,end);
+    state.totalTasks=state.selected.length*months.length;
+    state.done=0;state.calls=0;state.otherAirlines=0;state.duplicate=0;state.invalid=0;
+    state.excludedDeleted=0;state.excludedOpen=0;state.excludedNotFlown=0;state.excludedIds.clear();state.audit=[];
+    state.flights.clear();state.problems=[];state.failures=[];state.stopped=false;
+    state.completed=false;state.running=true;state.startedAt=new Date().toISOString();
+    for(const p of state.pilots){p.vvx=0;p.vax=0;p.status='Pendente';}
+    ui.start.disabled=true;ui.load.disabled=true;ui.stop.disabled=false;ui.export.disabled=true;
+    ui.select.disabled=true;ui.from.disabled=true;ui.to.disabled=true;
+    renderPilots();metrics();progress();
+    status('Coleta iniciada. Aguarde nesta página sem fechá-la.', 'running');
+    log(`INÍCIO: ${state.selected.length} pilotos · ${months.length} meses por piloto · de ${dateISO(start)} até ${dateISO(end)}.`);
+    for(const p of state.selected) {
+      if(state.stopped)break;
+      p.status='Consultando';renderPilots();
+      log('PILOTO: '+p.name+' ['+p.id+']');
+      for(const mo of months){
+        if(state.stopped)break;
+        status(`${p.name} · ${mo.label} · ${state.done+1}/${state.totalTasks}`, 'running');
+        try{
+          await scanRange(p,mo.start,mo.end);
+          p.status='Em andamento';
+        }catch(e){
+          if(state.stopped)break;
+          p.status='Atenção: falhas';
+          state.failures.push({pilot_id:p.id,pilot_name:p.name,month:mo.label,start:dateISO(mo.start),end:dateISO(mo.end),reason:e.message});
+          log('FALHA '+p.name+' / '+mo.label+': '+e.message);
+        }
+        state.done++;progress(`${p.name} · ${mo.label} · ${state.done}/${state.totalTasks}`);
+        renderPilots();
+      }
+      if(!state.stopped&&p.status!=='Atenção: falhas')p.status='Concluído';
+      renderPilots();
+      log(`RESULTADO ${p.name}: VVX=${p.vvx}; VAX=${p.vax}.`);
+    }
+    state.running=false;
+    state.completed=!state.stopped&&state.done===state.totalTasks&&state.failures.length===0&&state.problems.length===0;
+    ui.load.disabled=false;ui.stop.disabled=true;ui.export.disabled=state.flights.size===0&&state.problems.length===0;
+    ui.select.disabled=false;ui.from.disabled=false;ui.to.disabled=false;updateStartSelection();
+    renderPilots();metrics();progress();
+    if(state.completed){status('Coleta concluída. Pacote pronto para exportação.','');log('SUCESSO: períodos concluídos sem falhas detectadas.');}
+    else{status(`Coleta parcial: ${state.failures.length} falha(s), ${state.problems.length} ocorrência(s). Exporte para auditoria.`, 'error');log('ATENÇÃO: exportação será identificada como parcial.');}
+    log(`FINAL: ${state.flights.size} voos válidos para D1, ${state.calls} consultas, ${state.otherAirlines} outras companhias, ${state.excludedDeleted} excluídos, ${state.excludedOpen} em aberto, ${state.excludedNotFlown} não realizados, ${state.duplicate} duplicados.`);
+  }
+  function stop() {
+    if(!state.running)return;
+    state.stopped=true;ui.stop.disabled=true;
+    state.currentAbort?.abort();
+    status('Interrompendo com segurança; os dados já coletados poderão ser exportados.','error');
+    log('INTERRUPÇÃO solicitada pelo operador.');
+  }
+  function batchList(rows,airline) {
+    const result=[];let pending=[];
+    const push=()=>{if(pending.length){result.push({airline,dry_run:true,flights:pending});pending=[];}};
+    for(const f of rows){
+      const candidate=[...pending,f];
+      const bytes=encoder.encode(JSON.stringify({airline,dry_run:true,flights:candidate})).byteLength;
+      if(candidate.length>MAX_BATCH||bytes>MAX_BATCH_BYTES){
+        push();
+        const own=encoder.encode(JSON.stringify({airline,dry_run:true,flights:[f]})).byteLength;
+        if(own>MAX_BATCH_BYTES){
+          state.problems.push({reason:'voo_excede_limite_worker',flight_id:f._id,airline,raw:f});
+          continue;
+        }
+      }
+      pending.push(f);
+    }
+    push();return result;
+  }
+  // Nome do arquivo: piloto (ou consolidado) + data/hora em Brasília.
+  function exportFilename(){
+    const parts=Object.fromEntries(new Intl.DateTimeFormat('pt-BR', {
+      timeZone:'America/Sao_Paulo', year:'numeric', month:'2-digit', day:'2-digit',
+      hour:'2-digit', minute:'2-digit', second:'2-digit', hour12:false
+    }).formatToParts(new Date()).filter(p=>p.type!=='literal').map(p=>[p.type,p.value]));
+    const stamp=`${parts.year}-${parts.month}-${parts.day}_${parts.hour}-${parts.minute}-${parts.second}`;
+    const label=state.selected.length===1
+      ? (state.selected[0].name || 'PILOTO')
+      : 'VVX_VAX_TODOS_PILOTOS';
+    const safeName=label.normalize('NFD').replace(/[\u0300-\u036f]/g,'')
+      .replace(/[^A-Za-z0-9]+/g,'_').replace(/^_+|_+$/g,'').toUpperCase();
+    return `volar_d1_historico_${safeName}_${stamp}.json`;
+  }
+  function exportPackage(){
+    const all=[...state.flights.values()].sort((a,b)=>
+      String(a.close||a.depTime||'').localeCompare(String(b.close||b.depTime||'')));
+    const vv=all.filter(f=>f.airline.icao==='VVX'),va=all.filter(f=>f.airline.icao==='VAX');
+    const batches=[...batchList(vv,'VVX'),...batchList(va,'VAX')];
+    const report={
+      format:'volar-d1-import-history-batches/v1',
+      source:'NewSky POST /api/pilot/flights/bydate',
+      produced_at:new Date().toISOString(),
+      status:state.completed&&state.problems.length===0?'complete':'partial',
+      warning:'Nenhum registro excluído, aberto ou não realizado integra batches. Arquivo não importado. Cada item de batches é aceito por POST /import-history com dry_run:true. Validar antes de gravar.', 
+      period_utc:{start:ui.from.value+'T00:00:00.000Z',end:ui.to.value+'T23:59:59.999Z',extraction_capped_at:state.startedAt},
+      metrics:{pilots_loaded:state.pilots.length,pilots_queried:state.selected.length,
+        flights_unique:all.length,ready_in_batches:batches.reduce((n,b)=>n+b.flights.length,0),
+        vvx:vv.length,vax:va.length,api_calls:state.calls,duplicates_discarded:state.duplicate,
+        other_airline_flights_discarded:state.otherAirlines,invalid_records:state.invalid,
+        deleted_flights_ignored:state.excludedDeleted,
+        open_flights_not_imported:state.excludedOpen,
+        not_flown_not_imported:state.excludedNotFlown,
+        months_completed:state.done,months_planned:state.totalTasks,failed_months:state.failures.length,
+        batch_count:batches.length},
+      pilots:state.selected.map(p=>({pilot_id:p.id,name:p.name,roster_sources:p.sources,found_vvx:p.vvx,found_vax:p.vax,status:p.status})),
+      import_contract:{endpoint:'POST /import-history',worker_version_reference:'1.3.6',authorization:'Bearer SYNC_ADMIN_TOKEN (não incluído)',batch_limit:20,max_body_bytes:140000,dry_run_default:true},
+      batches, audit:{deleted_flights_ignored:state.excludedDeleted,
+        open_flights_not_imported:state.excludedOpen,
+        not_flown_not_imported:state.excludedNotFlown,
+        special_records_without_deleted:state.audit},
+      problems:state.problems,failures:state.failures
+    };
+    const blob=new Blob([JSON.stringify(report,null,2)],{type:'application/json;charset=utf-8'});
+    const href=URL.createObjectURL(blob);
+    const a=document.createElement('a');a.href=href;
+    const filename=exportFilename();
+    a.download=filename;
+    document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(href),10000);
+    log(`EXPORTADO: ${filename} · ${all.length} voos válidos · ${batches.length} lotes · ${(blob.size/1024/1024).toFixed(2)} MB · excluídos=${state.excludedDeleted} · status=${report.status}.`);
+  }
+  window.addEventListener('beforeunload',event=>{if(state.running){event.preventDefault();event.returnValue='';}});
+  ui.load.addEventListener('click',loadPilots);
+  ui.select.addEventListener('change',updateStartSelection);
+  ui.rows.addEventListener('click',event=>{
+    const button=event.target.closest('button[data-pilot-id]');
+    if(!button||state.running)return;
+    const id=button.dataset.pilotId;
+    if(!state.pilots.some(p=>p.id===id))return;
+    ui.select.value=id;updateStartSelection();
+    ui.start.click();
+  });
+  ui.start.addEventListener('click',()=>run().catch(e=>{
+    state.running=false;state.completed=false;state.failures.push({reason:e.message});
+    status('Falha inesperada: '+e.message,'error');log('FALHA FATAL: '+e.message);
+    ui.stop.disabled=true;ui.export.disabled=state.flights.size===0;
+    ui.load.disabled=false;ui.select.disabled=false;ui.from.disabled=false;ui.to.disabled=false;updateStartSelection();
+  }));
+  ui.stop.addEventListener('click',stop);
+  ui.export.addEventListener('click',exportPackage);
+  if(location.protocol==='file:') log('Para funcionar, esta página deve ser publicada no domínio da Volar.');
+  else log('Pronto. Autentique-se no NewSky na mesma janela do navegador antes da coleta.');
+})();
+</script>
+</body>
+</html>
