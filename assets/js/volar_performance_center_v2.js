@@ -18,7 +18,7 @@
   const labelMonth=m=>/^\d{4}-\d{2}$/.test(m)?`${months[Number(m.slice(5))-1].slice(0,3).toUpperCase()}/${m.slice(0,4)}`:m;
   function todayBrazil(){const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());const x=t=>parts.find(p=>p.type===t)?.value;return `${x('year')}-${x('month')}-${x('day')}`;}
   const now=todayBrazil();
-  const state={scope:'all',period:'month',month:now.slice(0,7),day:now,year:now.slice(0,4),customStart:now.slice(0,7)+'-01',customEnd:now,customApplied:false,customError:null,topic:null,rankingMetric:'flights',loading:false,data:null,error:null,sequence:0};
+  const state={scope:'all',period:'month',month:now.slice(0,7),day:now,year:now.slice(0,4),customStart:now.slice(0,7)+'-01',customEnd:now,customApplied:false,customError:null,chartSelection:null,topic:null,rankingMetric:'flights',loading:false,data:null,error:null,sequence:0};
   const cache=new Map();let abort=null;
   const metricCard=(label,value,detail='No período selecionado')=>`<div class="vpf2-detail-card"><small>${esc(label)}</small><strong>${esc(value)}</strong><p>${esc(detail)}</p></div>`;
   const detailGrid=a=>`<div class="vpf2-detail-grid">${a.join('')}</div>`;
@@ -85,10 +85,81 @@
     for(let i=0;i<nLen;i+=Math.max(1,Math.ceil(nLen/8))){const monthKey=state.data?.range?.months?.[i];const dateKey=state.period==='custom'?state.data?.range?.labels?.[i]:null;const b=state.period==='custom'&&dateKey?dateKey.slice(8,10)+'/'+dateKey.slice(5,7):state.period==='all'&&/^\d{4}-\d{2}$/.test(monthKey||'')?`${months[Number(monthKey.slice(5))-1].slice(0,3).toUpperCase()}/${monthKey.slice(2,4)}`:state.period==='day'?`${i}h`:state.period==='year'?months[i].slice(0,3):String(i+1);s+=`<text x="${x(i)}" y="${bottom+22}" text-anchor="middle" class="vpf2-axis-label">${b}</text>`;}
     if(previous.length)s+=`<path class="vpf2-line-trend" stroke="#b398ee" d="${path(chartTrend(previous))}"/><path class="vpf2-line-previous" d="${path(previous)}"/>`;
     if(active.length)s+=`<path class="vpf2-line-trend" stroke="#40c5cb" d="${path(chartTrend(active))}"/><path class="vpf2-line-current" d="${path(active)}"/>`;
-    for(const [arr,color,label] of [[previous,'#b398ee',prevLabel],[active,'#50e1e5',nowLabel]])for(let i=0;i<arr.length;i++)s+=`<circle class="vpf2-point" cx="${x(i)}" cy="${y(arr[i])}" r="3" fill="${color}"><title>${esc(label)} · ${state.period==='custom'?'bloco':state.period==='all'?'mês':state.period==='year'?'mês':state.period==='day'?'hora':'dia'} ${state.period==='custom'?((arr===previous?state.data?.range?.previousLabels:state.data?.range?.labels)?.[i]||i+1):state.period==='all'?(state.data?.range?.months?.[i]||i+1):state.period==='day'?i:i+1}: ${fmt.format(arr[i])} ${kind==='flights'?'voos':'horas'}</title></circle>`;
+    for(const [arr,color,label,series] of [[previous,'#b398ee',prevLabel,'previous'],[active,'#50e1e5',nowLabel,'current']]){
+      for(let i=0;i<arr.length;i++){
+        const cx=x(i).toFixed(2),cy=y(arr[i]).toFixed(2);
+        const selected=state.chartSelection?.series===series && state.chartSelection?.index===i;
+        // Área invisível maior para clique/toque/teclado; o ponto visível permanece delicado.
+        s+=`<circle class="vpf2-point-hit" cx="${cx}" cy="${cy}" r="11" role="button" tabindex="0" data-chart-point="${series}" data-point-index="${i}" aria-label="Selecionar ${esc(label)}, ponto ${i+1}"/>`;
+        s+=`<circle class="vpf2-point${selected?' vpf2-point-selected':''}" cx="${cx}" cy="${cy}" r="${selected?4.7:3}" fill="${color}" data-chart-point="${series}" data-point-index="${i}" aria-hidden="true"/>`;
+      }
+    }
     el.innerHTML=s+'</svg>';
   }
   function legend(id,nowLabel,prevLabel){$(id).innerHTML=`<span class="vpf2-legend-item"><i class="vpf2-legend-dot" style="background:#50e1e5"></i>${esc(nowLabel)}</span><span class="vpf2-legend-item"><i class="vpf2-legend-dot" style="background:#b398ee"></i>${esc(prevLabel)}</span><span class="vpf2-legend-item">┄ Tendência calculada</span>`;}
+  // Seleção única para os dois gráficos. Não depende de API adicional:
+  // usamos os buckets 'flights' e 'hours' da mesma resposta do D1.
+  const asBRDate=iso=>/^\d{4}-\d{2}-\d{2}$/.test(iso||'')?`${iso.slice(8,10)}/${iso.slice(5,7)}/${iso.slice(0,4)}`:'—';
+  const hourMinutes=value=>{
+    const whole=Math.max(0,Math.round(n(value)*60));
+    return `${String(Math.floor(whole/60)).padStart(2,'0')}h ${String(whole%60).padStart(2,'0')}m`;
+  };
+  function pointPeriodLabel(series,index){
+    const range=state.data?.range||{};
+    if(state.period==='all'){
+      const key=range.months?.[index]||state.data?.series?.current?.[index]?.bucket;
+      return /^\d{4}-\d{2}$/.test(key||'')?`${key.slice(5,7)}/${key.slice(0,4)}`:'—';
+    }
+    if(state.period==='custom'){
+      const start=(series==='previous'?range.previousLabels:range.labels)?.[index];
+      if(!start)return '—';
+      const days=Math.max(1,Number(range.bucketDays)||1);
+      if(days===1)return asBRDate(start);
+      // O último bloco pode ser menor; jamais mostrar data fora da seleção.
+      const limit=(series==='previous'?range.previousEndDate:range.endDate)||start;
+      const startMs=Date.parse(start+'T00:00:00Z');
+      const end=new Date(Math.min(startMs+(days-1)*86400000,Date.parse(limit+'T00:00:00Z'))).toISOString().slice(0,10);
+      return `${asBRDate(start)}–${asBRDate(end)}`;
+    }
+    if(state.period==='year'){
+      const year=series==='previous'?(range.previousStart||'').slice(0,4):state.year;
+      return `${String(index+1).padStart(2,'0')}/${year}`;
+    }
+    if(state.period==='day'){
+      const day=series==='previous'?(range.previousStart||'').slice(0,10):state.day;
+      return `${asBRDate(day)} ${String(index).padStart(2,'0')}h`;
+    }
+    const month=series==='previous'?(range.previousStart||'').slice(0,7):state.month;
+    return /^\d{4}-\d{2}$/.test(month)?asBRDate(`${month}-${String(index+1).padStart(2,'0')}`):'—';
+  }
+  function syncChartSelection(){
+    const point=state.chartSelection;
+    const rows=state.data?.series?.[point?.series];
+    const flight=$('vpf2-flights-selected'), hours=$('vpf2-hours-selected');
+    const datum=point&&Array.isArray(rows)?rows[point.index]:null;
+    if(!datum){
+      for(const el of [flight,hours])if(el){el.hidden=true;el.textContent='';}
+      return;
+    }
+    const flights=n(datum.flights);
+    const avg=flights>0?hourMinutes(n(datum.hours)/flights):'—';
+    const when=pointPeriodLabel(point.series,point.index);
+    const color=point.series==='previous'?'#bfaeff':'#67e3e7';
+    const html=`<span class="vpf2-summary-date" style="color:${color}">${esc(when)}</span>`+
+      `<span class="vpf2-summary-sep">|</span>${fmtInt.format(flights)} ${flights===1?'voo':'voos'}`+
+      `<span class="vpf2-summary-sep">|</span>${hourMinutes(datum.hours)}`+
+      `<span class="vpf2-summary-sep">·</span><span class="vpf2-summary-average">Média ${avg}</span>`;
+    for(const el of [flight,hours])if(el){el.innerHTML=html;el.hidden=false;}
+    for(const circle of root.querySelectorAll('.vpf2-point[data-chart-point]')){
+      const match=circle.dataset.chartPoint===point.series && Number(circle.dataset.pointIndex)===point.index;
+      circle.classList.toggle('vpf2-point-selected',match);
+      circle.setAttribute('r',match?'4.7':'3');
+    }
+    for(const hit of root.querySelectorAll('.vpf2-point-hit[data-chart-point]')){
+      const match=hit.dataset.chartPoint===point.series && Number(hit.dataset.pointIndex)===point.index;
+      hit.setAttribute('aria-pressed',match?'true':'false');
+    }
+  }
   function renderKPIs(){
     const s=state.data?.overview;
     const entries=[['Voos realizados',s?.flights,'plane-departure'],['Horas voadas',s?duration(s.hours):null,'clock'],['Milhas voadas (NM)',s?.distance_nm,'route'],['Pilotos participantes',s?.pilots,'users'],['Passageiros',s?.pax,'people-group'],['Carga transportada',s?.cargo,'boxes-stacked']];
@@ -277,8 +348,9 @@
     const filters=$('vpf2-filterbar');
     if(filters)filters.setAttribute('aria-busy',state.loading?'true':'false');
   }
-  function render(){renderFilters();renderLoadingBar();renderNotice();renderKPIs();renderComparison();if(state.topic)renderDetail();}
+  function render(){renderFilters();renderLoadingBar();renderNotice();renderKPIs();renderComparison();syncChartSelection();if(state.topic)renderDetail();}
   async function load(){
+    state.chartSelection=null;
     if(state.period==='custom'&&!state.customApplied){
       ++state.sequence;abort?.abort();state.data=null;state.loading=false;state.error=null;state.errorKind=null;render();return;
     }
@@ -330,7 +402,13 @@
   }
   function openTopic(id){if(!modules[id])return;state.topic=id;$('vpf2-overview').hidden=true;renderDetail();$('vpf2-detail').scrollIntoView({behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth',block:'start'});}
   function closeTopic(){state.topic=null;$('vpf2-detail').hidden=true;$('vpf2-overview').hidden=false;$('vpf2-overview').scrollIntoView({behavior:'smooth',block:'start'});}
-  root.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!root.contains(b))return;
+  root.addEventListener('click',e=>{
+    const point=e.target.closest('[data-chart-point]');
+    if(point && root.contains(point)){
+      state.chartSelection={series:point.dataset.chartPoint,index:Number(point.dataset.pointIndex)};
+      syncChartSelection();return;
+    }
+    const b=e.target.closest('button');if(!b||!root.contains(b))return;
     if(b.dataset.scope){state.scope=b.dataset.scope;state.rankingMetric='flights';load();return;}
     if(b.dataset.period){state.period=b.dataset.period;if(state.period==='custom')state.customApplied=false;state.customError=null;load();return;}
     if(b.id==='vpf2-custom-apply'){
@@ -340,6 +418,12 @@
     }
     if(b.dataset.topic){openTopic(b.dataset.topic);return;}
     if(b.id==='vpf2-back'){closeTopic();return;}
+  });
+  root.addEventListener('keydown',e=>{
+    if(e.key!=='Enter'&&e.key!==' ')return;
+    const point=e.target.closest('.vpf2-point-hit[data-chart-point]');
+    if(!point||!root.contains(point))return;
+    e.preventDefault();point.dispatchEvent(new MouseEvent('click',{bubbles:true}));
   });
   root.addEventListener('change',e=>{
     if(e.target.id==='vpf2-custom-start'||e.target.id==='vpf2-custom-end'){
