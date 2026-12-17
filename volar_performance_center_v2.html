@@ -9,7 +9,7 @@
   <link rel="stylesheet" href="style.css">
   <link rel="icon" type="image/png" href="assets/LOGO_VOLAR_64x64_FAFICON_WEB.png">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
-  <link rel="stylesheet" href="assets/css/volar_performance_center_v2.css?v=2.1.0-header">
+  <link rel="stylesheet" href="assets/css/volar_performance_center_v2.css?v=2.2.0-refino1">
 </head>
 <body>
   <header class="navbar">
@@ -20,7 +20,6 @@
   <main id="vpf2">
     <div class="vpf2-ambient" aria-hidden="true"></div>
     <div class="vpf2-shell">
-      <div class="vpf2-breadcrumb"><i class="fa-solid fa-chart-line" aria-hidden="true"></i> VOLAR INTELLIGENCE <span>/</span> PERFORMANCE CENTER <span class="vpf2-version">V2.0</span></div>
       <section class="vpf2-hero vpf2-hero-compact" aria-labelledby="vpf2-title">
         <div class="vpf2-hero-copy">
           <div class="vpf2-eyebrow"><span class="vpf2-live-dot" aria-hidden="true"></span> HISTORICAL &amp; OPERATIONAL INTELLIGENCE</div>
@@ -63,8 +62,8 @@
       </section>
 
       <div class="vpf2-demo-notice" role="status" id="vpf2-data-notice">
-        <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
-        <div><strong>Consultando o histórico operacional.</strong> Carregando dados do D1 em tempo real de consulta.</div>
+        <i class="fa-solid fa-database" aria-hidden="true"></i>
+        <div><strong>Banco de dados operacional.</strong> Atualizações sincronizadas automaticamente a cada 3 horas.</div>
       </div>
 
       <section class="vpf2-filterbar" aria-label="Filtros do Performance Center">
@@ -72,7 +71,6 @@
         <span class="vpf2-filter-divider" aria-hidden="true"></span>
         <div class="vpf2-filterblock"><span class="vpf2-field-caption">PERÍODO</span><div class="vpf2-segments" id="vpf2-periods" role="group" aria-label="Período"><button type="button" data-period="day" aria-pressed="false">Dia</button><button class="is-active" type="button" data-period="month" aria-pressed="true">Mês</button><button type="button" data-period="year" aria-pressed="false">Ano</button></div></div>
         <div class="vpf2-filterblock vpf2-dateblock"><label class="vpf2-field-caption" for="vpf2-month">DATA DE REFERÊNCIA</label><input id="vpf2-month" type="month" value="2026-12" min="2025-01"><input id="vpf2-day" type="date" value="2026-12-17" hidden><select id="vpf2-year" hidden aria-label="Ano"><option value="2026">2026</option></select></div>
-        <div class="vpf2-filter-meta"><i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i><span id="vpf2-range-label">Outubro–dezembro de 2026</span></div>
       </section>
 
       <div id="vpf2-overview">
@@ -120,7 +118,7 @@
   <script src="assets/js/menu.js"></script>
   <script src="assets/js/footer.js"></script>
   <script src="assets/js/support.js"></script>
-  <script src="assets/js/volar_performance_center_v2.js?v=2.0.0-d1-live"></script>
+  <script src="assets/js/volar_performance_center_v2.js?v=2.2.0-refino1"></script>
   <script>
     document.addEventListener('DOMContentLoaded', () => {
       const b = document.getElementById('btn-voltar-topo');
