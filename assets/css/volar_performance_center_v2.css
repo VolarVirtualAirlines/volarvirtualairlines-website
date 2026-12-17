@@ -328,3 +328,50 @@
   #vpf2 .vpf2-filterbar.is-all-period .vpf2-history-range{grid-column:auto;max-width:none}
   #vpf2 .vpf2-history-range-value{font-size:12px}
 }
+
+
+/* V2.5 — período personalizado, acessível e responsivo */
+#vpf2 .vpf2-filterbar.is-custom-period{
+  grid-template-columns:minmax(0,1fr) minmax(0,1.55fr);
+}
+#vpf2 .vpf2-custom-range{
+  grid-column:1/-1;
+  display:grid;
+  grid-template-columns:minmax(190px,260px) minmax(190px,260px) minmax(170px,220px);
+  align-items:end;
+  gap:12px 16px;
+  min-width:0;
+  padding-top:13px;
+  border-top:1px solid #2a465b;
+}
+#vpf2 .vpf2-custom-date{display:grid;gap:7px;min-width:0}
+#vpf2 .vpf2-custom-date input{
+  color-scheme:dark;width:100%;min-width:0;min-height:43px;
+  border-radius:9px;border:1px solid #32556d;background:#09182a;
+  color:#e8f7ff;padding:9px 12px;outline-offset:2px;
+}
+#vpf2 .vpf2-custom-date input:focus-visible{border-color:#5be0e0}
+#vpf2 .vpf2-custom-apply{
+  min-height:43px;display:inline-flex;align-items:center;justify-content:center;gap:9px;
+  border:1px solid #46aeb8;border-radius:9px;
+  background:linear-gradient(105deg,#25566e,#2d416e);
+  color:#c6fcff;font-weight:800;white-space:nowrap;padding:9px 16px;
+  transition:background .18s,filter .18s;
+}
+#vpf2 .vpf2-custom-apply:hover{background:linear-gradient(105deg,#276a77,#41457f);filter:brightness(1.08)}
+#vpf2 .vpf2-custom-hint{grid-column:1/-1;margin:0;color:#91b4c8;font-size:11px;line-height:1.45}
+#vpf2 .vpf2-custom-error{grid-column:1/-1;margin:0;color:#ffb4b4;font-size:12px;font-weight:600}
+@media(max-width:1180px){
+  #vpf2 .vpf2-filterbar.is-custom-period{grid-template-columns:1fr}
+  #vpf2 .vpf2-filterbar.is-custom-period .vpf2-custom-range{grid-column:1}
+}
+@media(max-width:760px){
+  #vpf2 .vpf2-custom-range{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+  #vpf2 .vpf2-custom-apply{grid-column:1/-1}
+}
+@media(max-width:500px){
+  #vpf2 .vpf2-custom-range{grid-template-columns:1fr}
+  #vpf2 .vpf2-custom-apply{grid-column:1}
+  #vpf2 .vpf2-custom-hint,#vpf2 .vpf2-custom-error{grid-column:1}
+  #vpf2 .vpf2-segments button{font-size:11px;padding:10px 5px}
+}
