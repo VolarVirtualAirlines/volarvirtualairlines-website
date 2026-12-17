@@ -8,24 +8,24 @@
 :root{color-scheme:dark;--bg:#071521;--panel:#0d2334;--panel2:#112d40;--line:#2a4b5e;--text:#effbff;--muted:#a6c2d0;--mint:#42e5d3;--purple:#b9a2ff;--red:#ff97a3;--yellow:#ffd38e}
 *{box-sizing:border-box}body{margin:0;color:var(--text);background:radial-gradient(ellipse at 10% -10%,#20385d66,transparent 42%),radial-gradient(ellipse at 100% 5%,#14656a55,transparent 35%),var(--bg);font:14px/1.5 Inter,Segoe UI,Arial,sans-serif;min-height:100vh}
 main{max-width:1380px;margin:auto;padding:26px 28px 62px}header{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:4px 0 24px}.eyebrow{font-size:11px;color:var(--mint);font-weight:900;letter-spacing:.16em}h1{font-size:clamp(29px,4vw,43px);line-height:1.15;letter-spacing:-.04em;margin:5px 0 10px}h1 em{font-style:normal;color:var(--mint)}header p{margin:0;color:var(--muted);max-width:790px}header .brand{color:var(--mint);font-weight:900;letter-spacing:.18em;text-align:right;border:1px solid #53728a;border-radius:12px;padding:16px;font-size:13px;white-space:nowrap}header .brand small{font-size:10px;letter-spacing:.08em;color:var(--muted)}
-.metrics{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px;margin-bottom:18px}.metric{background:#112b3d;border:1px solid var(--line);border-radius:12px;padding:15px}.metric span{display:block;color:var(--muted);font-size:11px}.metric b{display:block;font-size:28px;font-weight:850;letter-spacing:-.035em;font-variant-numeric:tabular-nums;margin-top:2px}.metric.tint b{color:var(--mint)}
+.metrics{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin-bottom:18px}.metric{background:#112b3d;border:1px solid var(--line);border-radius:12px;padding:15px}.metric span{display:block;color:var(--muted);font-size:11px}.metric b{display:block;font-size:28px;font-weight:850;letter-spacing:-.035em;font-variant-numeric:tabular-nums;margin-top:2px}.metric.tint b{color:var(--mint)}
 .workflow{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:21px}.stage{padding:15px;background:#112737;border:1px solid var(--line);border-radius:12px;display:flex;gap:12px;align-items:center}.stage .index{width:30px;height:30px;border-radius:50%;background:#213e53;color:var(--muted);font-weight:800;display:grid;place-items:center;flex:none}.stage b{display:block;font-size:13px}.stage small{display:block;color:var(--muted);font-size:11px}.stage[data-state=done]{border-color:#2e766e}.stage[data-state=done] .index{background:#15544f;color:var(--mint)}.stage[data-state=current]{border-color:#5d9fa8;box-shadow:inset 0 0 0 1px #39969b55}.stage[data-state=current] .index{color:#012f38;background:var(--mint)}
 section{background:linear-gradient(150deg,#102b40 0%,#0a1e2d 100%);border:1px solid var(--line);border-radius:17px;padding:22px;margin-bottom:16px;box-shadow:0 10px 24px #0002}h2{font-size:18px;letter-spacing:-.01em;margin:0 0 5px}.muted{font-size:12px;color:var(--muted);margin:0 0 14px}.actionline{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.actionline p{flex:1;margin:0;font-size:13px;color:var(--muted)}button{border:1px solid #5a7b8c;border-radius:9px;background:#173f53;color:var(--text);padding:11px 14px;font:750 13px Inter,Segoe UI,Arial,sans-serif;cursor:pointer;transition:.15s}button:hover:not(:disabled){border-color:var(--mint)}button:disabled{opacity:.44;cursor:not-allowed}.primary{background:linear-gradient(110deg,#27c8d1,#45e6c0);border:0;color:#06272d}.purple{background:#302b54;border-color:#7866a3}.danger{color:#ffbdc4;border-color:#985b70;background:#402737}.soft{color:#d7ebf8;background:#19364b}
 label{display:block;color:#b6d5e0;font-size:12px;font-weight:650;margin-bottom:7px}input,select{font:inherit;color:var(--text);background:#081a2a;border:1px solid #3c5d71;border-radius:9px;height:42px;padding:0 11px;max-width:100%}input:focus,select:focus{outline:2px solid #4aa7a8;outline-offset:1px}input[type=password]{min-width:320px;letter-spacing:.07em}input[type=file]{display:none}.fields{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end}.fields>div{flex:1;min-width:190px}.fields select{width:100%}.fields input[type=date]{width:100%}
 .fine{font-size:12px;color:var(--muted);margin:12px 0 0}.fine strong{color:var(--mint)}.path{font-size:12px;background:#091a29;color:#a7d6df;padding:11px 13px;border:1px dashed #3f6979;border-radius:8px;margin:13px 0 0;overflow-wrap:anywhere}.buttonrow{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}.tbl{overflow:auto;max-height:300px;margin-top:15px;border:1px solid #2b4f65;border-radius:11px}table{border-collapse:collapse;min-width:650px;width:100%;font-size:12px}th,td{text-align:left;border-bottom:1px solid #244357;padding:10px 12px}th{background:#15364a;color:#d3ecf4;position:sticky;top:0;z-index:1}td{color:#cfe2eb}tr.selected{background:#164146}tr:last-child td{border:0}td button{font-size:11px;padding:5px 10px}.state-done{color:#7ef0bd}.state-error{color:#ff9bab}.state-dry,.state-writing,.state-verify{color:#ffd38e}
 .statusline{display:flex;gap:10px;align-items:center;font-size:13px;padding:14px 16px;border:1px solid var(--line);border-radius:11px;background:#0b2433;margin:0 0 16px}.lamp{width:10px;height:10px;background:#7c99a6;border-radius:50%;flex:none}.lamp.ok{background:#50e5b4}.lamp.error{background:var(--red)}.lamp.running{background:#50e5d9;box-shadow:0 0 0 4px #50e5d922}.lamp.warning{background:var(--yellow)}.progress{height:10px;background:#081824;border:1px solid #355064;border-radius:14px;overflow:hidden;margin:11px 0 6px}.progress>div{height:100%;width:0;background:linear-gradient(90deg,var(--purple),var(--mint));transition:width .25s}.progresslabel{font-size:11px;color:var(--muted)}.logs{white-space:pre-wrap;overflow-wrap:anywhere;height:210px;overflow:auto;padding:13px;border:1px solid #31536b;background:#061622;color:#b8d9e2;border-radius:11px;font:12px/1.65 ui-monospace,Consolas,Cascadia Code,monospace}.footer{font-size:12px;color:var(--muted);line-height:1.65;padding:10px 2px}.footer b{color:#e4f7ff}
 @media(max-width:1100px){.metrics{grid-template-columns:repeat(3,1fr)}.workflow{grid-template-columns:repeat(2,1fr)}}
-@media(max-width:650px){main{padding:18px 12px 48px}.metrics{grid-template-columns:repeat(2,1fr)}.metric b{font-size:23px}.workflow{grid-template-columns:1fr}header{display:block}header .brand{display:inline-block;margin-top:16px;text-align:left}.fields{display:block}.fields>div{margin-top:10px}input[type=password]{min-width:0;width:100%}section{padding:17px}}
+@media(max-width:650px){main{padding:18px 12px 48px}.metrics{grid-template-columns:repeat(2,1fr)}.metric b{font-size:23px}.workflow{grid-template-columns:1fr}header{display:block}header .brand{display:inline-block;margin-top:16px;text-align:left}.fields{display:block}.fields>div{margin-top:10px}section{padding:17px}}
 </style>
 </head>
 <body>
 <main>
-<header><div><div class="eyebrow">VOLAR DATA OPERATIONS · ADMIN CONTROL</div><h1>Historical Data <em>Control V2.0</em></h1><p>Um fluxo por piloto: recuperar cadastro, selecionar piloto, coletar ou reutilizar histórico, gerar os lotes e importar no D1 com conferência automática.</p></div><div class="brand">VVX / VAX<br><small>FLY BEYOND.</small></div></header>
+<header><div><div class="eyebrow">VOLAR DATA OPERATIONS · ADMIN CONTROL</div><h1>Historical Data <em>Control V2.0</em></h1><p>Um fluxo por piloto: recuperar cadastro, selecionar piloto, coletar ou reutilizar histórico, gerar os lotes e realizar a importação local no D1 pelo arquivo .bat.</p></div><div class="brand">VVX / VAX<br><small>FLY BEYOND.</small></div></header>
 <div class="workflow" aria-label="Etapas do processamento">
 <div class="stage" id="stage1"><div class="index">1</div><div><b>Recuperar pilotos</b><small>VVX + VAX</small></div></div>
 <div class="stage" id="stage2"><div class="index">2</div><div><b>Selecionar piloto</b><small>Pasta individual</small></div></div>
 <div class="stage" id="stage3"><div class="index">3</div><div><b>Gerar histórico</b><small>JSON + lotes</small></div></div>
-<div class="stage" id="stage4"><div class="index">4</div><div><b>Processar no D1</b><small>Token + Dry Run + conferência</small></div></div>
+<div class="stage" id="stage4"><div class="index">4</div><div><b>Importar localmente</b><small>Executar arquivo .bat</small></div></div>
 </div>
 <div class="metrics">
 <div class="metric"><span>Pilotos</span><b id="pilotCount">0</b></div>
@@ -33,16 +33,15 @@ label{display:block;color:#b6d5e0;font-size:12px;font-weight:650;margin-bottom:7
 <div class="metric"><span>Voos VAX</span><b id="vaxCount">0</b></div>
 <div class="metric"><span>Voos no pacote</span><b id="flightCount">0</b></div>
 <div class="metric"><span>Lotes</span><b id="batchCount">0</b></div>
-<div class="metric tint"><span>Lotes concluídos</span><b id="doneCount">0 / 0</b></div>
 </div>
 <div class="statusline"><span class="lamp" id="statusLamp"></span><span id="statusText">Pronto para iniciar. Esta página deve ser hospedada no domínio da Volar.</span></div>
 <section>
 <h2>01 · Recuperar pilotos VVX/VAX</h2><p class="muted">Utiliza os mesmos cadastros do Pilot Center: <code>/dados_pilotos</code> e <code>/dados_cadetes</code>. Deduplicação pelo NewSky ID.</p>
-<div class="actionline"><button id="getPilots" class="primary">Recuperar pilotos</button><p>Os status das importações anteriores ficam identificados neste navegador; relatórios detalhados são salvos nas pastas de cada execução.</p></div>
+<div class="actionline"><button id="getPilots" class="primary">Recuperar pilotos</button><p>A última coleta fica registrada neste navegador. O resultado da importação local será registrado pelo .bat na pasta de relatórios.</p></div>
 <div class="tbl"><table><thead><tr><th>Piloto</th><th>Cadastro</th><th>Situação</th><th>Voos</th><th>Última execução</th><th>Selecionar</th></tr></thead><tbody id="pilotRows"><tr><td colspan="6">Clique em Recuperar pilotos para começar.</td></tr></tbody></table></div>
 </section>
 <section>
-<h2>02 · Selecionar piloto e pasta de processamento</h2><p class="muted">Cada piloto recebe uma pasta própria, com uma subpasta identificada pela data e hora de cada execução. O Microsoft Edge pede autorização para a pasta raiz apenas quando você clicar em Selecionar pasta.</p>
+<h2>02 · Selecionar piloto e pasta de processamento</h2><p class="muted">Cada piloto recebe uma pasta própria, com uma subpasta identificada pela data e hora de cada execução. O navegador pede autorização para a pasta raiz apenas quando você clicar em Selecionar pasta.</p>
 <div class="fields"><div style="flex:2"><label for="choosePilot">Piloto</label><select id="choosePilot" disabled><option value="">Recupere os pilotos</option></select></div><div style="flex:1"><label>&nbsp;</label><button id="pickFolder" class="purple" disabled>Selecionar pasta local</button></div></div>
 <div class="path" id="selectedLabel">Nenhum piloto selecionado</div><div class="path" id="folderLabel">Escolha a pasta em que os históricos de cada piloto serão organizados.</div>
 <p class="fine">Estrutura criada automaticamente: <strong>VOLAR_HISTORICO / NOME_PILOTO__ID / DATA_HORA / 01_HISTORICO.json + 02_LOTES + 03_RELATORIOS</strong>.</p>
@@ -50,30 +49,35 @@ label{display:block;color:#b6d5e0;font-size:12px;font-weight:650;margin-bottom:7
 <section>
 <h2>03 · Gerar JSON do histórico e preparar lotes</h2><p class="muted">Coleta autenticada no NewSky, com consulta mensal e subdivisão dos períodos. Somente voos encerrados e válidos são exportados. Você também pode usar um JSON já gerado pelo Collector V1.2.1.</p>
 <div class="fields"><div><label for="startDate">Início UTC</label><input id="startDate" type="date" value="2025-10-01"></div><div><label for="endDate">Fim UTC</label><input id="endDate" type="date"></div><div><label>Fonte da preparação</label><div class="path" style="margin:0;padding:10px" id="originLabel">—</div></div></div>
-<div class="buttonrow"><button id="collect" class="primary" disabled>Coletar histórico do piloto</button><button id="existingJson" class="purple" disabled>Usar JSON já coletado</button><input id="fileInput" type="file" accept=".json,application/json"><button id="exportJson" class="soft" disabled>Baixar cópia do JSON</button></div>
+<div class="buttonrow"><button id="collect" class="primary" disabled>Coletar histórico do piloto</button><button id="existingJson" class="purple" disabled>Usar JSON já coletado</button><input id="fileInput" type="file" accept=".json,application/json"><button id="exportJson" class="soft" disabled>Baixar cópia do JSON</button><button id="stop" class="danger" disabled>Interromper coleta</button></div>
 <div class="path" id="packageLabel">Histórico ainda não preparado.</div>
 <div class="progress"><div id="collectBar"></div></div><div class="progresslabel" id="collectProgress">Aguardando coleta.</div>
 <p class="fine">O JSON original e cada lote são salvos automaticamente na pasta do piloto. Nenhum dado é importado nesta etapa.</p>
 </section>
 <section>
-<h2>04 · Processar todos os lotes do piloto no D1</h2><p class="muted">O token é solicitado somente nesta etapa, não é salvo nem aparece nos relatórios. Todos os lotes são processados sequencialmente, sem paralelismo: Dry Run, gravação somente se necessária e nova conferência. Interrompe no primeiro erro.</p>
-<p class="path" style="border-color:#9e8cd5;background:#211e3a;color:#f1eaff"><strong>IMPORTANTE — PROCESSAMENTO LOCAL:</strong> Para importar os lotes no D1, execute o arquivo <code>VOLAR_IMPORTAR_LOTES.bat</code> diretamente no seu computador, utilizando os JSONs gerados na etapa 03. Não execute o processamento pelo botão desta página enquanto a integração web estiver indisponível.</p>
-<div class="fields"><div style="flex:1.5"><label for="secret">SYNC_ADMIN_TOKEN</label><input id="secret" type="password" placeholder="Informe o token administrativo" autocomplete="off" spellcheck="false"></div><div style="flex:1"><label>&nbsp;</label><button id="runImport" class="primary" disabled>Processar todos os lotes do piloto</button></div><div style="flex:.6"><label>&nbsp;</label><button id="stop" class="danger" disabled>Interromper</button></div></div>
-<p class="fine" id="runInfo">A importação só é habilitada após preparar ou carregar o JSON do piloto.</p>
-<div class="metrics" style="margin:14px 0 0;grid-template-columns:repeat(4,minmax(0,1fr))"><div class="metric"><span>Inseridos</span><b id="insertedCount">0</b></div><div class="metric"><span>Atualizados</span><b id="updatedCount">0</b></div><div class="metric"><span>Existentes</span><b id="unchangedCount">0</b></div><div class="metric"><span>Antigos ignorados</span><b id="oldSkippedCount">0</b></div></div>
-<div class="progress"><div id="importBar"></div></div><div class="progresslabel" id="importProgress">Aguardando processamento.</div>
-<div class="tbl"><table><thead><tr><th>Lote</th><th>Companhia</th><th>Voos</th><th>Período</th><th>Status</th><th>Inseridos / atualizados</th></tr></thead><tbody id="batchRows"><tr><td colspan="6">Os lotes aparecerão aqui.</td></tr></tbody></table></div>
-<div class="buttonrow"><button id="saveReport" class="soft" disabled>Atualizar relatório na pasta</button></div>
+<h2>04 · Importar os lotes no D1 pelo computador</h2>
+<p class="muted">A página apenas prepara os arquivos JSON. A importação é feita exclusivamente pelo arquivo <code>VOLAR_IMPORTAR_LOTES.bat</code>, executado no Windows; nenhum token ou lote é enviado ao Worker pelo navegador nesta etapa.</p>
+<div class="path" style="border-color:#9e8cd5;background:#211e3a;color:#f1eaff">
+<strong>PROCESSAMENTO LOCAL — WINDOWS</strong>
+<ol style="margin:9px 0 0 21px;padding:0;line-height:1.9">
+<li>Conclua a etapa 03 e confirme que os arquivos JSON estão na subpasta <code>02_LOTES</code> do piloto.</li>
+<li>No computador, abra o arquivo <code>VOLAR_IMPORTAR_LOTES.bat</code> (não é executado pelo site).</li>
+<li>Selecione a coleta do piloto e informe o <code>SYNC_ADMIN_TOKEN</code> na janela do PowerShell. O token não aparece na tela.</li>
+<li>O programa executa o <strong>Dry Run</strong> e solicita sua confirmação antes de gravar no D1. Confira o relatório na pasta <code>03_RELATORIOS</code>.</li>
+</ol>
+</div>
+<div class="path" id="localPrep">Gere ou carregue o histórico na etapa 03 para preparar os lotes locais.</div>
+<p class="fine">O .bat procura os lotes em <code>C:\temp\VOLAR_HISTORICO</code>. Caso estejam em outra pasta, ele permite informar o caminho de <code>02_LOTES</code> manualmente. Esta página não acompanha o resultado da execução externa.</p>
+<div class="tbl"><table><thead><tr><th>Lote</th><th>Companhia</th><th>Voos</th><th>Período</th><th>Arquivo gerado</th></tr></thead><tbody id="batchRows"><tr><td colspan="5">Os lotes aparecerão aqui após a coleta.</td></tr></tbody></table></div>
 </section>
-<section><h2>Registro de operações</h2><p class="muted">Histórico de ações, validações e respostas do Worker, sem credenciais. O relatório é atualizado na pasta do piloto após cada lote.</p><pre class="logs" id="logs" aria-live="off"></pre></section>
-<p class="footer"><b>Arquitetura:</b> a coleta NewSky acontece na página hospedada em <code>volarvirtualairlines.com</code>; a importação usa uma rota administrativa do Cloudflare Pages, que encaminha cada lote ao Worker existente <code>volar-flight-history-sync</code>. O token não é gravado em arquivo ou armazenamento do navegador. Antes de publicar, proteja esta página e a rota de importação com Cloudflare Access. Mantenha a aba aberta enquanto os lotes são processados.</p>
+<section><h2>Registro da coleta</h2><p class="muted">Ações, validações e resultados da coleta no NewSky. A importação pelo .bat gera um relatório separado, na pasta <code>03_RELATORIOS</code> do piloto.</p><pre class="logs" id="logs" aria-live="off"></pre></section>
+<p class="footer"><b>Arquitetura:</b> a página hospedada em <code>volarvirtualairlines.com</code> consulta o NewSky e grava os JSONs na pasta local autorizada. O arquivo <code>VOLAR_IMPORTAR_LOTES.bat</code>, executado separadamente no Windows, envia os lotes diretamente ao Worker <code>volar-flight-history-sync</code>, sem o proxy do Pages. O token administrativo é informado apenas no terminal do computador. Os resultados de importação são registrados localmente pelo .bat.</p>
 </main>
 <script>
 (() => {
 'use strict';
 const CONFIG = Object.freeze({
   api: 'https://newsky.app/api/pilot/flights/bydate',
-  proxy: '/api/volar-history-import',
   maxResults:30, maxBatches:20, maxBatchBytes:120000,
   throttleMs:450, maxApiCalls:20000, monthMinMs:60000,
   saveRoot:'VOLAR_HISTORICO', key:'volar-history-control-v2-state'
@@ -90,21 +94,19 @@ const timestamp = () => {
   const p=Object.fromEntries(new Intl.DateTimeFormat('pt-BR',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false}).formatToParts(new Date()).map(x=>[x.type,x.value]));
   return `${p.year}-${p.month}-${p.day}_${p.hour}-${p.minute}-${p.second}`;
 };
-const cleanNumbers = x => ['inserted','updated','unchanged','older_skipped','deleted','received','unique'].every(k=>Number.isInteger(x?.[k])&&x[k]>=0);
 const state = {
   pilots:[], pilot:null, roster:{VVX:0,VAX:0},
   flights:new Map(), package:null, jobs:[], audit:[], failures:[],
   counters:{calls:0,foreign:0,duplicates:0,invalid:0,deleted:0,open:0,notFlown:0,months:0},
   excludedIds:new Set(), busy:false, mode:'', stop:false, controller:null,
   root:null, runFolder:null, folderPath:'', runStamp:'', logs:[],
-  lastResult:null, history:{}, currentRunId:'', batchProgress:0
+  history:{}, currentRunId:''
 };
 const ctrls = {
   roster:el('getPilots'), pilot:el('choosePilot'), pickFolder:el('pickFolder'),
   collect:el('collect'), existing:el('existingJson'), file:el('fileInput'),
-  start:el('startDate'), end:el('endDate'), token:el('secret'),
-  run:el('runImport'), stop:el('stop'), export:el('exportJson'),
-  save:el('saveReport')
+  start:el('startDate'), end:el('endDate'),
+  stop:el('stop'), export:el('exportJson')
 };
 ctrls.end.value=new Date().toISOString().slice(0,10);
 try {state.history=JSON.parse(localStorage.getItem(CONFIG.key)||'{}');if(typeof state.history!=='object'||Array.isArray(state.history))state.history={};}catch{state.history={};}
@@ -127,9 +129,10 @@ function setProgress(section,n,total,description){
  el(section+'Bar').style.width=pc+'%';el(section+'Progress').textContent=description||`${n}/${total} · ${pc}%`;
 }
 function markSteps(){
- const flags=[state.pilots.length>0,!!state.pilot,!!state.package && state.jobs.length>=0, state.jobs.length>0&&state.jobs.every(j=>j.state==='done')];
+ const flags=[state.pilots.length>0,!!state.pilot,!!state.package];
  for(let i=0;i<4;i++){
-  const node=el('stage'+(i+1));node.dataset.state=flags[i]?'done':i===0||flags[i-1]?'current':'locked';
+  const node=el('stage'+(i+1));
+  node.dataset.state=i===3?(flags[2]?'current':'locked'):(flags[i]?'done':i===0||flags[i-1]?'current':'locked');
  }
 }
 function updateUI(){
@@ -139,7 +142,6 @@ function updateUI(){
  el('vaxCount').textContent=nf(state.package?.metrics?.vax||0);
  el('batchCount').textContent=nf(state.jobs.length);
  el('flightCount').textContent=nf(state.jobs.reduce((n,j)=>n+j.flights.length,0));
- el('doneCount').textContent=nf(state.jobs.filter(j=>j.state==='done').length)+' / '+nf(state.jobs.length);
  el('selectedLabel').textContent=p?`${p.name} · ${p.id}`:'Nenhum piloto selecionado';
  el('folderLabel').textContent=state.root?`Pasta raiz autorizada. ${state.folderPath?('Execução: '+state.folderPath):'Uma subpasta exclusiva será criada para cada piloto.'}`:'Escolha a pasta em que os históricos de cada piloto serão organizados.';
  el('packageLabel').textContent=state.package?
@@ -152,10 +154,8 @@ function updateUI(){
  ctrls.existing.disabled=state.busy||!p;
  ctrls.file.disabled=state.busy||!p;
  ctrls.export.disabled=state.busy||!state.package;
- ctrls.run.disabled=state.busy||!state.package||!state.jobs.length||state.jobs.every(j=>j.state==='done');
- ctrls.save.disabled=state.busy||!state.package;
- ctrls.stop.disabled=!state.busy;
- el('runInfo').textContent=state.package?`${state.jobs.filter(j=>j.state==='done').length} de ${state.jobs.length} lotes concluídos. A cada execução: Dry Run → gravação, quando necessária → conferência.`:'A importação só é habilitada após preparar ou carregar o JSON do piloto.';
+ ctrls.stop.disabled=!(state.busy&&state.mode==='collect');
+ el('localPrep').textContent=state.package?`${state.pilot.name}: ${nf(state.package.metrics?.ready_in_batches)} voos em ${nf(state.jobs.length)} lotes prontos. Execute o .bat no Windows para processar esta coleta.`:'Gere ou carregue o histórico na etapa 03 para preparar os lotes locais.';
  renderPilotTable();renderBatchTable();markSteps();
 }
 function renderPilotTable(){
@@ -172,18 +172,18 @@ function renderPilotTable(){
 }
 function renderBatchTable(){
  const body=el('batchRows');body.replaceChildren();
- let totals={inserted:0,updated:0,unchanged:0,older_skipped:0};
+ if(!state.jobs.length){
+  const tr=document.createElement('tr'),td=document.createElement('td');
+  td.colSpan=5;td.textContent='Nenhum lote preparado. Conclua a etapa 03.';tr.append(td);body.append(tr);
+  return;
+ }
  state.jobs.forEach((j,i)=>{
   const tr=document.createElement('tr');
-  [String(i+1).padStart(2,'0'),j.airline,String(j.flights.length),j.period,j.state==='done'?'Concluído':j.state==='dry'?'Validando':j.state==='writing'?'Gravando':j.state==='verify'?'Conferindo':j.state==='error'?'Erro':'Pendente',j.result?`${j.result.inserted||0} / ${j.result.updated||0}`:'—'].forEach((value,k)=>{
-   const td=document.createElement('td');td.textContent=value;if(k===4)td.className='state-'+j.state;tr.append(td);
+  const nome=String(j.index).padStart(3,'0')+'_'+j.airline+'_'+String(j.flights.length).padStart(2,'0')+'_VOOS.json';
+  [String(i+1).padStart(2,'0'),j.airline,String(j.flights.length),j.period,nome].forEach(value=>{
+   const td=document.createElement('td');td.textContent=value;tr.append(td);
   });body.append(tr);
-  if(j.state==='done'&&j.result)for(const k of Object.keys(totals)) totals[k]+=(j.result[k]||0);
  });
- el('insertedCount').textContent=nf(totals.inserted);
- el('updatedCount').textContent=nf(totals.updated);
- el('unchangedCount').textContent=nf(totals.unchanged);
- el('oldSkippedCount').textContent=nf(totals.older_skipped);
 }
 async function rosterGet(path){
  const ctl=new AbortController();const timer=setTimeout(()=>ctl.abort(),22000);
@@ -223,8 +223,8 @@ function selectPilot(id){
  state.pilot=state.pilots.find(p=>p.id===id)||null;
  state.package=null;state.jobs=[];state.flights.clear();state.audit=[];state.failures=[];
  state.runFolder=null;state.folderPath='';state.runStamp='';state.logs=[];state.currentRunId='';
- ctrls.token.value='';el('originLabel').textContent='—';
- setProgress('collect',0,0,'Aguardando coleta.');setProgress('import',0,0,'Aguardando processamento.');
+ el('originLabel').textContent='—';
+ setProgress('collect',0,0,'Aguardando coleta.');
  if(state.pilot){log(`PILOTO SELECIONADO: ${state.pilot.name} (${state.pilot.id})`);status(`Piloto selecionado: ${state.pilot.name}. Escolha a pasta de processamento.`, 'ok');}
  else status('Selecione um piloto para continuar.');
  updateUI();
@@ -374,14 +374,12 @@ async function writeSnapshot(){
 }
 async function saveReport(){
  if(!state.package)return;
- const result={format:'volar-historical-data-control-report/v2',pilot:{id:state.pilot?.id,name:state.pilot?.name},timestamp:new Date().toISOString(),folder:state.folderPath,period:state.package.period_utc,metrics:state.package.metrics,
-  totals:state.jobs.reduce((v,j)=>{if(j.state==='done'&&j.result)for(const k of Object.keys(v))v[k]+=(j.result[k]||0);return v;},{inserted:0,updated:0,unchanged:0,older_skipped:0}),
-  batches:state.jobs.map(j=>({index:j.index,airline:j.airline,flights:j.flights.length,period:j.period,status:j.state,result:j.result,verified:j.verified})),logs:state.logs};
- state.lastResult=result;
+ const result={format:'volar-historical-data-collection-report/v2',pilot:{id:state.pilot?.id,name:state.pilot?.name},timestamp:new Date().toISOString(),folder:state.folderPath,period:state.package.period_utc,metrics:state.package.metrics,
+  batches:state.jobs.map(j=>({index:j.index,airline:j.airline,flights:j.flights.length,period:j.period,status:'Pronto para processamento pelo BAT'})),logs:state.logs};
  if(state.runFolder){
   const sub=await state.runFolder.getDirectoryHandle('03_RELATORIOS',{create:true});
-  await put(sub,'RESULTADO_IMPORTACAO.json',JSON.stringify(result,null,2));
-  await put(sub,'LOG_EXECUCAO.txt',state.logs.join('\n')+'\n');
+  await put(sub,'RESUMO_COLETA.json',JSON.stringify(result,null,2));
+  await put(sub,'LOG_COLETA.txt',state.logs.join('\n')+'\n');
  }
  return result;
 }
@@ -415,7 +413,7 @@ async function collect(){
   log(`Descartados: ${state.counters.deleted} excluídos; ${state.counters.open} em aberto; ${state.counters.notFlown} não realizados; ${state.counters.foreign} outras companhias.`);
   await writeSnapshot();
   storeHistory(p,{status:state.jobs.length?'Coletado':'Sem voos válidos',flights:state.package.metrics.flights_unique,batches:state.jobs.length,folder:state.folderPath});
-  status('Histórico validado e salvo na pasta do piloto. Pronto para importar.','ok');
+  status('Histórico validado e salvo na pasta do piloto. Pronto para importar pelo .bat no Windows.','ok');
  }catch(e){
   log('COLETA INTERROMPIDA: '+e.message);status('Coleta não concluída: '+e.message,'error');
   state.package=null;state.jobs=[];
@@ -438,71 +436,15 @@ async function importExisting(file){
  }catch(e){log('ERRO AO CARREGAR: '+e.message);status('JSON rejeitado: '+e.message,'error');state.package=null;state.jobs=[];}
  finally{state.busy=false;state.mode='';ctrls.file.value='';updateUI();}
 }
-async function postBatch(job,dry,token){
- const body=JSON.stringify({airline:job.airline,dry_run:dry,flights:job.flights});
- if(enc.encode(body).length>140000)throw Error('Lote supera o limite do Worker.');
- const response=await fetch(CONFIG.proxy,{method:'POST',credentials:'same-origin',cache:'no-store',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},body});
- let result;try{result=await response.json();}catch{throw Error(`Proxy retornou HTTP ${response.status} sem JSON.`);}
- if(!response.ok)throw Error(`HTTP ${response.status}: ${result?.error||'Falha no Worker'}`);
- if(result.airline!==job.airline||result.source!=='flights/bydate'||result.dry_run!==dry||result.received!==job.flights.length||result.unique!==job.flights.length||!cleanNumbers(result)||result.deleted!==0)throw Error('Worker devolveu resultado incompatível com lote.');
- if(result.inserted+result.updated+result.unchanged+result.older_skipped!==result.unique)throw Error('Worker devolveu totais inconsistentes.');
- return result;
-}
-async function processAll(){
- if(!state.package||!state.pilot||state.busy||!state.jobs.length)return;
- const token=ctrls.token.value.trim();
- if(!token){status('Informe o token administrativo para importar.','error');return;}
- if(!state.runFolder){status('A pasta do piloto é obrigatória antes da importação.','error');return;}
- const remaining=state.jobs.filter(j=>j.state!=='done').length;
- if(!confirm(`Autorizar importação real de até ${remaining} lotes de ${state.pilot.name}? Cada lote terá Dry Run e conferência. O D1 poderá ser alterado.`))return;
- state.busy=true;state.mode='import';state.stop=false;updateUI();
- status(`Processando ${remaining} lote(s), sequencialmente...`,'running');
- try{
-  for(const job of state.jobs){
-   if(job.state==='done')continue;
-   if(state.stop){status('Fila interrompida após o último lote confirmado.','warning');break;}
-   job.state='dry';updateUI();log(`DRY RUN lote ${job.index}/${state.jobs.length} · ${job.airline} · ${job.flights.length} voos`);
-   try{
-    const preview=await postBatch(job,true,token);
-    log(`DRY RUN: novos=${preview.inserted}, atualizar=${preview.updated}, existentes=${preview.unchanged}, ignorados=${preview.older_skipped}.`);
-    if(preview.inserted+preview.updated>0){
-     job.state='writing';updateUI();
-     log(`IMPORTAÇÃO REAL lote ${job.index} · ${job.airline}.`);
-     const committed=await postBatch(job,false,token);
-     job.state='verify';updateUI();
-     const verify=await postBatch(job,true,token);
-     if(verify.inserted!==0||verify.updated!==0)throw Error(`Gravação possivelmente incompleta (ainda ${verify.inserted} novos e ${verify.updated} atualizáveis).`);
-     job.result=committed;job.verified=verify;
-     log(`CONFIRMADO lote ${job.index}: +${committed.inserted} inseridos, ${committed.updated} atualizados, ${committed.unchanged} já existentes.`);
-    }else{
-     job.result={...preview};job.verified=preview;
-     log(`Lote ${job.index}: tudo já estava no D1. Sem gravação.`);
-    }
-    job.state='done';
-    await saveReport();
-   }catch(e){job.state='error';log(`FALHA LOTE ${job.index}: ${e.message}. Fila interrompida.`);status(`Erro no lote ${job.index}: ${e.message}`,'error');try{await saveReport();}catch{}break;}
-   const done=state.jobs.filter(j=>j.state==='done').length;
-   setProgress('import',done,state.jobs.length,`${done} de ${state.jobs.length} lotes concluídos`);
-   updateUI();
-  }
-  if(state.jobs.every(j=>j.state==='done')){
-   const totals=await saveReport();
-   storeHistory(state.pilot,{status:'Importado e conferido',flights:state.package.metrics.flights_unique,batches:state.jobs.length,inserted:totals.totals.inserted,updated:totals.totals.updated,folder:state.folderPath});
-   status(`Importação de ${state.pilot.name} concluída e conferida.`, 'ok');
-  }else if(!state.jobs.some(j=>j.state==='error')&&state.stop){status('Fila pausada. É possível continuar os lotes pendentes nesta sessão.','warning');}
- }finally{state.busy=false;state.mode='';state.stop=false;ctrls.token.value='';updateUI();}
-}
 ctrls.roster.addEventListener('click',loadPilots);
 ctrls.pilot.addEventListener('change',e=>selectPilot(e.target.value));
 ctrls.pickFolder.addEventListener('click',chooseFolder);
 ctrls.collect.addEventListener('click',collect);
 ctrls.existing.addEventListener('click',()=>ctrls.file.click());
 ctrls.file.addEventListener('change',async e=>{const file=e.target.files?.[0];if(file)await importExisting(file);});
-ctrls.run.addEventListener('click',processAll);
-ctrls.stop.addEventListener('click',()=>{state.stop=true;state.controller?.abort();log('Parada solicitada. A importação será interrompida entre lotes; a coleta será cancelada.');status('Interrupção solicitada.','warning');});
+ctrls.stop.addEventListener('click',()=>{if(state.mode!=='collect')return;state.stop=true;state.controller?.abort();log('Interrupção da coleta solicitada.');status('Interrupção solicitada.','warning');});
 ctrls.export.addEventListener('click',()=>{if(state.package){download(state.package,`volar_d1_historico_${escapeName(state.pilot.name)}_${timestamp()}.json`);log('Cópia do JSON exportada.');}});
-ctrls.save.addEventListener('click',async()=>{try{await saveReport();status('Relatório atualizado na pasta do piloto.','ok');}catch(e){status('Falha ao salvar relatório: '+e.message,'error');}});
-// Segurança: nunca escrever o token em logs, arquivos, URL ou localStorage.
+// A página não solicita token e não executa importações no D1.
 log('PRONTO. Recupere os pilotos, selecione um e autorize a pasta de processamento.');
 updateUI();
 })();
