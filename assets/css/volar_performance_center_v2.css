@@ -303,3 +303,28 @@
     opacity:.85;
   }
 }
+
+
+/* V2.4.3 — Intervalo real do histórico no filtro Período Geral */
+#vpf2 .vpf2-filterbar.is-all-period{
+  grid-template-columns:minmax(0,1.15fr) minmax(0,1.15fr) minmax(0,.95fr);
+}
+#vpf2 .vpf2-history-range{min-width:0;}
+#vpf2 .vpf2-history-range-value{
+  display:flex;align-items:center;gap:10px;
+  background:#09182a;border:1px solid #2a4760;border-radius:8px;
+  min-height:42px;padding:9px 13px;
+  color:#dceef7;font-weight:600;font-size:13px;
+  font-variant-numeric:tabular-nums;
+}
+#vpf2 .vpf2-history-range-value i{color:var(--turq);font-size:13px;flex:none}
+#vpf2 .vpf2-history-range-value output{min-width:0;overflow-wrap:anywhere}
+@media(max-width:1180px){
+  #vpf2 .vpf2-filterbar.is-all-period{grid-template-columns:repeat(2,minmax(0,1fr));}
+  #vpf2 .vpf2-filterbar.is-all-period .vpf2-history-range{grid-column:1/-1;max-width:380px}
+}
+@media(max-width:600px){
+  #vpf2 .vpf2-filterbar.is-all-period{grid-template-columns:1fr;}
+  #vpf2 .vpf2-filterbar.is-all-period .vpf2-history-range{grid-column:auto;max-width:none}
+  #vpf2 .vpf2-history-range-value{font-size:12px}
+}
