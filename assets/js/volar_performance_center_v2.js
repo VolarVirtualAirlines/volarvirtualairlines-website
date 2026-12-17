@@ -18,7 +18,7 @@
   const labelMonth=m=>/^\d{4}-\d{2}$/.test(m)?`${months[Number(m.slice(5))-1].slice(0,3).toUpperCase()}/${m.slice(0,4)}`:m;
   function todayBrazil(){const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());const x=t=>parts.find(p=>p.type===t)?.value;return `${x('year')}-${x('month')}-${x('day')}`;}
   const now=todayBrazil();
-  const state={scope:'all',period:'month',month:now.slice(0,7),day:now,year:now.slice(0,4),topic:null,rankingMetric:'flights',loading:false,data:null,error:null,sequence:0};
+  const state={scope:'all',period:'month',month:now.slice(0,7),day:now,year:now.slice(0,4),customStart:now.slice(0,7)+'-01',customEnd:now,customApplied:false,customError:null,topic:null,rankingMetric:'flights',loading:false,data:null,error:null,sequence:0};
   const cache=new Map();let abort=null;
   const metricCard=(label,value,detail='No período selecionado')=>`<div class="vpf2-detail-card"><small>${esc(label)}</small><strong>${esc(value)}</strong><p>${esc(detail)}</p></div>`;
   const detailGrid=a=>`<div class="vpf2-detail-grid">${a.join('')}</div>`;
@@ -34,8 +34,8 @@
   const duration=m=>m==null?'—':`${num(n(m),1)} h`;
   const currency=v=>v==null?'—':fmtInt.format(n(v));
   const companyLabel=()=>state.scope==='all'?'VVX + VAX':state.scope.toUpperCase();
-  const periodDate=()=>state.period==='all'?'all':state.period==='year'?state.year:state.period==='day'?state.day:state.month;
-  const periodCaption=()=>state.period==='all'?'Histórico completo':state.period==='year'?`Ano ${state.year}`:state.period==='day'?`Dia ${state.day.split('-').reverse().join('/')}`:titleMonth(state.month);
+  const periodDate=()=>state.period==='all'?'all':state.period==='custom'?`${state.customStart}:${state.customEnd}`:state.period==='year'?state.year:state.period==='day'?state.day:state.month;
+  const periodCaption=()=>state.period==='all'?'Histórico completo':state.period==='custom'?`${state.customStart.split('-').reverse().join('/')} a ${state.customEnd.split('-').reverse().join('/')}`:state.period==='year'?`Ano ${state.year}`:state.period==='day'?`Dia ${state.day.split('-').reverse().join('/')}`:titleMonth(state.month);
   // Intervalo exato dos voos concluídos da companhia escolhida, retornado pelo D1.
   // A API já fornece 'last' filtrado por VVX/VAX/Geral; não usar datas fixas.
   const dateBR=v=>{
@@ -82,10 +82,10 @@
     const step=kind==='flights'?0:1;
     let s=`<svg viewBox="0 0 ${width} ${height}" role="img" aria-label="${esc(kind==='flights'?'Voos realizados':'Horas voadas')} por período, ${esc(nowLabel)} comparado com ${esc(prevLabel)}">`;
     for(let i=0;i<=4;i++){const v=max*i/4,yy=y(v);s+=`<line x1="${left}" x2="${right}" y1="${yy}" y2="${yy}" class="vpf2-line-grid"/><text x="${left-10}" y="${yy+4}" text-anchor="end" class="vpf2-axis-label">${step?num(v,1):Math.round(v)}</text>`;}
-    for(let i=0;i<nLen;i+=Math.max(1,Math.ceil(nLen/8))){const monthKey=state.data?.range?.months?.[i];const b=state.period==='all'&&/^\d{4}-\d{2}$/.test(monthKey||'')?`${months[Number(monthKey.slice(5))-1].slice(0,3).toUpperCase()}/${monthKey.slice(2,4)}`:state.period==='day'?`${i}h`:state.period==='year'?months[i].slice(0,3):String(i+1);s+=`<text x="${x(i)}" y="${bottom+22}" text-anchor="middle" class="vpf2-axis-label">${b}</text>`;}
+    for(let i=0;i<nLen;i+=Math.max(1,Math.ceil(nLen/8))){const monthKey=state.data?.range?.months?.[i];const dateKey=state.period==='custom'?state.data?.range?.labels?.[i]:null;const b=state.period==='custom'&&dateKey?dateKey.slice(8,10)+'/'+dateKey.slice(5,7):state.period==='all'&&/^\d{4}-\d{2}$/.test(monthKey||'')?`${months[Number(monthKey.slice(5))-1].slice(0,3).toUpperCase()}/${monthKey.slice(2,4)}`:state.period==='day'?`${i}h`:state.period==='year'?months[i].slice(0,3):String(i+1);s+=`<text x="${x(i)}" y="${bottom+22}" text-anchor="middle" class="vpf2-axis-label">${b}</text>`;}
     if(previous.length)s+=`<path class="vpf2-line-trend" stroke="#b398ee" d="${path(chartTrend(previous))}"/><path class="vpf2-line-previous" d="${path(previous)}"/>`;
     if(active.length)s+=`<path class="vpf2-line-trend" stroke="#40c5cb" d="${path(chartTrend(active))}"/><path class="vpf2-line-current" d="${path(active)}"/>`;
-    for(const [arr,color,label] of [[previous,'#b398ee',prevLabel],[active,'#50e1e5',nowLabel]])for(let i=0;i<arr.length;i++)s+=`<circle class="vpf2-point" cx="${x(i)}" cy="${y(arr[i])}" r="3" fill="${color}"><title>${esc(label)} · ${state.period==='all'?'mês':state.period==='year'?'mês':state.period==='day'?'hora':'dia'} ${state.period==='all'?(state.data?.range?.months?.[i]||i+1):state.period==='day'?i:i+1}: ${fmt.format(arr[i])} ${kind==='flights'?'voos':'horas'}</title></circle>`;
+    for(const [arr,color,label] of [[previous,'#b398ee',prevLabel],[active,'#50e1e5',nowLabel]])for(let i=0;i<arr.length;i++)s+=`<circle class="vpf2-point" cx="${x(i)}" cy="${y(arr[i])}" r="3" fill="${color}"><title>${esc(label)} · ${state.period==='custom'?'bloco':state.period==='all'?'mês':state.period==='year'?'mês':state.period==='day'?'hora':'dia'} ${state.period==='custom'?((arr===previous?state.data?.range?.previousLabels:state.data?.range?.labels)?.[i]||i+1):state.period==='all'?(state.data?.range?.months?.[i]||i+1):state.period==='day'?i:i+1}: ${fmt.format(arr[i])} ${kind==='flights'?'voos':'horas'}</title></circle>`;
     el.innerHTML=s+'</svg>';
   }
   function legend(id,nowLabel,prevLabel){$(id).innerHTML=`<span class="vpf2-legend-item"><i class="vpf2-legend-dot" style="background:#50e1e5"></i>${esc(nowLabel)}</span><span class="vpf2-legend-item"><i class="vpf2-legend-dot" style="background:#b398ee"></i>${esc(prevLabel)}</span><span class="vpf2-legend-item">┄ Tendência calculada</span>`;}
@@ -98,6 +98,30 @@
   function sumSeries(rows,key,len){return rows.slice(0,len).reduce((a,r)=>a+n(r[key]),0);}
   function renderComparison(){
     const d=state.data,range=d?.range;
+    if(state.period==='custom'){
+      $('vpf2-compare-title').innerHTML=`${ico('chart-line')} Comparativo personalizado`;
+      $('vpf2-compare-description').textContent='Compare os voos e as horas voadas no intervalo escolhido com o período imediatamente anterior, de mesma duração.';
+      const ref=range||{};
+      const nowLabel=periodCaption();
+      const prevLabel=ref.previousStartDate&&ref.previousEndDate?
+        `${ref.previousStartDate.split('-').reverse().join('/')} a ${ref.previousEndDate.split('-').reverse().join('/')}`:'Período anterior';
+      $('vpf2-compare-period').textContent='INTERVALOS EQUIVALENTES';
+      const unit=ref.bucketDays>1?`BLOCO DE ${ref.bucketDays} DIAS`:'DIA';
+      root.querySelectorAll('.vpf2-chart-unit').forEach((el,i)=>{el.textContent=(i?'HORAS':'VOOS')+' / '+unit;});
+      if(!d){$('vpf2-month-summary').innerHTML='';$('vpf2-flights-chart').innerHTML='';$('vpf2-hours-chart').innerHTML='';$('vpf2-compare-note').textContent=state.customApplied?'Aguardando dados do D1.':'Defina as duas datas e clique em Aplicar período.';return;}
+      const current=d.series?.current||[],previous=d.series?.previous||[];
+      const stats=[['Voos · Intervalo escolhido',sumSeries(current,'flights',current.length)],
+        ['Voos · Intervalo anterior',sumSeries(previous,'flights',previous.length)],
+        ['Horas · Intervalo escolhido',sumSeries(current,'hours',current.length)],
+        ['Horas · Intervalo anterior',sumSeries(previous,'hours',previous.length)]];
+      $('vpf2-month-summary').innerHTML=stats.map(([lab,val])=>`<div class="vpf2-month-stat"><small>${esc(lab)}</small><strong>${lab.startsWith('Horas')?num(val,1)+' h':fmtInt.format(val)}</strong></div>`).join('');
+      drawChart('vpf2-flights-chart',current.map(x=>n(x.flights)),previous.map(x=>n(x.flights)),'flights',nowLabel,prevLabel);
+      drawChart('vpf2-hours-chart',current.map(x=>n(x.hours)),previous.map(x=>n(x.hours)),'hours',nowLabel,prevLabel);
+      legend('vpf2-flights-legend',nowLabel,prevLabel);
+      legend('vpf2-hours-legend',nowLabel,prevLabel);
+      $('vpf2-compare-note').innerHTML=`${ico('calendar-days')} <span><b>Comparação de intervalos equivalentes.</b> ${esc(nowLabel)} versus ${esc(prevLabel)}. Cada gráfico agrega ${ref.bucketDays===1?'1 dia':ref.bucketDays+' dias'} por ponto; último bloco pode ser menor. Apenas voos encerrados e não excluídos, no horário de Brasília.</span>`;
+      return;
+    }
     if(state.period==='all'){
       $('vpf2-compare-period').textContent='HISTÓRICO COMPLETO';
       $('vpf2-compare-title').innerHTML=`${ico('chart-line')} Evolução histórica mensal`;
@@ -207,18 +231,44 @@
     $('vpf2-detail-content').innerHTML=state.loading?note('Consultando os dados históricos do D1…'):state.error?note(state.error):!state.data?note('Aguardando dados.'):modules[state.topic]();
     $('vpf2-detail').hidden=false;enrichAvatars();
   }
+
+  function customDatesValid(){
+    const start=state.customStart,end=state.customEnd;
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(start)||!/^\d{4}-\d{2}-\d{2}$/.test(end))return 'Informe as duas datas.';
+    const dateOK=s=>{const t=Date.parse(s+'T12:00:00Z');return Number.isFinite(t)&&new Date(t).toISOString().slice(0,10)===s;};
+    if(!dateOK(start)||!dateOK(end))return 'Informe datas válidas.';
+    if(start>end)return 'A data inicial deve ser anterior ou igual à data final.';
+    if(start<'2020-01-01'||end>now)return 'Selecione datas entre 01/01/2020 e hoje.';
+    const days=Math.round((Date.parse(end+'T00:00:00Z')-Date.parse(start+'T00:00:00Z'))/86400000)+1;
+    if(days>1830)return 'O intervalo máximo é de 1.830 dias.';
+    return null;
+  }
+  function renderCustomInputs(){
+    const custom=$('vpf2-custom-range');
+    if(!custom)return;
+    custom.hidden=state.period!=='custom';
+    if(custom.hidden)return;
+    $('vpf2-custom-start').value=state.customStart;
+    $('vpf2-custom-end').value=state.customEnd;
+    $('vpf2-custom-start').max=now;
+    $('vpf2-custom-end').max=now;
+    const error=$('vpf2-custom-error');
+    error.hidden=!state.customError;
+    error.textContent=state.customError||'';
+  }
+
   function renderFilters(){
     document.querySelectorAll('#vpf2-scopes button').forEach(x=>{const active=x.dataset.scope===state.scope;x.classList.toggle('is-active',active);x.setAttribute('aria-pressed',active);});
     document.querySelectorAll('#vpf2-periods button').forEach(x=>{const active=x.dataset.period===state.period;x.classList.toggle('is-active',active);x.setAttribute('aria-pressed',active);});
     $('vpf2-month').hidden=state.period!=='month';$('vpf2-day').hidden=state.period!=='day';$('vpf2-year').hidden=state.period!=='year';
-    $('vpf2-dateblock').hidden=state.period==='all';$('vpf2-filterbar').classList.toggle('is-all-period',state.period==='all');
+    $('vpf2-dateblock').hidden=state.period==='all'||state.period==='custom';$('vpf2-filterbar').classList.toggle('is-all-period',state.period==='all');$('vpf2-filterbar').classList.toggle('is-custom-period',state.period==='custom');renderCustomInputs();
     renderHistoryRange();
     $('vpf2-month').value=state.month;$('vpf2-day').value=state.day;$('vpf2-year').value=state.year;
     const rangeLabel=$('vpf2-range-label'); if(rangeLabel) rangeLabel.textContent=`${companyLabel()} · ${periodCaption()}`;
   }
   function renderNotice(){const box=$('vpf2-data-notice');if(!box)return;
-    box.innerHTML=state.loading?`${ico('spinner fa-spin')} <div><strong>Sincronizando leitura do painel...</strong> Consultando o D1 para atualizar os indicadores do período selecionado.</div>`:
-      state.error?`${ico('triangle-exclamation')} <div><strong>${state.errorKind==='api_version'?'Filtro Geral ainda não habilitado na API.':'Não foi possível atualizar os indicadores.'}</strong> ${esc(state.error)}</div>`:
+    box.innerHTML=state.period==='custom'&&!state.customApplied?`${ico('calendar-days')} <div><strong>Selecione seu intervalo.</strong> Defina as datas e clique em Aplicar período para consultar o D1.</div>`:state.loading?`${ico('spinner fa-spin')} <div><strong>Sincronizando leitura do painel...</strong> Consultando o D1 para atualizar os indicadores do período selecionado.</div>`:
+      state.error?`${ico('triangle-exclamation')} <div><strong>${state.errorKind==='api_version'?'Filtro ainda não habilitado na API.':'Não foi possível atualizar os indicadores.'}</strong> ${esc(state.error)}</div>`:
       `${ico('database')} <div><strong>Banco de dados operacional.</strong> Atualizações sincronizadas automaticamente a cada 3 horas.</div>`;
   }
   function renderLoadingBar(){
@@ -229,6 +279,9 @@
   }
   function render(){renderFilters();renderLoadingBar();renderNotice();renderKPIs();renderComparison();if(state.topic)renderDetail();}
   async function load(){
+    if(state.period==='custom'&&!state.customApplied){
+      ++state.sequence;abort?.abort();state.data=null;state.loading=false;state.error=null;state.errorKind=null;render();return;
+    }
     const sequence=++state.sequence;
     abort?.abort();abort=new AbortController();
     const date=periodDate(),key=`${state.scope}/${state.period}/${date}`;
@@ -239,12 +292,15 @@
     }
     const started=performance.now();
     state.loading=true;state.error=null;state.errorKind=null;state.data=null;render();
-    const url=new URL(API);url.searchParams.set('scope',state.scope);url.searchParams.set('period',state.period);if(state.period!=='all')url.searchParams.set('date',date);
+    const url=new URL(API);url.searchParams.set('scope',state.scope);url.searchParams.set('period',state.period);if(state.period==='custom'){url.searchParams.set('start',state.customStart);url.searchParams.set('end',state.customEnd);}else if(state.period!=='all')url.searchParams.set('date',date);
     try{
       const res=await fetch(url.toString(),{signal:abort.signal,cache:'no-store',headers:{accept:'application/json'}});
       if(!res.ok){
         let detail=null;
         try{detail=await res.json();}catch{}
+        if(res.status===400 && state.period==='custom' && detail?.error==='invalid scope or period'){
+          const error=new Error('O Worker publicado ainda não suporta o período Personalizado. Publique a versão V1.3.9 incluída no ZIP.');error.kind='api_version';throw error;
+        }
         if(res.status===400 && state.period==='all' && detail?.error==='invalid scope or period'){
           const error=new Error('O Worker publicado não reconhece period=all. Publique a V1.3.8 do ZIP e confira a versão em /health.');
           error.kind='api_version';
@@ -276,11 +332,20 @@
   function closeTopic(){state.topic=null;$('vpf2-detail').hidden=true;$('vpf2-overview').hidden=false;$('vpf2-overview').scrollIntoView({behavior:'smooth',block:'start'});}
   root.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!root.contains(b))return;
     if(b.dataset.scope){state.scope=b.dataset.scope;state.rankingMetric='flights';load();return;}
-    if(b.dataset.period){state.period=b.dataset.period;load();return;}
+    if(b.dataset.period){state.period=b.dataset.period;if(state.period==='custom')state.customApplied=false;state.customError=null;load();return;}
+    if(b.id==='vpf2-custom-apply'){
+      state.customStart=$('vpf2-custom-start').value;state.customEnd=$('vpf2-custom-end').value;
+      state.customError=customDatesValid();if(state.customError){state.customApplied=false;load();return;}
+      state.customApplied=true;load();return;
+    }
     if(b.dataset.topic){openTopic(b.dataset.topic);return;}
     if(b.id==='vpf2-back'){closeTopic();return;}
   });
   root.addEventListener('change',e=>{
+    if(e.target.id==='vpf2-custom-start'||e.target.id==='vpf2-custom-end'){
+      state.customStart=$('vpf2-custom-start').value;state.customEnd=$('vpf2-custom-end').value;
+      state.customApplied=false;state.customError=null;load();return;
+    }
     if(e.target.id==='vpf2-month'){state.month=e.target.value||now.slice(0,7);load();}
     if(e.target.id==='vpf2-day'){state.day=e.target.value||now;load();}
     if(e.target.id==='vpf2-year'){state.year=e.target.value||now.slice(0,4);load();}
