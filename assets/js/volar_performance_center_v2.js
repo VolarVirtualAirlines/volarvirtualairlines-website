@@ -36,6 +36,28 @@
   const companyLabel=()=>state.scope==='all'?'VVX + VAX':state.scope.toUpperCase();
   const periodDate=()=>state.period==='all'?'all':state.period==='year'?state.year:state.period==='day'?state.day:state.month;
   const periodCaption=()=>state.period==='all'?'Histórico completo':state.period==='year'?`Ano ${state.year}`:state.period==='day'?`Dia ${state.day.split('-').reverse().join('/')}`:titleMonth(state.month);
+  // Intervalo exato dos voos concluídos da companhia escolhida, retornado pelo D1.
+  // A API já fornece 'last' filtrado por VVX/VAX/Geral; não usar datas fixas.
+  const dateBR=v=>{
+    if(!v)return null;
+    const d=new Date(v);
+    return Number.isNaN(d.getTime())?null:new Intl.DateTimeFormat('pt-BR',{
+      timeZone:'America/Sao_Paulo',day:'2-digit',month:'2-digit',year:'numeric'
+    }).format(d);
+  };
+  function renderHistoryRange(){
+    const box=$('vpf2-history-range'),out=$('vpf2-history-range-value');
+    if(!box || !out)return;
+    box.hidden=state.period!=='all';
+    if(box.hidden)return;
+    if(state.loading){out.textContent='Consultando período...';return;}
+    if(state.error){out.textContent='Período temporariamente indisponível';return;}
+    if(!state.data){out.textContent='Aguardando dados...';return;}
+    const first=dateBR(state.data.last?.first_flight);
+    const last=dateBR(state.data.last?.last_flight);
+    out.textContent=first&&last?`${first} a ${last}`:'Nenhum voo concluído disponível';
+  }
+
   const topics=[
     {id:'pilots',title:'Pilotos & Rankings',description:'Horas, voos, evolução e excelência por piloto.',icon:'trophy',accent:'#e4bf76',tag:'CLASSIFICAÇÕES & PRÊMIOS'},
     {id:'landings',title:'Qualidade dos Pousos',description:'FPM, força G, toque e penalidades.',icon:'plane-arrival',accent:'#a996f0',tag:'LANDING INTELLIGENCE'},
@@ -69,8 +91,8 @@
   function legend(id,nowLabel,prevLabel){$(id).innerHTML=`<span class="vpf2-legend-item"><i class="vpf2-legend-dot" style="background:#50e1e5"></i>${esc(nowLabel)}</span><span class="vpf2-legend-item"><i class="vpf2-legend-dot" style="background:#b398ee"></i>${esc(prevLabel)}</span><span class="vpf2-legend-item">┄ Tendência calculada</span>`;}
   function renderKPIs(){
     const s=state.data?.overview;
-    const entries=[['Voos realizados',s?.flights,'plane-departure'],['Horas voadas',s?duration(s.hours):null,'clock'],['Pilotos participantes',s?.pilots,'users'],['Passageiros',s?.pax,'people-group'],['Carga transportada',s?.cargo,'boxes-stacked'],['Pousos analisados',s?.landings,'plane-arrival']];
-    $('vpf2-kpis').innerHTML=entries.map(([label,value,icon])=>`<article class="vpf2-kpi"><div class="vpf2-kpi-label"><span class="vpf2-kpi-icon">${ico(icon)}</span>${esc(label)}</div><strong class="vpf2-kpi-value">${value==null?'—':typeof value==='number'?fmtInt.format(value):esc(value)}</strong><div class="vpf2-kpi-note">${state.loading?'Atualizando dados…':state.error?'Dados indisponíveis':label==='Carga transportada'?'Unidade registrada pelo NewSky':'No período selecionado'}</div></article>`).join('');
+    const entries=[['Voos realizados',s?.flights,'plane-departure'],['Horas voadas',s?duration(s.hours):null,'clock'],['Milhas voadas (NM)',s?.distance_nm,'route'],['Pilotos participantes',s?.pilots,'users'],['Passageiros',s?.pax,'people-group'],['Carga transportada',s?.cargo,'boxes-stacked']];
+    $('vpf2-kpis').innerHTML=entries.map(([label,value,icon])=>`<article class="vpf2-kpi"><div class="vpf2-kpi-label"><span class="vpf2-kpi-icon">${ico(icon)}</span>${esc(label)}</div><strong class="vpf2-kpi-value">${value==null?'—':typeof value==='number'?fmtInt.format(value):esc(value)}</strong><div class="vpf2-kpi-note">${state.loading?'Atualizando dados…':state.error?'Dados indisponíveis':label==='Carga transportada'?'Unidade registrada pelo NewSky':label==='Milhas voadas (NM)'?'Distância percorrida no período':'No período selecionado'}</div></article>`).join('');
     $('vpf2-kpi-coverage').textContent=periodCaption();
   }
   function sumSeries(rows,key,len){return rows.slice(0,len).reduce((a,r)=>a+n(r[key]),0);}
@@ -190,12 +212,13 @@
     document.querySelectorAll('#vpf2-periods button').forEach(x=>{const active=x.dataset.period===state.period;x.classList.toggle('is-active',active);x.setAttribute('aria-pressed',active);});
     $('vpf2-month').hidden=state.period!=='month';$('vpf2-day').hidden=state.period!=='day';$('vpf2-year').hidden=state.period!=='year';
     $('vpf2-dateblock').hidden=state.period==='all';$('vpf2-filterbar').classList.toggle('is-all-period',state.period==='all');
+    renderHistoryRange();
     $('vpf2-month').value=state.month;$('vpf2-day').value=state.day;$('vpf2-year').value=state.year;
     const rangeLabel=$('vpf2-range-label'); if(rangeLabel) rangeLabel.textContent=`${companyLabel()} · ${periodCaption()}`;
   }
   function renderNotice(){const box=$('vpf2-data-notice');if(!box)return;
     box.innerHTML=state.loading?`${ico('spinner fa-spin')} <div><strong>Sincronizando leitura do painel...</strong> Consultando o D1 para atualizar os indicadores do período selecionado.</div>`:
-      state.error?`${ico('triangle-exclamation')} <div><strong>Banco de dados indisponível no momento.</strong> ${esc(state.error)}. Tente novamente em instantes.</div>`:
+      state.error?`${ico('triangle-exclamation')} <div><strong>${state.errorKind==='api_version'?'Filtro Geral ainda não habilitado na API.':'Não foi possível atualizar os indicadores.'}</strong> ${esc(state.error)}</div>`:
       `${ico('database')} <div><strong>Banco de dados operacional.</strong> Atualizações sincronizadas automaticamente a cada 3 horas.</div>`;
   }
   function renderLoadingBar(){
@@ -212,14 +235,25 @@
     const memo=cache.get(key);
     if(memo && Date.now()-memo.time<60000){
       // Dados ja em memoria: nao mostrar barra sem uma consulta real.
-      state.data=memo.data;state.error=null;state.loading=false;render();return;
+      state.data=memo.data;state.error=null;state.errorKind=null;state.loading=false;render();return;
     }
     const started=performance.now();
-    state.loading=true;state.error=null;state.data=null;render();
+    state.loading=true;state.error=null;state.errorKind=null;state.data=null;render();
     const url=new URL(API);url.searchParams.set('scope',state.scope);url.searchParams.set('period',state.period);if(state.period!=='all')url.searchParams.set('date',date);
     try{
       const res=await fetch(url.toString(),{signal:abort.signal,cache:'no-store',headers:{accept:'application/json'}});
-      if(!res.ok)throw new Error(`API respondeu HTTP ${res.status}`);
+      if(!res.ok){
+        let detail=null;
+        try{detail=await res.json();}catch{}
+        if(res.status===400 && state.period==='all' && detail?.error==='invalid scope or period'){
+          const error=new Error('O Worker publicado não reconhece period=all. Publique a V1.3.8 do ZIP e confira a versão em /health.');
+          error.kind='api_version';
+          throw error;
+        }
+        const error=new Error(`API respondeu HTTP ${res.status}${typeof detail?.error==='string'?' · '+detail.error:''}`);
+        error.kind='api_response';
+        throw error;
+      }
       const data=await res.json();if(!data?.overview || !data?.series)throw new Error('Resposta incompleta da API');
       if(sequence!==state.sequence)return;
       cache.set(key,{time:Date.now(),data});state.data=data;
@@ -228,7 +262,7 @@
       $('vpf2-month').max=max;
       const firstYear=Number(data.availability?.first_flight?.slice(0,4))||Number(now.slice(0,4)),lastYear=Number(now.slice(0,4));
       $('vpf2-year').innerHTML=Array.from({length:Math.max(1,lastYear-firstYear+1)},(_,i)=>lastYear-i).map(y=>`<option value="${y}">${y}</option>`).join('');
-    }catch(e){if(sequence!==state.sequence || e?.name==='AbortError')return;state.error=String(e?.message||e).slice(0,160);}
+    }catch(e){if(sequence!==state.sequence || e?.name==='AbortError')return;state.error=String(e?.message||e).slice(0,220);state.errorKind=e?.kind||null;}
     finally{
       if(sequence===state.sequence){
         // Uma consulta muito rapida ainda precisa de feedback perceptivel.
