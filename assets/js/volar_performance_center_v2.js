@@ -34,8 +34,8 @@
   const duration=m=>m==null?'—':`${num(n(m),1)} h`;
   const currency=v=>v==null?'—':fmtInt.format(n(v));
   const companyLabel=()=>state.scope==='all'?'VVX + VAX':state.scope.toUpperCase();
-  const periodDate=()=>state.period==='year'?state.year:state.period==='day'?state.day:state.month;
-  const periodCaption=()=>state.period==='year'?`Ano ${state.year}`:state.period==='day'?`Dia ${state.day.split('-').reverse().join('/')}`:titleMonth(state.month);
+  const periodDate=()=>state.period==='all'?'all':state.period==='year'?state.year:state.period==='day'?state.day:state.month;
+  const periodCaption=()=>state.period==='all'?'Histórico completo':state.period==='year'?`Ano ${state.year}`:state.period==='day'?`Dia ${state.day.split('-').reverse().join('/')}`:titleMonth(state.month);
   const topics=[
     {id:'pilots',title:'Pilotos & Rankings',description:'Horas, voos, evolução e excelência por piloto.',icon:'trophy',accent:'#e4bf76',tag:'CLASSIFICAÇÕES & PRÊMIOS'},
     {id:'landings',title:'Qualidade dos Pousos',description:'FPM, força G, toque e penalidades.',icon:'plane-arrival',accent:'#a996f0',tag:'LANDING INTELLIGENCE'},
@@ -60,10 +60,10 @@
     const step=kind==='flights'?0:1;
     let s=`<svg viewBox="0 0 ${width} ${height}" role="img" aria-label="${esc(kind==='flights'?'Voos realizados':'Horas voadas')} por período, ${esc(nowLabel)} comparado com ${esc(prevLabel)}">`;
     for(let i=0;i<=4;i++){const v=max*i/4,yy=y(v);s+=`<line x1="${left}" x2="${right}" y1="${yy}" y2="${yy}" class="vpf2-line-grid"/><text x="${left-10}" y="${yy+4}" text-anchor="end" class="vpf2-axis-label">${step?num(v,1):Math.round(v)}</text>`;}
-    for(let i=0;i<nLen;i+=Math.max(1,Math.ceil(nLen/8))){const b=state.period==='day'?`${i}h`:state.period==='year'?months[i].slice(0,3):String(i+1);s+=`<text x="${x(i)}" y="${bottom+22}" text-anchor="middle" class="vpf2-axis-label">${b}</text>`;}
+    for(let i=0;i<nLen;i+=Math.max(1,Math.ceil(nLen/8))){const monthKey=state.data?.range?.months?.[i];const b=state.period==='all'&&/^\d{4}-\d{2}$/.test(monthKey||'')?`${months[Number(monthKey.slice(5))-1].slice(0,3).toUpperCase()}/${monthKey.slice(2,4)}`:state.period==='day'?`${i}h`:state.period==='year'?months[i].slice(0,3):String(i+1);s+=`<text x="${x(i)}" y="${bottom+22}" text-anchor="middle" class="vpf2-axis-label">${b}</text>`;}
     if(previous.length)s+=`<path class="vpf2-line-trend" stroke="#b398ee" d="${path(chartTrend(previous))}"/><path class="vpf2-line-previous" d="${path(previous)}"/>`;
     if(active.length)s+=`<path class="vpf2-line-trend" stroke="#40c5cb" d="${path(chartTrend(active))}"/><path class="vpf2-line-current" d="${path(active)}"/>`;
-    for(const [arr,color,label] of [[previous,'#b398ee',prevLabel],[active,'#50e1e5',nowLabel]])for(let i=0;i<arr.length;i++)s+=`<circle class="vpf2-point" cx="${x(i)}" cy="${y(arr[i])}" r="3" fill="${color}"><title>${esc(label)} · ${state.period==='year'?'mês':state.period==='day'?'hora':'dia'} ${state.period==='day'?i:i+1}: ${fmt.format(arr[i])} ${kind==='flights'?'voos':'horas'}</title></circle>`;
+    for(const [arr,color,label] of [[previous,'#b398ee',prevLabel],[active,'#50e1e5',nowLabel]])for(let i=0;i<arr.length;i++)s+=`<circle class="vpf2-point" cx="${x(i)}" cy="${y(arr[i])}" r="3" fill="${color}"><title>${esc(label)} · ${state.period==='all'?'mês':state.period==='year'?'mês':state.period==='day'?'hora':'dia'} ${state.period==='all'?(state.data?.range?.months?.[i]||i+1):state.period==='day'?i:i+1}: ${fmt.format(arr[i])} ${kind==='flights'?'voos':'horas'}</title></circle>`;
     el.innerHTML=s+'</svg>';
   }
   function legend(id,nowLabel,prevLabel){$(id).innerHTML=`<span class="vpf2-legend-item"><i class="vpf2-legend-dot" style="background:#50e1e5"></i>${esc(nowLabel)}</span><span class="vpf2-legend-item"><i class="vpf2-legend-dot" style="background:#b398ee"></i>${esc(prevLabel)}</span><span class="vpf2-legend-item">┄ Tendência calculada</span>`;}
@@ -76,11 +76,29 @@
   function sumSeries(rows,key,len){return rows.slice(0,len).reduce((a,r)=>a+n(r[key]),0);}
   function renderComparison(){
     const d=state.data,range=d?.range;
+    if(state.period==='all'){
+      $('vpf2-compare-period').textContent='HISTÓRICO COMPLETO';
+      $('vpf2-compare-title').innerHTML=`${ico('chart-line')} Evolução histórica mensal`;
+      $('vpf2-compare-description').textContent='Acompanhe a evolução mensal de todos os voos e das horas voadas no histórico disponível. Linhas tracejadas indicam a tendência calculada.';
+      root.querySelectorAll('.vpf2-chart-unit').forEach((el,i)=>{el.textContent=(i?'HORAS':'VOOS')+' / MÊS';});
+      if(!d){$('vpf2-month-summary').innerHTML='';$('vpf2-flights-chart').innerHTML='';$('vpf2-hours-chart').innerHTML='';$('vpf2-compare-note').textContent=state.error?'Erro ao consultar o histórico do D1.':'Aguardando consulta ao histórico do D1.';return;}
+      const hist=d.series?.current||[],o=d.overview||{};
+      const first=d.availability?.first_flight?.slice(0,10)||'—';
+      const last=d.availability?.last_flight?.slice(0,10)||'—';
+      const stats=[['Voos no histórico',n(o.flights),''],['Horas acumuladas',n(o.hours),' h'],['Pilotos participantes',n(o.pilots),''],['Meses analisados',hist.length,'']];
+      $('vpf2-month-summary').innerHTML=stats.map(([label,v,suffix])=>`<div class="vpf2-month-stat"><small>${esc(label)}</small><strong>${suffix?num(v,1)+suffix:fmtInt.format(v)}</strong></div>`).join('');
+      drawChart('vpf2-flights-chart',hist.map(x=>n(x.flights)),[],'flights','Histórico completo','');
+      drawChart('vpf2-hours-chart',hist.map(x=>n(x.hours)),[],'hours','Histórico completo','');
+      for(const legendId of ['vpf2-flights-legend','vpf2-hours-legend']) $(legendId).innerHTML=`<span class="vpf2-legend-item"><i class="vpf2-legend-dot" style="background:#50e1e5"></i> Histórico mês a mês</span><span class="vpf2-legend-item">┄ Tendência calculada</span>`;
+      $('vpf2-compare-note').innerHTML=`${ico('database')} <span><b>Histórico real do D1.</b> Evolução por mês, do primeiro voo registrado até o período atual, sem comparação com mês anterior. Apenas voos encerrados e não excluídos; horários de Brasília.</span>`;
+      return;
+    }
     const selected=periodDate(),old=range?.previousStart?.slice(0,state.period==='year'?4:state.period==='month'?7:10)||'—';
     const labNow=state.period==='month'?labelMonth(selected):state.period==='year'?selected:selected.split('-').reverse().join('/');
     const labPrev=state.period==='month'?labelMonth(old):state.period==='year'?old:old.split('-').reverse().join('/');
     $('vpf2-compare-period').textContent=`${labNow} × ${labPrev}`;
     $('vpf2-compare-title').innerHTML=`${ico('chart-line')} Evolução comparativa`;
+    $('vpf2-compare-description').textContent='Compare os voos e as horas do período selecionado com o período anterior. Linhas tracejadas indicam a tendência calculada.';
     const unit=state.period==='year'?'MÊS':state.period==='day'?'HORA':'DIA';
     root.querySelectorAll('.vpf2-chart-unit').forEach((el,i)=>{el.textContent=(i?'HORAS':'VOOS')+' / '+unit;});
     if(!d){$('vpf2-month-summary').innerHTML='';$('vpf2-flights-chart').innerHTML='';$('vpf2-hours-chart').innerHTML='';$('vpf2-compare-note').textContent=state.error?'Erro ao consultar os dados reais do D1.':'Aguardando consulta ao D1.';return;}
@@ -171,6 +189,7 @@
     document.querySelectorAll('#vpf2-scopes button').forEach(x=>{const active=x.dataset.scope===state.scope;x.classList.toggle('is-active',active);x.setAttribute('aria-pressed',active);});
     document.querySelectorAll('#vpf2-periods button').forEach(x=>{const active=x.dataset.period===state.period;x.classList.toggle('is-active',active);x.setAttribute('aria-pressed',active);});
     $('vpf2-month').hidden=state.period!=='month';$('vpf2-day').hidden=state.period!=='day';$('vpf2-year').hidden=state.period!=='year';
+    $('vpf2-dateblock').hidden=state.period==='all';$('vpf2-filterbar').classList.toggle('is-all-period',state.period==='all');
     $('vpf2-month').value=state.month;$('vpf2-day').value=state.day;$('vpf2-year').value=state.year;
     const rangeLabel=$('vpf2-range-label'); if(rangeLabel) rangeLabel.textContent=`${companyLabel()} · ${periodCaption()}`;
   }
@@ -179,14 +198,25 @@
       state.error?`${ico('triangle-exclamation')} <div><strong>Banco de dados indisponível no momento.</strong> ${esc(state.error)}. Tente novamente em instantes.</div>`:
       `${ico('database')} <div><strong>Banco de dados operacional.</strong> Atualizações sincronizadas automaticamente a cada 3 horas.</div>`;
   }
-  function render(){renderFilters();renderNotice();renderKPIs();renderComparison();if(state.topic)renderDetail();}
+  function renderLoadingBar(){
+    const bar=$('vpf2-loading-bar');
+    if(bar)bar.hidden=!state.loading;
+    const filters=$('vpf2-filterbar');
+    if(filters)filters.setAttribute('aria-busy',state.loading?'true':'false');
+  }
+  function render(){renderFilters();renderLoadingBar();renderNotice();renderKPIs();renderComparison();if(state.topic)renderDetail();}
   async function load(){
     const sequence=++state.sequence;
-    abort?.abort();abort=new AbortController();state.loading=true;state.error=null;state.data=null;render();
+    abort?.abort();abort=new AbortController();
     const date=periodDate(),key=`${state.scope}/${state.period}/${date}`;
     const memo=cache.get(key);
-    if(memo && Date.now()-memo.time<60000){state.data=memo.data;state.loading=false;render();return;}
-    const url=new URL(API);url.searchParams.set('scope',state.scope);url.searchParams.set('period',state.period);url.searchParams.set('date',date);
+    if(memo && Date.now()-memo.time<60000){
+      // Dados ja em memoria: nao mostrar barra sem uma consulta real.
+      state.data=memo.data;state.error=null;state.loading=false;render();return;
+    }
+    const started=performance.now();
+    state.loading=true;state.error=null;state.data=null;render();
+    const url=new URL(API);url.searchParams.set('scope',state.scope);url.searchParams.set('period',state.period);if(state.period!=='all')url.searchParams.set('date',date);
     try{
       const res=await fetch(url.toString(),{signal:abort.signal,cache:'no-store',headers:{accept:'application/json'}});
       if(!res.ok)throw new Error(`API respondeu HTTP ${res.status}`);
@@ -199,7 +229,14 @@
       const firstYear=Number(data.availability?.first_flight?.slice(0,4))||Number(now.slice(0,4)),lastYear=Number(now.slice(0,4));
       $('vpf2-year').innerHTML=Array.from({length:Math.max(1,lastYear-firstYear+1)},(_,i)=>lastYear-i).map(y=>`<option value="${y}">${y}</option>`).join('');
     }catch(e){if(sequence!==state.sequence || e?.name==='AbortError')return;state.error=String(e?.message||e).slice(0,160);}
-    finally{if(sequence===state.sequence){state.loading=false;render();}}
+    finally{
+      if(sequence===state.sequence){
+        // Uma consulta muito rapida ainda precisa de feedback perceptivel.
+        const remaining=Math.max(0,320-(performance.now()-started));
+        if(remaining>0)await new Promise(resolve=>setTimeout(resolve,remaining));
+        if(sequence===state.sequence){state.loading=false;render();}
+      }
+    }
   }
   function openTopic(id){if(!modules[id])return;state.topic=id;$('vpf2-overview').hidden=true;renderDetail();$('vpf2-detail').scrollIntoView({behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth',block:'start'});}
   function closeTopic(){state.topic=null;$('vpf2-detail').hidden=true;$('vpf2-overview').hidden=false;$('vpf2-overview').scrollIntoView({behavior:'smooth',block:'start'});}
