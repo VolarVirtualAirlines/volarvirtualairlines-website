@@ -18,7 +18,7 @@
   const labelMonth=m=>/^\d{4}-\d{2}$/.test(m)?`${months[Number(m.slice(5))-1].slice(0,3).toUpperCase()}/${m.slice(0,4)}`:m;
   function todayBrazil(){const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());const x=t=>parts.find(p=>p.type===t)?.value;return `${x('year')}-${x('month')}-${x('day')}`;}
   const now=todayBrazil();
-  const state={scope:'all',period:'month',month:now.slice(0,7),day:now,year:now.slice(0,4),customStart:now.slice(0,7)+'-01',customEnd:now,customApplied:false,customError:null,chartSelection:null,topic:null,rankingMetric:'hours',loading:false,data:null,error:null,sequence:0};
+  const state={scope:'all',period:'month',month:now.slice(0,7),day:now,year:now.slice(0,4),customStart:now.slice(0,7)+'-01',customEnd:now,customApplied:false,customError:null,chartSelection:null,topic:null,rankingMetric:'hours',rankPage:1,rankQuery:'',loading:false,data:null,error:null,sequence:0};
   const cache=new Map();let abort=null;
   const metricCard=(label,value,detail='No período selecionado')=>`<div class="vpf2-detail-card"><small>${esc(label)}</small><strong>${esc(value)}</strong><p>${esc(detail)}</p></div>`;
   const detailGrid=a=>`<div class="vpf2-detail-grid">${a.join('')}</div>`;
@@ -324,8 +324,59 @@
       </article>`;
     }).join('')}</div>`;
   }
+  // V2.8 — paginação da lista completa, mantendo a posição global.
+  const RANK_PAGE_SIZE=10;
+  const normalizedName=v=>String(v??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('pt-BR').trim();
+  function rankPage(list,key,query,page){
+    const ranked=rankPilots(list,key);
+    const eligible=new Set(ranked.map(x=>String(x.p.id)));
+    const others=list.filter(p=>!eligible.has(String(p.id))).sort((a,b)=>pilotName(a).localeCompare(pilotName(b),'pt-BR')||String(a.id).localeCompare(String(b.id)))
+      .map(p=>({p,value:null,position:null}));
+    const full=[...ranked,...others],search=normalizedName(query);
+    const filtered=search?full.filter(x=>normalizedName(pilotName(x.p)).includes(search)):full;
+    const pages=Math.max(1,Math.ceil(filtered.length/RANK_PAGE_SIZE));
+    const current=Math.min(pages,Math.max(1,Number.isInteger(Number(page))?Number(page):1));
+    const start=(current-1)*RANK_PAGE_SIZE;
+    return {ranked,full,filtered,pages,current,start,rows:filtered.slice(start,start+RANK_PAGE_SIZE)};
+  }
+  function pilotRankTable(view){
+    const rows=view.rows.map(({p,position})=>{
+      const values=[
+        position===null?'<span class="vpf2-rank-position" title="Não classificado neste critério">—</span>':`<span class="vpf2-rank-position ${position<=3?'vpf2-rank-medal vpf2-rank-medal-'+position:''}">${position}º</span>`,
+        `<button type="button" class="vpf2-pilot-name vpf2-pilot-link" data-pilot-open="${esc(p.id)}" aria-label="Ver desempenho de ${esc(pilotName(p))}">${avatar(p)} <span>${esc(pilotName(p))}${position===null?'<small class="vpf2-unranked">Não classificado</small>':''}</span>${ico('chevron-right')}</button>`,
+        pilotMembership(p),esc(fmtInt.format(n(p.flights))),esc(pilotDuration(p.minutes)),
+        esc(`${num(n(p.distance_nm),1)} NM`),
+        p.rating==null?'—':`<span title="${esc(fmtInt.format(n(p.rating_count))+' voos avaliados')}"${n(p.rating_count)<10?' class="vpf2-rating-insufficient"':''}>${esc(num(p.rating,2))}</span>`,
+        starBadge(p)
+      ];
+      return `<tr class="vpf2-pilot-row" data-pilot-open="${esc(p.id)}">${values.map(v=>`<td>${v}</td>`).join('')}</tr>`;
+    }).join('');
+    const labels=['Pos.','Piloto','Vínculo','Voos','Horas de voo','Distância','Rating','Experiência Volar'];
+    return `<div class="vpf2-table-wrap"><table><thead><tr>${labels.map(v=>`<th scope="col">${esc(v)}</th>`).join('')}</tr></thead><tbody>${rows||`<tr><td colspan="${labels.length}">Nenhum piloto para a pesquisa ou período selecionado.</td></tr>`}</tbody></table></div>`;
+  }
+  function rankPagination(view){
+    const from=view.filtered.length?view.start+1:0,to=Math.min(view.start+RANK_PAGE_SIZE,view.filtered.length);
+    const wanted=new Set([1,view.pages,view.current-1,view.current,view.current+1].filter(p=>p>=1&&p<=view.pages));
+    let last=0;
+    const numbers=[...wanted].sort((a,b)=>a-b).map(p=>{
+      const gap=p-last>1?'<span class="vpf2-rank-page-ellipsis" aria-hidden="true">…</span>':'';
+      last=p;return gap+`<button type="button" class="vpf2-rank-page-btn ${p===view.current?'is-active':''}" data-rank-page="${p}"${p===view.current?' aria-current="page"':''} aria-label="Página ${p}">${p}</button>`;
+    }).join('');
+    return `<div class="vpf2-rank-pagination"><span role="status" class="vpf2-rank-page-info">Exibindo ${from}–${to} de ${fmtInt.format(view.filtered.length)} pilotos${view.filtered.length!==view.full.length?` · ${fmtInt.format(view.full.length)} no período`:''}</span>${view.pages>1?`<nav class="vpf2-rank-pages" aria-label="Páginas do ranking"><button type="button" class="vpf2-rank-page-btn" data-rank-page="${view.current-1}" aria-label="Página anterior"${view.current<=1?' disabled':''}>${ico('chevron-left')}</button>${numbers}<button type="button" class="vpf2-rank-page-btn" data-rank-page="${view.current+1}" aria-label="Próxima página"${view.current>=view.pages?' disabled':''}>${ico('chevron-right')}</button></nav>`:''}</div>`;
+  }
+  function rankListMarkup(list){
+    const view=rankPage(list,state.rankingMetric,state.rankQuery,state.rankPage);
+    state.rankPage=view.current;
+    return pilotRankTable(view)+rankPagination(view);
+  }
+  function refreshRankList(focusPage=false){
+    const el=$('vpf2-rank-list');
+    if(!el||!Array.isArray(state.data?.pilotRankings))return;
+    el.innerHTML=rankListMarkup(state.data.pilotRankings);enrichAvatars();
+    if(focusPage)el.querySelector('[aria-current="page"]')?.focus({preventScroll:true});
+  }
   function pilotsModule(){
-    if(!Array.isArray(state.data?.pilotRankings))return note('A nova classificação precisa da API do Worker V1.4.4. Confira a versão publicada antes de atualizar a página.');
+    if(!Array.isArray(state.data?.pilotRankings))return note('A classificação precisa da API do Worker V1.4.5. Confira a versão publicada.');
     const list=state.data.pilotRankings;
     const key=state.rankingMetric;
     const ranked=rankPilots(list,key),metric=pilotMetrics[key];
@@ -334,27 +385,157 @@
     const rated=list.filter(p=>n(p.rating_count)>0&&p.rating!=null);
     const totalRated=rated.reduce((a,p)=>a+n(p.rating_count),0);
     const avg=totalRated?rated.reduce((a,p)=>a+n(p.rating_sum),0)/totalRated:null;
-    const select=`<div class="vpf2-rank-controls"><div><span class="vpf2-rank-count">${fmtInt.format(ranked.length)} ${ranked.length===1?'piloto classificado':'pilotos classificados'}</span><p>Empates compartilham a posição.${key==='rating'?' Mínimo de 10 voos com rating válido.':''}</p></div>
+    const select=`<div class="vpf2-rank-controls"><div><span class="vpf2-rank-count">${fmtInt.format(ranked.length)} ${ranked.length===1?'piloto classificado':'pilotos classificados'}${list.length>ranked.length?` · ${fmtInt.format(list.length-ranked.length)} sem classificação`:''}</span><p>Empates compartilham a posição.${key==='rating'?' Mínimo de 10 voos com rating válido.':''}</p></div>
       <label for="vpf2-rank-metric">Classificar por<select id="vpf2-rank-metric">${cols.map(k=>`<option value="${k}" ${k===key?'selected':''}>${esc(pilotMetrics[k].label)}${k==='rating'?' (mín. 10 voos avaliados)':''}</option>`).join('')}</select></label></div>`;
-    const rows=ranked.map(({p,position})=>[
-      `<span class="vpf2-rank-position ${position<=3?'vpf2-rank-medal vpf2-rank-medal-'+position:''}">${position}º</span>`,
-      `<span class="vpf2-pilot-name">${avatar(p)} <span>${esc(pilotName(p))}</span></span>`,
-      pilotMembership(p),
-      esc(fmtInt.format(n(p.flights))),
-      esc(pilotDuration(p.minutes)),
-      esc(`${num(n(p.distance_nm),1)} NM`),
-      p.rating==null?'—':`<span title="${esc(fmtInt.format(n(p.rating_count))+' voos avaliados')}"${n(p.rating_count)<10?' class="vpf2-rating-insufficient"':''}>${esc(num(p.rating,2))}</span>`,
-      starBadge(p)
-    ]);
-    const rankTable=table(['Pos.','Piloto','Vínculo','Voos','Horas de voo','Distância','Rating','Experiência Volar'],rows);
+    const search=`<div class="vpf2-rank-searchbar"><label for="vpf2-rank-search">${ico('magnifying-glass')}<input id="vpf2-rank-search" type="search" maxlength="120" autocomplete="off" placeholder="Buscar piloto" value="${esc(state.rankQuery)}" aria-label="Buscar piloto por nome"></label><span>${ico('chart-simple')} Selecione um piloto para conferir seu desempenho individual.</span></div>`;
     const extras=`<p class="vpf2-rank-footnote">Estrelas: uma a cada 100 horas acumuladas na VVX + VAX, independentemente dos filtros. A indicação D1 identifica uma estimativa baseada no histórico disponível, quando o total oficial do cadastro não está disponível.</p>`;
     return detailGrid([
       metricCard('Pilotos ativos no período',fmtInt.format(list.length),'Pilotos com decolagem registrada'),
       metricCard('Líder · '+metric.label,leader.length>1?`${leader.length} pilotos empatados`:leader[0]?pilotName(leader[0].p):'—',leader[0]?metric.format(leader[0].value):'Nenhum piloto elegível'),
       metricCard('Rating médio',avg===null?'—':num(avg,2),`${fmtInt.format(totalRated)} voos avaliados · ratings de 0 a 10`)
     ])+
-      `<section class="vpf2-detail-panel vpf2-ranking-panel"><h3>${ico('trophy')} Pilot Leaderboard</h3>${select}${pilotPodium(ranked,key)}${rankTable}${extras}</section>`+
+      `<section class="vpf2-detail-panel vpf2-ranking-panel"><h3>${ico('trophy')} Pilot Leaderboard</h3>${select}${pilotPodium(ranked,key)}${search}<div id="vpf2-rank-list">${rankListMarkup(list)}</div>${extras}</section>`+
       `<section class="vpf2-detail-panel vpf2-hall-panel"><h3>${ico('award')} Hall of Excellence</h3><p>Destaques de ${esc(companyLabel())} · ${esc(periodCaption())}</p>${hallOfExcellence(list)}</section>`;
+  }
+  // Painel individual: consulta somente no clique, cache curto por piloto/filtro.
+  const INDIVIDUAL_API=API+'/pilot',pilotDetailCache=new Map();
+  let individual=null;
+  const detailContext=()=>({scope:state.scope,period:state.period,date:periodDate(),start:state.customStart,end:state.customEnd,caption:periodCaption(),company:companyLabel()});
+  function individualURL(id,context){
+    const url=new URL(INDIVIDUAL_API);url.searchParams.set('pilot_id',id);
+    url.searchParams.set('scope',context.scope);url.searchParams.set('period',context.period);
+    if(context.period==='custom'){url.searchParams.set('start',context.start);url.searchParams.set('end',context.end);}
+    else if(context.period!=='all')url.searchParams.set('date',context.date);
+    return url.toString();
+  }
+  function renderPilotHeader(){
+    if(!individual)return;
+    const p=individual.p,ex=pilotExperience(p);
+    $('vpf2-individual-heading').innerHTML=`${avatar(p)}<div class="vpf2-individual-identity"><h2 id="vpf2-individual-title">${esc(pilotName(p))}</h2><p>${esc(individual.context.company)} · ${esc(individual.context.caption)}</p><div class="vpf2-individual-experience">${pilotMembership(p)}${starBadge(p)}${ex.minutes!==null?`<small>${esc(pilotDuration(ex.minutes))} acumuladas${ex.source==='D1'?' · D1':''}</small>`:''}</div></div>`;
+    enrichAvatars();
+  }
+  function clearIndividual(){
+    const old=individual;individual=null;old?.controller?.abort();
+    if(!old)return;
+    const target=old.trigger?.isConnected?old.trigger:Array.from(root.querySelectorAll('button[data-pilot-open]')).find(b=>b.dataset.pilotOpen===String(old.p.id));
+    target?.focus({preventScroll:true});
+  }
+  function closePilotDialog(){
+    const dialog=$('vpf2-pilot-dialog');
+    if(dialog?.open)dialog.close();
+    if(individual)clearIndividual();
+  }
+  async function loadPilotDetails(d){
+    const body=$('vpf2-individual-body');
+    if(individual!==d||!body)return;
+    d.data=null;d.controller?.abort();const controller=new AbortController();d.controller=controller;
+    body.innerHTML='<div class="vpf2-pilot-state" role="status"><span class="vpf2-pilot-spinner"></span> Consultando o desempenho individual no D1…</div>';
+    const url=individualURL(d.p.id,d.context);
+    const memo=pilotDetailCache.get(url);
+    if(memo&&Date.now()-memo.time<60000){
+      d.data=memo.data;renderPilotBody();return;
+    }
+    let timedOut=false;
+    const timer=setTimeout(()=>{timedOut=true;controller.abort();},20000);
+    try{
+      const r=await fetch(url,{signal:controller.signal,cache:'no-store',headers:{accept:'application/json'}});
+      if(!r.ok)throw Error(r.status===404?'O Worker publicado ainda não possui a consulta individual. Confira a versão V1.4.5.':`Consulta individual indisponível (HTTP ${r.status}).`);
+      const data=await r.json();
+      if(data?.pilot_id!==String(d.p.id)||data.scope!==d.context.scope||data.range?.period!==d.context.period||!data.summary||
+         !Array.isArray(data.series)||!Array.isArray(data.routes)||!Array.isArray(data.aircraft))throw Error('Resposta individual incompleta da API.');
+      if(individual!==d||d.controller!==controller)return;
+      if(pilotDetailCache.size>=30)pilotDetailCache.delete(pilotDetailCache.keys().next().value);
+      pilotDetailCache.set(url,{data,time:Date.now()});d.data=data;renderPilotBody();
+    }catch(e){
+      if(individual!==d||d.controller!==controller||e?.name==='AbortError'&&!timedOut)return;
+      body.innerHTML=`<div class="vpf2-pilot-state vpf2-pilot-error" role="status"><p>${esc(timedOut?'A consulta excedeu o tempo de espera.':e?.message||'Consulta indisponível.')}</p><button type="button" class="vpf2-pilot-action" data-pilot-retry>${ico('rotate-right')} Tentar novamente</button></div>`;
+    }finally{clearTimeout(timer);}
+  }
+  function openPilot(id,trigger){
+    if(!Array.isArray(state.data?.pilotRankings)||state.loading)return;
+    const p=state.data.pilotRankings.find(v=>String(v.id)===String(id)),dialog=$('vpf2-pilot-dialog');
+    if(!p||!dialog)return;
+    if(individual)individual.controller?.abort();
+    individual={p,trigger,context:detailContext(),data:null,chartMode:'hours',year:'all',bucket:null,allRoutes:false,allAircraft:false,controller:null};
+    renderPilotHeader();
+    if(!dialog.open){trigger?.focus({preventScroll:true});dialog.showModal();}
+    $('vpf2-individual-close').focus({preventScroll:true});
+    $('vpf2-individual-body').scrollTop=0;
+    loadPilotDetails(individual);
+  }
+  const shortDate=d=>/^\d{4}-\d{2}-\d{2}$/.test(d||'')?d.slice(8,10)+'/'+d.slice(5,7):'—';
+  function pilotBucketLabels(item,granularity,withYear){
+    if(granularity==='hour')return {short:String(item.hour).padStart(2,'0')+':00',full:`${asBRDate(item.start)} · ${String(item.hour).padStart(2,'0')}:00–${String(item.hour).padStart(2,'0')}:59`};
+    const range=item.start===item.end?asBRDate(item.start):`${asBRDate(item.start)} a ${asBRDate(item.end)}`;
+    if(granularity==='month'){
+      const month=months[Number(String(item.key).slice(5,7))-1]||'';
+      return {short:month.slice(0,3).toUpperCase()+(withYear?'/'+String(item.key).slice(2,4):''),full:titleMonth(String(item.key))+' · '+range};
+    }
+    if(granularity==='week')return {short:shortDate(item.start),full:range};
+    return {short:shortDate(item.start),full:range};
+  }
+  function individualChart(d){
+    const data=d.data,monthly=data.granularity==='month',allYears=d.context.period==='all';
+    const years=[...new Set(data.series.map(b=>b.year).filter(Boolean))];
+    const visible=data.series.filter(b=>!allYears||d.year==='all'||b.year===d.year);
+    const totalFlights=visible.reduce((a,b)=>a+n(b.flights),0),totalMinutes=visible.reduce((a,b)=>a+n(b.minutes),0);
+    const value=b=>d.chartMode==='hours'?n(b.minutes):n(b.flights);
+    const peak=Math.max(0,...visible.map(value));
+    const totalLabel=d.chartMode==='hours'?pilotDuration(totalMinutes):fmtInt.format(totalFlights)+' voos';
+    const scaleLabel=d.chartMode==='hours'?pilotDuration(peak):fmtInt.format(peak)+' voos';
+    const selected=visible.find(b=>b.key===d.bucket)||null;
+    const groups=[];
+    for(const b of visible){
+      const title=monthly&&allYears?b.year:'';
+      if(!groups.length||groups.at(-1).title!==title)groups.push({title,items:[]});
+      groups.at(-1).items.push(b);
+    }
+    const unit={hour:'Por hora · horário de Brasília',day:'Por dia · horário de Brasília',week:'Semanas de 7 dias a partir da data inicial',month:'Por mês · horário de Brasília'}[data.granularity]||'Período selecionado';
+    const controls=`<div class="vpf2-pilot-chart-controls"><div class="vpf2-pilot-toggle" role="group" aria-label="Métrica do gráfico">${[['hours','Horas voadas'],['flights','Voos realizados']].map(([k,label])=>`<button type="button" data-pilot-chart-mode="${k}" aria-pressed="${d.chartMode===k}" class="${d.chartMode===k?'is-active':''}">${label}</button>`).join('')}</div>${allYears&&years.length>1?`<label>Ano <select id="vpf2-pilot-year"><option value="all"${d.year==='all'?' selected':''}>Todos os anos</option>${years.map(y=>`<option value="${esc(y)}"${d.year===y?' selected':''}>${esc(y)}</option>`).join('')}</select></label>`:''}</div>`;
+    const chart=visible.length?`<div class="vpf2-pilot-barplot ${d.chartMode==='flights'?'is-flights':''}" aria-label="Gráfico de ${d.chartMode==='hours'?'horas':'voos'}"><div class="vpf2-pilot-bar-axis" aria-hidden="true"><span>${esc(scaleLabel)}</span><span>0</span></div><div class="vpf2-pilot-chart-scroll"><div class="vpf2-pilot-chart-groups">${groups.map(group=>`<div class="vpf2-pilot-chart-group" style="flex-basis:${Math.max(42,group.items.length*(data.granularity==='week'?56:38))}px;flex-grow:${group.items.length}"><div class="vpf2-pilot-chart-columns">${group.items.map(b=>{
+      const v=value(b),pct=peak>0?Math.max(0,v)/peak*100:0,labels=pilotBucketLabels(b,data.granularity,monthly&&!group.title&&allYears);
+      const description=`${labels.full} · ${fmtInt.format(n(b.flights))} voos · ${pilotDuration(b.minutes)}`;
+      return `<button type="button" data-pilot-bucket="${esc(b.key)}" class="vpf2-pilot-bar ${v===0?'is-zero':''}" aria-pressed="${selected?.key===b.key}" aria-label="${esc(description)}" title="${esc(description)}"><span class="vpf2-pilot-bar-track"><span class="vpf2-pilot-bar-fill" style="--bar-height:${pct.toFixed(3)}%"></span></span><span class="vpf2-pilot-bar-label">${esc(labels.short)}</span></button>`;
+    }).join('')}</div>${group.title?`<div class="vpf2-pilot-chart-group-year">${esc(group.title)}</div>`:''}</div>`).join('')}</div></div></div>`:'<p class="vpf2-pilot-empty">Nenhum intervalo disponível.</p>';
+    const detail=selected?`<strong>${esc(pilotBucketLabels(selected,data.granularity,false).full)}</strong><span>${esc(fmtInt.format(n(selected.flights)))} voos</span><span>${esc(pilotDuration(selected.minutes))}</span>`:'<span>Selecione uma barra para consultar os voos e as horas daquele intervalo.</span>';
+    return `<div class="vpf2-pilot-section-head"><div><h3>${ico('chart-column')} Evolução operacional</h3><p>${esc(unit)}${allYears&&d.year!=='all'?' · '+esc(d.year):''}</p></div>${controls}</div><div class="vpf2-pilot-chart-total"><strong>${esc(totalLabel)}</strong><span>${esc(d.year==='all'?'No intervalo exibido':d.year)}</span></div>${chart}<div class="vpf2-pilot-bucket-info" role="status">${detail}</div>`;
+  }
+  function individualBars(items,kind,expanded){
+    const list=expanded?items:items.slice(0,10);
+    const route=kind==='routes',heading=route?'Rotas mais voadas':'Aeronaves mais utilizadas';
+    const name=x=>route?`${x.origin} → ${x.destination}`:x.model;
+    const max=Math.max(1,...items.map(x=>n(x.flights)));
+    return `<div class="vpf2-pilot-section-head"><div><h3>${ico(route?'route':'plane')} ${heading}</h3><p>${route?'Por sentido da rota (origem → destino)':'Por modelo ICAO'} · ordenado por voos</p></div>${items.length>10?`<button type="button" class="vpf2-pilot-action" data-pilot-expand="${kind}" aria-expanded="${expanded}">${expanded?'Mostrar top 10':`Ver todas (${items.length})`}</button>`:''}</div>${list.length?`<div class="vpf2-pilot-rail">${list.map(x=>`<div class="vpf2-pilot-rail-row" title="${esc(name(x)+' · '+pilotDuration(x.minutes))}"><strong>${esc(name(x))}</strong><div class="vpf2-pilot-rail-track"><span style="width:${(Math.max(0,n(x.flights))/max*100).toFixed(2)}%"></span></div><span class="vpf2-pilot-rail-value">${fmtInt.format(n(x.flights))} voos</span></div>`).join('')}</div>`:'<p class="vpf2-pilot-empty">Nenhum registro disponível para este indicador.</p>'}`;
+  }
+  function individualHighlights(data){
+    const x=data.longestFlight,top=data.aircraft[0],favorites=top?data.aircraft.filter(a=>n(a.flights)===n(top.flights)):[];
+    const metadata=x?[x.airline&&x.flight_number?`${x.airline}${x.flight_number}`:x.flight_number, dateBR(x.dep_time_utc),x.model,pilotDuration(x.minutes)].filter(Boolean).join(' · '):'';
+    return `<div class="vpf2-pilot-highlights"><article class="vpf2-pilot-highlight"><h3>${ico('globe')} Longest Flight</h3><p>Voo de maior distância</p>${x?`<strong>${esc(num(x.distance_nm,1))} NM</strong><b>${esc(x.origin||'—')} → ${esc(x.destination||'—')}</b><small>${esc(metadata)}</small>`:'<strong>—</strong><small>Sem distância positiva registrada neste período.</small>'}</article><article class="vpf2-pilot-highlight"><h3>${ico('plane')} Favorite Aircraft</h3><p>Aeronave mais utilizada${favorites.length>1?' · empate':''}</p>${top?`<strong>${esc(favorites.map(a=>a.model).join(' · '))}</strong><b>${fmtInt.format(n(top.flights))} voos${favorites.length>1?' por modelo':''}</b><small>${favorites.length===1?esc(pilotDuration(top.minutes)):'Horas por modelo no gráfico de aeronaves.'}</small>`:'<strong>—</strong><small>Nenhum modelo ICAO identificado neste período.</small>'}</article></div>`;
+  }
+  function renderPilotBody(){
+    const d=individual;if(!d?.data)return;
+    const data=d.data,s=data.summary;
+    const stats=detailGrid([
+      metricCard('Voos realizados',fmtInt.format(n(s.flights)),'Decolagem registrada'),
+      metricCard('Horas voadas',pilotDuration(s.minutes),'Duração registrada'),
+      metricCard('Distância percorrida',`${num(n(s.distance_nm),1)} NM`,'Distância registrada'),
+      metricCard('Rating médio',s.rating==null?'—':num(s.rating,2),`${fmtInt.format(n(s.rating_count))} voos avaliados`)
+    ]);
+    $('vpf2-individual-body').innerHTML=stats+(n(s.flights)?'':note('Nenhum voo elegível neste intervalo.'))+
+      `<section class="vpf2-pilot-section" id="vpf2-pilot-chart">${individualChart(d)}</section>${individualHighlights(data)}<div class="vpf2-pilot-analysis-grid"><section class="vpf2-pilot-section" id="vpf2-pilot-routes">${individualBars(data.routes,'routes',d.allRoutes)}</section><section class="vpf2-pilot-section" id="vpf2-pilot-aircraft">${individualBars(data.aircraft,'aircraft',d.allAircraft)}</section></div><p class="vpf2-pilot-footer">Voos encerrados, não excluídos e com decolagem registrada. Rotas e aeronaves sem código informado não aparecem nos respectivos gráficos. Fonte: histórico D1.</p>`;
+  }
+  function refreshIndividualChart(focusAttr,focusValue){
+    if(!individual?.data)return;
+    const el=$('vpf2-pilot-chart');if(!el)return;
+    const scroll=el.querySelector('.vpf2-pilot-chart-scroll')?.scrollLeft||0;
+    el.innerHTML=individualChart(individual);
+    const scroller=el.querySelector('.vpf2-pilot-chart-scroll');if(scroller)scroller.scrollLeft=scroll;
+    if(focusAttr)Array.from(el.querySelectorAll(`[${focusAttr}]`)).find(x=>x.getAttribute(focusAttr)===focusValue)?.focus({preventScroll:true});
+  }
+  function toggleIndividualList(kind){
+    if(!individual?.data||!['routes','aircraft'].includes(kind))return;
+    const prop=kind==='routes'?'allRoutes':'allAircraft';individual[prop]=!individual[prop];
+    const el=$('vpf2-pilot-'+kind);if(el){el.innerHTML=individualBars(individual.data[kind],kind,individual[prop]);el.querySelector('[data-pilot-expand]')?.focus({preventScroll:true});}
   }
   function landingsModule(){
     const s=state.data.overview,rows=(state.data.bestLandings||[]).map(x=>[esc(`${x.airline}${x.flight_number||''}`),esc(x.pilot_name||'—'),x.fpm==null?'—':`${fmtInt.format(n(x.fpm))} FPM`,x.g==null?'—':`${num(x.g,2)} G`,esc(x.quality||'Não avaliado'),esc(x.status==='excellent'?'Excelente':x.status==='penalty'?'Penalizado':'Não verificado')]);
@@ -461,6 +642,7 @@
   }
   function render(){renderFilters();renderLoadingBar();renderNotice();renderKPIs();renderComparison();syncChartSelection();if(state.topic)renderDetail();}
   async function load(){
+    closePilotDialog();state.rankPage=1;
     state.chartSelection=null;
     if(state.period==='custom'&&!state.customApplied){
       ++state.sequence;abort?.abort();state.data=null;state.loading=false;state.error=null;state.errorKind=null;render();return;
@@ -512,14 +694,25 @@
     }
   }
   function openTopic(id){if(!modules[id])return;state.topic=id;$('vpf2-overview').hidden=true;renderDetail();$('vpf2-detail').scrollIntoView({behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth',block:'start'});}
-  function closeTopic(){state.topic=null;$('vpf2-detail').hidden=true;$('vpf2-overview').hidden=false;$('vpf2-overview').scrollIntoView({behavior:'smooth',block:'start'});}
+  function closeTopic(){closePilotDialog();state.topic=null;$('vpf2-detail').hidden=true;$('vpf2-overview').hidden=false;$('vpf2-overview').scrollIntoView({behavior:'smooth',block:'start'});}
   root.addEventListener('click',e=>{
     const point=e.target.closest('[data-chart-point]');
     if(point && root.contains(point)){
       state.chartSelection={series:point.dataset.chartPoint,index:Number(point.dataset.pointIndex)};
       syncChartSelection();return;
     }
+    const pilot=e.target.closest('[data-pilot-open]');
+    if(pilot&&root.contains(pilot)){
+      const focus=pilot.matches('button')?pilot:pilot.querySelector('button[data-pilot-open]');
+      openPilot(pilot.dataset.pilotOpen,focus);return;
+    }
     const b=e.target.closest('button');if(!b||!root.contains(b))return;
+    if(b.id==='vpf2-individual-close'){closePilotDialog();return;}
+    if(b.hasAttribute('data-pilot-retry')){if(individual)loadPilotDetails(individual);return;}
+    if(b.dataset.rankPage){state.rankPage=Number(b.dataset.rankPage);refreshRankList(true);return;}
+    if(b.dataset.pilotChartMode&&individual?.data){individual.chartMode=b.dataset.pilotChartMode;refreshIndividualChart('data-pilot-chart-mode',b.dataset.pilotChartMode);return;}
+    if(b.dataset.pilotBucket&&individual?.data){individual.bucket=b.dataset.pilotBucket;refreshIndividualChart('data-pilot-bucket',b.dataset.pilotBucket);return;}
+    if(b.dataset.pilotExpand){toggleIndividualList(b.dataset.pilotExpand);return;}
     if(b.dataset.scope){state.scope=b.dataset.scope;load();return;}
     if(b.dataset.period){state.period=b.dataset.period;if(state.period==='custom')state.customApplied=false;state.customError=null;load();return;}
     if(b.id==='vpf2-custom-apply'){
@@ -536,7 +729,14 @@
     if(!point||!root.contains(point))return;
     e.preventDefault();point.dispatchEvent(new MouseEvent('click',{bubbles:true}));
   });
+  root.addEventListener('input',e=>{
+    if(e.target.id==='vpf2-rank-search'){state.rankQuery=e.target.value;state.rankPage=1;refreshRankList();}
+  });
+  $('vpf2-pilot-dialog')?.addEventListener('close',()=>{if(!$('vpf2-pilot-dialog').open)clearIndividual();});
   root.addEventListener('change',e=>{
+    if(e.target.id==='vpf2-pilot-year'&&individual?.data){
+      individual.year=e.target.value;individual.bucket=null;refreshIndividualChart();$('vpf2-pilot-year')?.focus({preventScroll:true});return;
+    }
     if(e.target.id==='vpf2-custom-start'||e.target.id==='vpf2-custom-end'){
       state.customStart=$('vpf2-custom-start').value;state.customEnd=$('vpf2-custom-end').value;
       state.customApplied=false;state.customError=null;load();return;
@@ -544,7 +744,7 @@
     if(e.target.id==='vpf2-month'){state.month=e.target.value||now.slice(0,7);load();}
     if(e.target.id==='vpf2-day'){state.day=e.target.value||now;load();}
     if(e.target.id==='vpf2-year'){state.year=e.target.value||now.slice(0,4);load();}
-    if(e.target.id==='vpf2-rank-metric'){state.rankingMetric=e.target.value;renderDetail();}
+    if(e.target.id==='vpf2-rank-metric'){state.rankingMetric=e.target.value;state.rankPage=1;renderDetail();$('vpf2-rank-metric')?.focus({preventScroll:true});}
   });
   async function loadAvatars(){
     const sources=[['vvx','/dados_pilotos'],['vax','/dados_cadetes']];
@@ -563,7 +763,13 @@
         if(typeof p.avatar==='string'&&p.avatar&&p.avatar!=='default')avatars.set(id,p.avatar);
       }
     });
-    if(state.topic==='pilots'&&state.data&&!state.loading)renderDetail();else enrichAvatars();
+    if(state.topic==='pilots'&&state.data&&!state.loading){
+      const search=$('vpf2-rank-search'),editing=!!search&&document.activeElement===search;
+      const cursor=editing?search.selectionStart:null;
+      renderDetail();
+      if(editing){const next=$('vpf2-rank-search');next?.focus({preventScroll:true});if(cursor!=null)try{next.setSelectionRange(cursor,cursor);}catch{}}
+      if(individual)renderPilotHeader();
+    }else enrichAvatars();
   }
   function enrichAvatars(){root.querySelectorAll('.vpf2-avatar[data-pilot-id]').forEach(el=>{if(el.querySelector('img'))return;const av=avatars.get(el.dataset.pilotId);if(!av)return;const img=document.createElement('img');img.alt='';img.loading='lazy';img.src='https://newsky.app/api/pilot/avatar/'+encodeURIComponent(av);img.onerror=()=>img.remove();el.appendChild(img);});}
   renderTopics();load();loadAvatars().catch(()=>{});
