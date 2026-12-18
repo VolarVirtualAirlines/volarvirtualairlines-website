@@ -825,17 +825,36 @@
     const punctualBody=`<div class="vpf2-ops-punctual-line"><strong>${known?pct(opsCount(p.punctuality,'ontime'),known):'—'}</strong><span>${opsNumber(known)} de ${opsNumber(total)} partidas avaliáveis</span></div><div class="vpf2-ops-punctual-track" aria-hidden="true">${punctual.map(x=>`<span style="width:${known?n(x.flights)/known*100:0}%;background:${punctualColors[x.key]}"></span>`).join('')}</div>${opsDistribution(punctual,punctualLabels,punctualColors,known)}<p class="vpf2-ops-note">Partidas sem dados: ${opsNumber(opsCount(p.punctuality,'unknown'))}. Atraso médio nas atrasadas: ${s.avg_late_min==null?'—':num(s.avg_late_min,1)+' min'}.</p>`;
     return `<div class="vpf2-ops-section-title"><h3>Perfil operacional</h3></div><div class="vpf2-ops-profiles">${opsProfileCard('calendar-days','Dia da semana','Quantidade de voos por dia da semana',opsProfilePlot(p.weekdays,k=>opsWeekdays[k]||k,false))}${opsProfileCard('clock','Horário de pico','Distribuição das decolagens · Brasília',opsProfilePlot(p.takeoff_hours,k=>String(k).padStart(2,'0')+'h',true))}${opsProfileCard('gauge-high','Pontualidade das partidas','Tolerância de ±15 minutos · percentual sobre partidas avaliáveis',punctualBody)}${opsProfileCard('layer-group','Perfil dos voos','Composição por tipo de operação, em número de voos',opsDistribution(p.flight_types,{pax:'Passageiros',cargo:'Carga',other:'Outros tipos',unknown:'Não informado'},colors,total))}${opsProfileCard('timer','Perfil de duração','Distribuição por tempo de voo registrado',opsDistribution(p.duration,{lt60:'Menos de 1h','60to120':'1h a menos de 2h','120to240':'2h a menos de 4h',gte240:'4h ou mais',unknown:'Sem duração'},colors,total))}${opsProfileCard('globe','Alcance operacional','Distribuição por distância percorrida',opsDistribution(p.distance,{lt250:'Menos de 250 NM','250to1000':'250 a menos de 1.000 NM','1000to2500':'1.000 a menos de 2.500 NM',gte2500:'2.500 NM ou mais',unknown:'Sem distância'},colors,total))}</div>`;
   }
+  function opsRegularity(data){
+    const r=data.regularity;if(!r||data.range.period==='day')return '';
+    const elapsed=n(r.elapsed_days),active=n(r.active_days),inactive=n(r.inactive_days),streak=n(r.longest_streak_days);
+    const dayWord=v=>v===1?'dia':'dias';
+    const days=v=>opsNumber(v)+' '+dayWord(v);
+    const rate=elapsed?Math.min(100,Math.max(0,active/elapsed*100)):0;
+    const streakDates=streak?(r.streak_start===r.streak_end?asBRDate(r.streak_start):asBRDate(r.streak_start)+' a '+asBRDate(r.streak_end)):'Nenhuma sequência registrada';
+    const cards=[
+      metricCard('Dias ativos',elapsed?days(active):'—',elapsed?'Com pelo menos um voo realizado':'Período ainda não decorrido'),
+      metricCard('Dias sem voos',elapsed?days(inactive):'—',elapsed?pct(inactive,elapsed)+' dos dias decorridos':'Período ainda não decorrido'),
+      metricCard('Voos por dia ativo',r.avg_flights_per_active_day==null?'—':num(r.avg_flights_per_active_day,2),opsNumber(r.active_flights)+' voos em '+days(active)+(active===1?' ativo':' ativos')),
+      metricCard('Maior sequência',elapsed?days(streak):'—',streakDates)
+    ];
+    return `<section class="vpf2-pilot-section vpf2-ops-regularity"><div class="vpf2-pilot-section-head"><div><h3>${ico('calendar-check')} Regularidade operacional</h3><p>Frequência de atividade da companhia nos dias decorridos do intervalo</p></div></div><div class="vpf2-ops-regularity-top"><strong>${elapsed?pct(active,elapsed):'—'}</strong><span>${elapsed?'Taxa de atividade · '+days(elapsed)+(elapsed===1?' decorrido':' decorridos'):'Nenhum dia decorrido'}</span></div>${elapsed?`<div class="vpf2-ops-regularity-track" role="img" aria-label="${esc(elapsed?days(active)+' ativos e '+days(inactive)+' sem voos':'Período sem dias decorridos')}"><span style="width:${rate.toFixed(2)}%"></span></div><div class="vpf2-ops-regularity-legend"><span><i></i> Com atividade</span><span><i></i> Sem atividade</span></div>`: ''}<div class="vpf2-detail-grid vpf2-ops-regularity-grid">${cards.join('')}</div><p class="vpf2-ops-note">Inclui o dia de hoje, quando faz parte do período. Não considera dias futuros. Sequência: dias consecutivos com pelo menos um voo realizado; empates mostram a primeira sequência.</p></section>`;
+  }
   function opsHighlights(data){
     const h=data.highlights;
     const tie=x=>n(x?.ties)>1?`<small>${opsNumber(x.ties)} empatados · primeiro cronologicamente</small>`:'';
-    const flight=(x,kind)=>x?`<strong>${esc(kind==='distance'?num(x.distance_nm,1)+' NM':pilotDuration(x.minutes))}</strong><b>${esc(flightCode(x))} · ${esc(x.origin||'—')} → ${esc(x.destination||'—')}</b><small>${esc(dateBR(x.dep_time_utc)||'—')}</small>${tie(x)}`:'<strong>—</strong><small>Sem medição disponível.</small>';
+    const flight=(x,kind)=>x?`<strong>${esc(kind==='distance'?num(x.distance_nm,1)+' NM':pilotDuration(x.minutes))}</strong><b>${esc(flightCode(x))} · ${esc(x.origin||'—')} → ${esc(x.destination||'—')}</b><span class="vpf2-ops-aircraft" title="${esc(landingAircraft(x))}">${ico('plane')} ${esc(landingAircraft(x))}</span><small>${esc(dateBR(x.dep_time_utc)||'—')}</small>${tie(x)}`:'<strong>—</strong><small>Sem medição disponível.</small>';
     const day=(x,kind)=>x?`<strong>${esc(kind==='flights'?opsNumber(x.flights)+' voos':pilotDuration(x.minutes))}</strong><b>${esc(asBRDate(x.day))}</b>${tie(x)}`:'<strong>—</strong><small>Sem atividade disponível.</small>';
-    return `<div class="vpf2-ops-section-title"><h3>Destaques do período</h3></div><div class="vpf2-pilot-highlights vpf2-ops-highlights">${[
+    const cards=rows=>rows.map(([icon,label,body])=>`<article class="vpf2-pilot-highlight"><h3>${ico(icon)} ${label}</h3>${body}</article>`).join('');
+    return `<div class="vpf2-ops-section-title"><h3>Destaques do período</h3></div><div class="vpf2-pilot-highlights vpf2-ops-highlights">${cards([
       ['globe','Maior percurso',flight(h.longest_flight,'distance')],
+      ['route','Menor percurso',flight(h.shortest_flight,'distance')],
       ['clock','Voo mais longo',flight(h.longest_duration,'duration')],
+      ['stopwatch','Voo mais curto',flight(h.shortest_duration,'duration')]
+    ])}</div><div class="vpf2-pilot-highlights vpf2-ops-day-highlights">${cards([
       ['plane-departure','Dia mais movimentado',day(h.peak_flights,'flights')],
       ['calendar-check','Dia com mais horas',day(h.peak_hours,'hours')]
-    ].map(([icon,label,body])=>`<article class="vpf2-pilot-highlight"><h3>${ico(icon)} ${label}</h3>${body}</article>`).join('')}</div>`;
+    ])}</div>`;
   }
   function operationsModule(){return `<div id="vpf2-ops-content" aria-busy="true"><div class="vpf2-pilot-state" role="status"><span class="vpf2-pilot-spinner"></span> Consultando inteligência operacional no D1…</div></div>`;}
   function cancelOperationsRequest(){
@@ -844,7 +863,7 @@
   function renderOperationsData(data){
     const body=$('vpf2-ops-content');if(!body)return;
     operationsView.data=data;
-    body.innerHTML=opsSummary(data)+(n(data.summary.flights)?'':note('Nenhum voo realizado para os filtros selecionados.'))+`<section class="vpf2-pilot-section vpf2-ops-evolution" id="vpf2-ops-chart">${operationsChart(data)}</section>`+opsProfiles(data)+opsHighlights(data)+`<p class="vpf2-ops-note">Fonte: histórico D1. Voos VVX/VAX encerrados, não excluídos e com decolagem registrada. Período pela data de partida em Brasília; horários de pico pela decolagem real. Durações, distâncias e combustível consideram medições positivas registradas; pontualidade usa o atraso informado pelo NewSky e horário planejado existente. Média diária divide pelos dias decorridos do intervalo, incluindo hoje.</p>`;
+    body.innerHTML=opsSummary(data)+(n(data.summary.flights)?'':note('Nenhum voo realizado para os filtros selecionados.'))+`<section class="vpf2-pilot-section vpf2-ops-evolution" id="vpf2-ops-chart">${operationsChart(data)}</section>`+opsProfiles(data)+opsRegularity(data)+opsHighlights(data)+`<p class="vpf2-ops-note">Fonte: histórico D1. Voos VVX/VAX encerrados, não excluídos e com decolagem registrada. Período pela data de partida em Brasília; horários de pico pela decolagem real. Durações, distâncias e combustível consideram medições positivas registradas; pontualidade usa o atraso informado pelo NewSky e horário planejado existente. Média diária divide pelos dias decorridos do intervalo, incluindo hoje.</p>`;
     body.setAttribute('aria-busy','false');
   }
   function refreshOpsChart(attr,value){
@@ -865,10 +884,11 @@
     let timedOut=false;const timer=setTimeout(()=>{timedOut=true;controller.abort();},20000);
     try{
       const r=await fetch(API+'/operations?'+key,{cache:'no-store',headers:{accept:'application/json'},signal:controller.signal});
-      if(!r.ok)throw Error(r.status===404||r.status===401?'A consulta precisa do Worker V1.4.8. Confira /health.':`Consulta indisponível (HTTP ${r.status}).`);
+      if(!r.ok)throw Error(r.status===404||r.status===401?'A consulta precisa do Worker V1.4.10. Confira /health.':`Consulta indisponível (HTTP ${r.status}).`);
       const data=await r.json();
       if(operationsView.controller!==controller||state.topic!=='operations')return;
       if(data?.scope!==state.scope||data.range?.period!==state.period||!data.summary||!data.highlights||!Array.isArray(data.series)||!['weekdays','takeoff_hours','flight_types','duration','distance','punctuality'].every(k=>Array.isArray(data.profiles?.[k])))throw Error('Resposta operacional incompleta.');
+      if(!data.regularity||!Object.hasOwn(data.highlights,'shortest_flight')||!Object.hasOwn(data.highlights,'shortest_duration'))throw Error('Atualize o Worker para V1.4.10 para consultar todos os destaques operacionais.');
       if(operationsView.cache.size>=30)operationsView.cache.delete(operationsView.cache.keys().next().value);
       operationsView.cache.set(key,{data,time:Date.now()});renderOperationsData(data);
     }catch(e){
