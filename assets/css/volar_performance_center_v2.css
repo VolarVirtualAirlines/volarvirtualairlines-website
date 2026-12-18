@@ -677,3 +677,18 @@
   #vpf2 .vpf2-rank-page-info{flex:1 1 100%;text-align:center}
 }
 @media(prefers-reduced-motion:reduce){#vpf2 .vpf2-pilot-spinner{animation:none}#vpf2 .vpf2-pilot-bar-fill{transition:none}}
+
+/* V2.8.1 — ação explícita para abrir o painel individual em cada linha.
+   Um botão real por piloto; toda a linha continua acionável pelo mouse/toque. */
+#vpf2 .vpf2-ranking-panel table{min-width:1000px}
+#vpf2 .vpf2-ranking-panel th:nth-child(8),
+#vpf2 .vpf2-ranking-panel td:nth-child(8){text-align:left;padding-left:18px}
+#vpf2 .vpf2-ranking-panel th:last-child,
+#vpf2 .vpf2-ranking-panel td:last-child{text-align:center;padding-left:12px;padding-right:12px}
+#vpf2 .vpf2-ranking-panel .vpf2-pilot-name>span:not(.vpf2-avatar){min-width:0;overflow-wrap:anywhere}
+#vpf2 .vpf2-pilot-performance-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:36px;padding:8px 12px;border:1px solid #397789;border-radius:7px;background:#16384b;color:#63dfe6;font-size:11px;font-weight:750;line-height:1.35;white-space:nowrap;transition:background-color .15s ease,border-color .15s ease,color .15s ease}
+#vpf2 .vpf2-pilot-performance-btn i{font-size:12px}
+#vpf2 .vpf2-pilot-performance-btn:hover,#vpf2 .vpf2-pilot-performance-btn:focus-visible{border-color:#63dfe6;background:#235267;color:#e5fdff}
+#vpf2 .vpf2-pilot-performance-btn:active{background:#2b6375}
+#vpf2 .vpf2-rank-searchbar>span strong{color:#63dfe6;font-weight:750}
+@media(prefers-reduced-motion:reduce){#vpf2 .vpf2-pilot-performance-btn{transition:none}}
