@@ -637,7 +637,7 @@
 #vpf2 .vpf2-pilot-chart-group-year{border-top:1px solid #496579;margin-top:5px;padding-top:4px;font-size:11px;color:#91bcce;text-align:center;font-weight:700}
 #vpf2 .vpf2-pilot-bucket-info{display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px;min-height:36px;padding:10px 12px;margin-top:12px;border-radius:7px;background:#142f45;color:#adcbde;font-size:12px;line-height:1.4;font-variant-numeric:tabular-nums}
 #vpf2 .vpf2-pilot-bucket-info>strong{color:#e9f7ff}
-#vpf2 .vpf2-pilot-highlights{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:13px}
+#vpf2 .vpf2-pilot-highlights{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.25fr);gap:12px;margin-bottom:13px}
 #vpf2 .vpf2-pilot-highlight{min-width:0;display:flex;flex-direction:column;gap:6px;padding:18px;border:1px solid #385369;border-radius:12px;background:linear-gradient(135deg,#172f42,#122439)}
 #vpf2 .vpf2-pilot-highlight h3 i{color:var(--gold)}
 #vpf2 .vpf2-pilot-highlight>strong{font-size:clamp(22px,2.5vw,30px);font-weight:800;color:var(--turq);overflow-wrap:anywhere;margin-top:4px}
@@ -692,3 +692,28 @@
 #vpf2 .vpf2-pilot-performance-btn:active{background:#2b6375}
 #vpf2 .vpf2-rank-searchbar>span strong{color:#63dfe6;font-weight:750}
 @media(prefers-reduced-motion:reduce){#vpf2 .vpf2-pilot-performance-btn{transition:none}}
+
+
+/* V2.8.2 — Airport activity */
+#vpf2 .vpf2-airport-list{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:11px;max-height:360px;overflow:auto}
+#vpf2 .vpf2-airport-row{min-width:0;display:grid;gap:4px}
+#vpf2 .vpf2-airport-row+.vpf2-airport-row{border-top:1px solid #304659;padding-top:10px}
+#vpf2 .vpf2-airport-line{display:flex;align-items:baseline;gap:8px;min-width:0}
+#vpf2 .vpf2-airport-position{font-size:11px;font-weight:800;color:#b8cad8;min-width:22px}
+#vpf2 .vpf2-airport-position.is-place-1{color:var(--gold)}
+#vpf2 .vpf2-airport-position.is-place-2{color:#c3d2e2}
+#vpf2 .vpf2-airport-position.is-place-3{color:#d5a178}
+#vpf2 .vpf2-airport-line>strong{font-size:15px;font-weight:800;color:#e6f2fb;overflow-wrap:anywhere}
+#vpf2 .vpf2-airport-line>b{font-size:13px;color:var(--turq);margin-left:auto;white-space:nowrap;font-variant-numeric:tabular-nums}
+#vpf2 .vpf2-airport-name,#vpf2 .vpf2-airport-counts{color:#b7cddd;font-size:11px;line-height:1.35;overflow-wrap:anywhere}
+#vpf2 .vpf2-airport-track{height:7px;display:flex;background:#263e53;border-radius:5px;overflow:hidden}
+#vpf2 .vpf2-airport-track>span{height:100%;display:block;flex-shrink:0}
+#vpf2 .vpf2-airport-dep{background:#50cdd6}
+#vpf2 .vpf2-airport-arr{background:#aa96ef}
+#vpf2 .vpf2-airport-legend{display:flex;flex-wrap:wrap;gap:6px 12px;margin-top:8px;font-size:10px;color:#b7cddd}
+#vpf2 .vpf2-airport-legend>span{display:inline-flex;align-items:center;gap:5px}
+#vpf2 .vpf2-airport-legend i{width:8px;height:8px;border-radius:2px;display:inline-block}
+@media(min-width:551px) and (max-width:960px){
+  #vpf2 .vpf2-pilot-highlights{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #vpf2 .vpf2-pilot-airports{grid-column:1/-1}
+}
