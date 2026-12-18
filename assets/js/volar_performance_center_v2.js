@@ -343,15 +343,16 @@
     const rows=view.rows.map(({p,position})=>{
       const values=[
         position===null?'<span class="vpf2-rank-position" title="Não classificado neste critério">—</span>':`<span class="vpf2-rank-position ${position<=3?'vpf2-rank-medal vpf2-rank-medal-'+position:''}">${position}º</span>`,
-        `<button type="button" class="vpf2-pilot-name vpf2-pilot-link" data-pilot-open="${esc(p.id)}" aria-label="Ver desempenho de ${esc(pilotName(p))}">${avatar(p)} <span>${esc(pilotName(p))}${position===null?'<small class="vpf2-unranked">Não classificado</small>':''}</span>${ico('chevron-right')}</button>`,
+        `<span class="vpf2-pilot-name">${avatar(p)} <span>${esc(pilotName(p))}${position===null?'<small class="vpf2-unranked">Não classificado</small>':''}</span></span>`,
         pilotMembership(p),esc(fmtInt.format(n(p.flights))),esc(pilotDuration(p.minutes)),
         esc(`${num(n(p.distance_nm),1)} NM`),
         p.rating==null?'—':`<span title="${esc(fmtInt.format(n(p.rating_count))+' voos avaliados')}"${n(p.rating_count)<10?' class="vpf2-rating-insufficient"':''}>${esc(num(p.rating,2))}</span>`,
-        starBadge(p)
+        starBadge(p),
+        `<button type="button" class="vpf2-pilot-performance-btn" data-pilot-open="${esc(p.id)}" aria-label="Ver performance de ${esc(pilotName(p))}" title="Ver performance de ${esc(pilotName(p))}">${ico('chart-simple')} <span>Ver Performance</span></button>`
       ];
       return `<tr class="vpf2-pilot-row" data-pilot-open="${esc(p.id)}">${values.map(v=>`<td>${v}</td>`).join('')}</tr>`;
     }).join('');
-    const labels=['Pos.','Piloto','Vínculo','Voos','Horas de voo','Distância','Rating','Experiência Volar'];
+    const labels=['Pos.','Piloto','Vínculo','Voos','Horas de voo','Distância','Rating','Experiência Volar','Análise Individual'];
     return `<div class="vpf2-table-wrap"><table><thead><tr>${labels.map(v=>`<th scope="col">${esc(v)}</th>`).join('')}</tr></thead><tbody>${rows||`<tr><td colspan="${labels.length}">Nenhum piloto para a pesquisa ou período selecionado.</td></tr>`}</tbody></table></div>`;
   }
   function rankPagination(view){
@@ -387,7 +388,7 @@
     const avg=totalRated?rated.reduce((a,p)=>a+n(p.rating_sum),0)/totalRated:null;
     const select=`<div class="vpf2-rank-controls"><div><span class="vpf2-rank-count">${fmtInt.format(ranked.length)} ${ranked.length===1?'piloto classificado':'pilotos classificados'}${list.length>ranked.length?` · ${fmtInt.format(list.length-ranked.length)} sem classificação`:''}</span><p>Empates compartilham a posição.${key==='rating'?' Mínimo de 10 voos com rating válido.':''}</p></div>
       <label for="vpf2-rank-metric">Classificar por<select id="vpf2-rank-metric">${cols.map(k=>`<option value="${k}" ${k===key?'selected':''}>${esc(pilotMetrics[k].label)}${k==='rating'?' (mín. 10 voos avaliados)':''}</option>`).join('')}</select></label></div>`;
-    const search=`<div class="vpf2-rank-searchbar"><label for="vpf2-rank-search">${ico('magnifying-glass')}<input id="vpf2-rank-search" type="search" maxlength="120" autocomplete="off" placeholder="Buscar piloto" value="${esc(state.rankQuery)}" aria-label="Buscar piloto por nome"></label><span>${ico('chart-simple')} Selecione um piloto para conferir seu desempenho individual.</span></div>`;
+    const search=`<div class="vpf2-rank-searchbar"><label for="vpf2-rank-search">${ico('magnifying-glass')}<input id="vpf2-rank-search" type="search" maxlength="120" autocomplete="off" placeholder="Buscar piloto" value="${esc(state.rankQuery)}" aria-label="Buscar piloto por nome"></label><span>${ico('chart-simple')} Clique em <strong>Ver Performance</strong> ou em qualquer ponto da linha do piloto.</span></div>`;
     const extras=`<p class="vpf2-rank-footnote">Estrelas: uma a cada 100 horas acumuladas na VVX + VAX, independentemente dos filtros. A indicação D1 identifica uma estimativa baseada no histórico disponível, quando o total oficial do cadastro não está disponível.</p>`;
     return detailGrid([
       metricCard('Pilotos ativos no período',fmtInt.format(list.length),'Pilotos com decolagem registrada'),
