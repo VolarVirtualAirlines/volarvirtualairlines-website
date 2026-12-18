@@ -906,3 +906,54 @@
 #vpf2 .vpf2-ops-regularity-grid .vpf2-detail-card strong{font-size:clamp(20px,2vw,29px);overflow-wrap:anywhere}
 @media(max-width:900px){#vpf2 .vpf2-ops-regularity-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}}
 @media(max-width:550px){#vpf2 .vpf2-ops-day-highlights{grid-template-columns:1fr}#vpf2 .vpf2-ops-regularity-grid .vpf2-detail-card{padding:11px}}
+
+/* V2.11.3 — Evolução operacional: barras de voos + linhas de horas/distância */
+#vpf2 .vpf2-ops-mode-toggle{max-width:100%;flex-wrap:wrap}
+#vpf2 .vpf2-ops-mode-toggle button{white-space:nowrap}
+#vpf2 .vpf2-ops-combo-totals{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin:0 0 16px}
+#vpf2 .vpf2-ops-combo-total{--series:#63dce4;min-width:0;display:flex;flex-direction:column;gap:5px}
+#vpf2 .vpf2-ops-combo-total.is-hours{--series:#c6afff}
+#vpf2 .vpf2-ops-combo-total.is-distance{--series:#efd18d}
+#vpf2 .vpf2-ops-combo-total>div{display:flex;align-items:center;gap:8px;font-size:12px;color:#b8d0e3;font-weight:700}
+#vpf2 .vpf2-ops-combo-total i{display:block;width:18px;height:8px;background:var(--series);border-radius:2px;flex-shrink:0}
+#vpf2 .vpf2-ops-combo-total.is-hours i,#vpf2 .vpf2-ops-combo-total.is-distance i{height:0;border-top:3px solid var(--series);background:none;border-radius:0}
+#vpf2 .vpf2-ops-combo-total.is-distance i{border-top-style:dashed}
+#vpf2 .vpf2-ops-combo-total>strong{color:var(--series);font-size:clamp(19px,2.5vw,33px);line-height:1.15;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+#vpf2 .vpf2-ops-combo-total>small{font-size:11px;color:#a4bfd3;line-height:1.4}
+#vpf2 .vpf2-ops-combo-total>small.vpf2-ops-combo-mobile-scale{display:none}
+#vpf2 .vpf2-ops-combo-plot{grid-template-columns:auto minmax(0,1fr) auto;gap:10px;margin-top:30px;align-items:start}
+#vpf2 .vpf2-ops-combo-left,#vpf2 .vpf2-ops-combo-right{min-width:0}
+#vpf2 .vpf2-ops-combo-right{display:flex;gap:14px}
+#vpf2 .vpf2-ops-combo-axis{position:relative;color:#63dce4;font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right;min-width:36px}
+#vpf2 .vpf2-ops-combo-axis.is-hours{color:#c6afff;min-width:52px}
+#vpf2 .vpf2-ops-combo-axis.is-distance{color:#efd18d;min-width:78px}
+#vpf2 .vpf2-ops-combo-axis-title{position:absolute;top:-21px;right:0;font-size:10px;font-weight:750;line-height:1;white-space:nowrap}
+#vpf2 .vpf2-ops-combo-axis-ticks{height:var(--plot-height);display:flex;flex-direction:column;justify-content:space-between;align-items:flex-end;font-size:11px;line-height:1}
+#vpf2 .vpf2-ops-combo-scroll{padding-top:3px;margin-top:-3px;padding-bottom:8px}
+#vpf2 .vpf2-ops-combo-inner{width:100%;min-width:0}
+#vpf2 .vpf2-ops-combo-columns,#vpf2 .vpf2-ops-combo-years{display:grid;grid-template-columns:repeat(var(--bucket-count),minmax(0,1fr));gap:0}
+#vpf2 .vpf2-ops-combo-columns{position:relative}
+#vpf2 .vpf2-ops-combo-columns>.vpf2-pilot-bar{width:100%;min-width:0;padding:0 2px}
+#vpf2 .vpf2-ops-combo-columns .vpf2-pilot-bar-fill{opacity:.78}
+#vpf2 .vpf2-ops-combo-columns .vpf2-pilot-bar[aria-pressed="true"] .vpf2-pilot-bar-fill{opacity:1}
+#vpf2 .vpf2-ops-combo-lines{position:absolute;inset:0 0 auto;width:100%;height:var(--plot-height);overflow:visible;z-index:2;pointer-events:none;fill:none}
+#vpf2 .vpf2-ops-combo-path-shadow{stroke:#0d2234;stroke-width:5;stroke-linejoin:round;stroke-linecap:round;fill:none}
+#vpf2 .vpf2-ops-combo-path{stroke-width:2.6;stroke-linejoin:round;stroke-linecap:round;fill:none}
+#vpf2 .vpf2-ops-combo-path.is-hours{stroke:#c6afff}
+#vpf2 .vpf2-ops-combo-path.is-distance{stroke:#efd18d;stroke-dasharray:7 4}
+#vpf2 .vpf2-ops-combo-point{position:absolute;left:50%;bottom:var(--point-y);transform:translate(-50%,50%);z-index:3;pointer-events:none;width:7px;height:7px;border:1px solid #11263b;border-radius:50%;background:#c6afff;box-shadow:0 0 0 1px #11263b}
+#vpf2 .vpf2-ops-combo-point.is-distance{background:#efd18d;border-radius:1px;transform:translate(-50%,50%) rotate(45deg);width:6px;height:6px}
+#vpf2 .vpf2-ops-combo-point.is-partial{background:#11263b;border-color:#c6afff}
+#vpf2 .vpf2-ops-combo-point.is-partial.is-distance{border-color:#efd18d}
+#vpf2 .vpf2-ops-combo-years>span{border-top:1px solid #496579;text-align:center;color:#91bcce;margin:5px 3px 0;padding-top:4px;font-size:11px;font-weight:700}
+#vpf2 .vpf2-ops-combo-caption{display:flex;gap:3px 12px;flex-wrap:wrap;color:#a2bdcf;font-size:11px;line-height:1.5;margin-top:6px}
+@media(max-width:850px){#vpf2 .vpf2-ops-combo-right{gap:8px}#vpf2 .vpf2-ops-combo-plot{gap:6px}}
+@media(max-width:650px){
+  #vpf2 .vpf2-ops-combo-plot{grid-template-columns:auto minmax(0,1fr)}
+  #vpf2 .vpf2-ops-combo-right{display:none}
+  #vpf2 .vpf2-ops-combo-total>small.vpf2-ops-combo-mobile-scale{display:block}
+  #vpf2 .vpf2-ops-combo-totals{gap:8px}
+  #vpf2 .vpf2-ops-combo-total>strong{font-size:clamp(15px,4.3vw,24px)}
+  #vpf2 .vpf2-ops-combo-total>div{font-size:11px;gap:5px}
+  #vpf2 .vpf2-ops-combo-total>small{font-size:10px}
+}
