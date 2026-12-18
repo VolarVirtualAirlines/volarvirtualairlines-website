@@ -6,6 +6,7 @@
   'use strict';
   const root=document.getElementById('vpf2');if(!root)return;
   const $=id=>document.getElementById(id);
+  const dedicated=root.dataset?.mode==='individual';
   const API='https://volar-flight-history-sync.volarvirtualairlines.workers.dev/performance-v2';
   const fmt=new Intl.NumberFormat('pt-BR',{maximumFractionDigits:1});
   const fmtInt=new Intl.NumberFormat('pt-BR',{maximumFractionDigits:0});
@@ -348,7 +349,7 @@
         esc(`${num(n(p.distance_nm),1)} NM`),
         p.rating==null?'—':`<span title="${esc(fmtInt.format(n(p.rating_count))+' voos avaliados')}"${n(p.rating_count)<10?' class="vpf2-rating-insufficient"':''}>${esc(num(p.rating,2))}</span>`,
         starBadge(p),
-        `<button type="button" class="vpf2-pilot-performance-btn" data-pilot-open="${esc(p.id)}" aria-label="Ver performance de ${esc(pilotName(p))}" title="Ver performance de ${esc(pilotName(p))}">${ico('chart-simple')} <span>Ver Performance</span></button>`
+        `<a class="vpf2-pilot-performance-btn" href="${esc(pilotPageURL(p.id,detailContext()))}" target="_blank" rel="noopener noreferrer" aria-label="Ver performance de ${esc(pilotName(p))} em nova aba" title="Abrir performance individual em nova aba">${ico('chart-simple')} <span>Ver Performance</span> ${ico('arrow-up-right-from-square')}</a>`
       ];
       return `<tr class="vpf2-pilot-row" data-pilot-open="${esc(p.id)}">${values.map(v=>`<td>${v}</td>`).join('')}</tr>`;
     }).join('');
@@ -388,7 +389,7 @@
     const avg=totalRated?rated.reduce((a,p)=>a+n(p.rating_sum),0)/totalRated:null;
     const select=`<div class="vpf2-rank-controls"><div><span class="vpf2-rank-count">${fmtInt.format(ranked.length)} ${ranked.length===1?'piloto classificado':'pilotos classificados'}${list.length>ranked.length?` · ${fmtInt.format(list.length-ranked.length)} sem classificação`:''}</span><p>Empates compartilham a posição.${key==='rating'?' Mínimo de 10 voos com rating válido.':''}</p></div>
       <label for="vpf2-rank-metric">Classificar por<select id="vpf2-rank-metric">${cols.map(k=>`<option value="${k}" ${k===key?'selected':''}>${esc(pilotMetrics[k].label)}${k==='rating'?' (mín. 10 voos avaliados)':''}</option>`).join('')}</select></label></div>`;
-    const search=`<div class="vpf2-rank-searchbar"><label for="vpf2-rank-search">${ico('magnifying-glass')}<input id="vpf2-rank-search" type="search" maxlength="120" autocomplete="off" placeholder="Buscar piloto" value="${esc(state.rankQuery)}" aria-label="Buscar piloto por nome"></label><span>${ico('chart-simple')} Clique em <strong>Ver Performance</strong> ou em qualquer ponto da linha do piloto.</span></div>`;
+    const search=`<div class="vpf2-rank-searchbar"><label for="vpf2-rank-search">${ico('magnifying-glass')}<input id="vpf2-rank-search" type="search" maxlength="120" autocomplete="off" placeholder="Buscar piloto" value="${esc(state.rankQuery)}" aria-label="Buscar piloto por nome"></label><span>${ico('chart-simple')} Clique em <strong>Ver Performance</strong> ou na linha do piloto para abrir uma nova aba.</span></div>`;
     const extras=`<p class="vpf2-rank-footnote">Estrelas: uma a cada 100 horas acumuladas na VVX + VAX, independentemente dos filtros. A indicação D1 identifica uma estimativa baseada no histórico disponível, quando o total oficial do cadastro não está disponível.</p>`;
     return detailGrid([
       metricCard('Pilotos ativos no período',fmtInt.format(list.length),'Pilotos com decolagem registrada'),
@@ -398,71 +399,138 @@
       `<section class="vpf2-detail-panel vpf2-ranking-panel"><h3>${ico('trophy')} Pilot Leaderboard</h3>${select}${pilotPodium(ranked,key)}${search}<div id="vpf2-rank-list">${rankListMarkup(list)}</div>${extras}</section>`+
       `<section class="vpf2-detail-panel vpf2-hall-panel"><h3>${ico('award')} Hall of Excellence</h3><p>Destaques de ${esc(companyLabel())} · ${esc(periodCaption())}</p>${hallOfExcellence(list)}</section>`;
   }
-  // Painel individual: consulta somente no clique, cache curto por piloto/filtro.
+  // V2.9.0 — navegação nativa em nova aba, filtros compartilháveis por URL.
   const INDIVIDUAL_API=API+'/pilot',pilotDetailCache=new Map();
-  let individual=null;
+  let individual=null, dedicatedPilot=null;
   const detailContext=()=>({scope:state.scope,period:state.period,date:periodDate(),start:state.customStart,end:state.customEnd,caption:periodCaption(),company:companyLabel()});
+  function filterParams(context){
+    const q=new URLSearchParams({scope:context.scope,period:context.period});
+    if(context.period==='custom'){q.set('start',context.start);q.set('end',context.end);}
+    else if(context.period!=='all')q.set('date',context.date);
+    return q;
+  }
+  function pilotPageURL(id,context){
+    const q=filterParams(context);q.set('pilot_id',String(id));
+    return 'volar_individual_performance.html?'+q.toString();
+  }
+  function rankingPageURL(context){
+    const q=filterParams(context);q.set('topic','pilots');
+    return 'volar_performance_center_v2.html?'+q.toString();
+  }
   function individualURL(id,context){
-    const url=new URL(INDIVIDUAL_API);url.searchParams.set('pilot_id',id);
-    url.searchParams.set('scope',context.scope);url.searchParams.set('period',context.period);
-    if(context.period==='custom'){url.searchParams.set('start',context.start);url.searchParams.set('end',context.end);}
-    else if(context.period!=='all')url.searchParams.set('date',context.date);
-    return url.toString();
+    const q=filterParams(context);q.set('pilot_id',id);
+    return INDIVIDUAL_API+'?'+q.toString();
   }
   function renderPilotHeader(){
     if(!individual)return;
-    const p=individual.p,ex=pilotExperience(p);
-    $('vpf2-individual-heading').innerHTML=`${avatar(p)}<div class="vpf2-individual-identity"><h2 id="vpf2-individual-title">${esc(pilotName(p))}</h2><p>${esc(individual.context.company)} · ${esc(individual.context.caption)}</p><div class="vpf2-individual-experience">${pilotMembership(p)}${starBadge(p)}${ex.minutes!==null?`<small>${esc(pilotDuration(ex.minutes))} acumuladas${ex.source==='D1'?' · D1':''}</small>`:''}</div></div>`;
+    const p=individual.p,ex=pilotExperience(p),name=pilotName(p);
+    const caption=dedicated&&state.period==='custom'&&!state.customApplied?'Selecione o período':individual.context.caption;
+    $('vpf2-individual-heading').innerHTML=`${avatar(p)}<div class="vpf2-individual-identity"><h2 id="vpf2-individual-title">${esc(name)}</h2><p>${esc(individual.context.company)} · ${esc(caption)}</p><div class="vpf2-individual-experience">${pilotMembership(p)}${starBadge(p)}${ex.minutes!==null?`<small>${esc(pilotDuration(ex.minutes))} acumuladas${ex.source==='D1'?' · D1':''}</small>`:''}</div></div>`;
+    if(dedicated)document.title=name+' | Volar Individual Performance Center';
     enrichAvatars();
   }
-  function clearIndividual(){
-    const old=individual;individual=null;old?.controller?.abort();
-    if(!old)return;
-    const target=old.trigger?.isConnected?old.trigger:Array.from(root.querySelectorAll('button[data-pilot-open]')).find(b=>b.dataset.pilotOpen===String(old.p.id));
-    target?.focus({preventScroll:true});
+  function updatePilotIdentity(data){
+    if(!dedicated||!dedicatedPilot||!individual)return;
+    if(typeof data?.summary?.name==='string'&&data.summary.name.trim())dedicatedPilot.name=data.summary.name.trim();
+    const roster=pilotRoster.get(dedicatedPilot.id);
+    const rosterName=[roster?.vvx,roster?.vax].map(p=>p?.fullname).find(x=>typeof x==='string'&&x.trim());
+    if(!dedicatedPilot.name&&rosterName)dedicatedPilot.name=rosterName.trim();
+    renderPilotHeader();
   }
-  function closePilotDialog(){
-    const dialog=$('vpf2-pilot-dialog');
-    if(dialog?.open)dialog.close();
-    if(individual)clearIndividual();
+  async function loadPilotHistoricalIdentity(){
+    // Fallback único quando o cadastro oficial não fornece as horas ou o vínculo.
+    const p=dedicatedPilot;if(!p)return;
+    const r=pilotRoster.get(p.id);
+    const official=rosterComplete&&r&&['vvx','vax'].filter(k=>r[k]).length>0&&['vvx','vax'].filter(k=>r[k]).every(k=>validMinutes(r[k].stats?.time)!==null);
+    if(official)return;
+    try{
+      const response=await fetch(API+'?scope=all&period=all',{cache:'no-store',signal:AbortSignal.timeout(20000),headers:{accept:'application/json'}});
+      if(!response.ok)return;
+      const data=await response.json();
+      const match=data.pilotRankings?.find(x=>String(x.id)===p.id);
+      if(match){p.historical_minutes=match.historical_minutes;p.historical_vvx=match.historical_vvx;p.historical_vax=match.historical_vax;if(!p.name)p.name=match.name;updatePilotIdentity();}
+    }catch{/* A experiência fica indisponível; as métricas do período continuam independentes. */}
   }
   async function loadPilotDetails(d){
     const body=$('vpf2-individual-body');
     if(individual!==d||!body)return;
     d.data=null;d.controller?.abort();const controller=new AbortController();d.controller=controller;
+    if(dedicated){state.loading=true;renderLoadingBar();body.setAttribute('aria-busy','true');}
     body.innerHTML='<div class="vpf2-pilot-state" role="status"><span class="vpf2-pilot-spinner"></span> Consultando o desempenho individual no D1…</div>';
     const url=individualURL(d.p.id,d.context);
     const memo=pilotDetailCache.get(url);
     if(memo&&Date.now()-memo.time<60000){
-      d.data=memo.data;renderPilotBody();return;
+      d.data=memo.data;updatePilotIdentity(d.data);renderPilotBody();
+      if(dedicated){state.loading=false;renderLoadingBar();body.setAttribute('aria-busy','false');}return;
     }
     let timedOut=false;
     const timer=setTimeout(()=>{timedOut=true;controller.abort();},20000);
     try{
       const r=await fetch(url,{signal:controller.signal,cache:'no-store',headers:{accept:'application/json'}});
-      if(!r.ok)throw Error(r.status===404?'O Worker publicado ainda não possui a consulta individual. Confira a versão V1.4.5.':`Consulta individual indisponível (HTTP ${r.status}).`);
+      if(!r.ok)throw Error(r.status===404?'O Worker publicado ainda não possui a consulta individual. Confira a versão V1.4.6.':`Consulta individual indisponível (HTTP ${r.status}).`);
       const data=await r.json();
       if(data?.pilot_id!==String(d.p.id)||data.scope!==d.context.scope||data.range?.period!==d.context.period||!data.summary||
          !Array.isArray(data.series)||!Array.isArray(data.routes)||!Array.isArray(data.aircraft))throw Error('Resposta individual incompleta da API.');
       if(individual!==d||d.controller!==controller)return;
       if(pilotDetailCache.size>=30)pilotDetailCache.delete(pilotDetailCache.keys().next().value);
-      pilotDetailCache.set(url,{data,time:Date.now()});d.data=data;renderPilotBody();
+      pilotDetailCache.set(url,{data,time:Date.now()});d.data=data;updatePilotIdentity(data);renderPilotBody();
     }catch(e){
       if(individual!==d||d.controller!==controller||e?.name==='AbortError'&&!timedOut)return;
       body.innerHTML=`<div class="vpf2-pilot-state vpf2-pilot-error" role="status"><p>${esc(timedOut?'A consulta excedeu o tempo de espera.':e?.message||'Consulta indisponível.')}</p><button type="button" class="vpf2-pilot-action" data-pilot-retry>${ico('rotate-right')} Tentar novamente</button></div>`;
-    }finally{clearTimeout(timer);}
+    }finally{clearTimeout(timer);if(dedicated&&individual===d&&d.controller===controller){state.loading=false;renderLoadingBar();body.setAttribute('aria-busy','false');}}
   }
-  function openPilot(id,trigger){
-    if(!Array.isArray(state.data?.pilotRankings)||state.loading)return;
-    const p=state.data.pilotRankings.find(v=>String(v.id)===String(id)),dialog=$('vpf2-pilot-dialog');
-    if(!p||!dialog)return;
-    if(individual)individual.controller?.abort();
-    individual={p,trigger,context:detailContext(),data:null,chartMode:'hours',year:'all',bucket:null,allRoutes:false,allAircraft:false,controller:null};
-    renderPilotHeader();
-    if(!dialog.open){trigger?.focus({preventScroll:true});dialog.showModal();}
-    $('vpf2-individual-close').focus({preventScroll:true});
-    $('vpf2-individual-body').scrollTop=0;
-    loadPilotDetails(individual);
+  function loadDedicatedPilot(){
+    if(!dedicatedPilot)return;
+    individual?.controller?.abort();
+    const body=$('vpf2-individual-body'),share=$('vpf2-pilot-share');
+    $('vpf2-pilot-share-status').hidden=true;
+    const pending=state.period==='custom'&&!state.customApplied;
+    individual={p:dedicatedPilot,context:detailContext(),data:null,chartMode:'hours',year:'all',bucket:null,allRoutes:false,allAircraft:false,controller:null};
+    renderFilters();
+    if(pending){
+      state.loading=false;renderLoadingBar();body.setAttribute('aria-busy','false');share.disabled=true;
+      renderPilotHeader();
+      body.innerHTML=note('Defina as duas datas e clique em Aplicar período para consultar a performance.');
+      return;
+    }
+    const url=pilotPageURL(dedicatedPilot.id,individual.context);
+    history.replaceState(null,'',url);
+    $('vpf2-pilot-back').href=rankingPageURL(individual.context);
+    share.disabled=false;
+    renderPilotHeader();loadPilotDetails(individual);
+  }
+  function readPageFilters(q){
+    const scope=q.get('scope'),period=q.get('period'),date=q.get('date');
+    if(['all','vvx','vax'].includes(scope))state.scope=scope;
+    if(['all','day','month','year','custom'].includes(period))state.period=period;
+    const validDay=x=>typeof x==='string'&&/^20\d{2}-\d{2}-\d{2}$/.test(x)&&x>='2020-01-01'&&Number.isFinite(Date.parse(x+'T12:00:00Z'))&&new Date(Date.parse(x+'T12:00:00Z')).toISOString().slice(0,10)===x;
+    if(state.period==='day'&&validDay(date)){state.day=date;state.month=date.slice(0,7);state.year=date.slice(0,4);}
+    if(state.period==='month'&&/^20\d{2}-(0[1-9]|1[0-2])$/.test(date||'')&&date>='2020-01'){state.month=date;state.year=date.slice(0,4);state.day=date===now.slice(0,7)?now:date+'-01';}
+    if(state.period==='year'&&/^20\d{2}$/.test(date||'')&&date>='2020'){state.year=date;state.month=date===now.slice(0,4)?now.slice(0,7):date+'-01';state.day=date===now.slice(0,4)?now:date+'-01-01';}
+    if(state.period==='custom'){
+      state.customStart=q.get('start')||state.customStart;state.customEnd=q.get('end')||state.customEnd;
+      state.customError=customDatesValid();state.customApplied=!state.customError;
+      if(validDay(state.customEnd)){state.day=state.customEnd;state.month=state.day.slice(0,7);state.year=state.day.slice(0,4);}
+    }
+  }
+  function initDedicatedPilot(){
+    const q=new URLSearchParams(location.search),id=q.get('pilot_id')||'';
+    if(!/^[A-Za-z0-9_-]{1,64}$/.test(id)){
+      $('vpf2-individual-heading').innerHTML='<div><h2>Selecione um piloto</h2><p>Abra a análise individual pelo ranking da Volar.</p></div>';
+      $('vpf2-filterbar').hidden=true;$('vpf2-individual-body').innerHTML=note('O link não contém um identificador de piloto válido.');return;
+    }
+    readPageFilters(q);
+    const lastYear=Math.max(Number(now.slice(0,4)),Number(state.year));
+    $('vpf2-year').innerHTML=Array.from({length:lastYear-2019},(_,i)=>lastYear-i).map(y=>`<option value="${y}">${y}</option>`).join('');
+    dedicatedPilot={id,name:null};
+    loadDedicatedPilot();updatePilotIdentity();
+    loadAvatars().catch(()=>{loadPilotHistoricalIdentity();});
+  }
+  async function copyPilotLink(){
+    const out=$('vpf2-pilot-share-status');
+    try{await navigator.clipboard.writeText(location.href);out.textContent='Link copiado!';}
+    catch{out.textContent='Copie o endereço na barra do navegador para compartilhar.';}
+    out.hidden=false;
   }
   const shortDate=d=>/^\d{4}-\d{2}-\d{2}$/.test(d||'')?d.slice(8,10)+'/'+d.slice(5,7):'—';
   function pilotBucketLabels(item,granularity,withYear){
@@ -637,6 +705,7 @@
   function renderFilters(){
     document.querySelectorAll('#vpf2-scopes button').forEach(x=>{const active=x.dataset.scope===state.scope;x.classList.toggle('is-active',active);x.setAttribute('aria-pressed',active);});
     document.querySelectorAll('#vpf2-periods button').forEach(x=>{const active=x.dataset.period===state.period;x.classList.toggle('is-active',active);x.setAttribute('aria-pressed',active);});
+    const ref=$('vpf2-reference-caption');if(ref)ref.htmlFor='vpf2-'+(state.period==='day'?'day':state.period==='year'?'year':'month');
     $('vpf2-month').hidden=state.period!=='month';$('vpf2-day').hidden=state.period!=='day';$('vpf2-year').hidden=state.period!=='year';
     $('vpf2-dateblock').hidden=state.period==='all'||state.period==='custom';$('vpf2-filterbar').classList.toggle('is-all-period',state.period==='all');$('vpf2-filterbar').classList.toggle('is-custom-period',state.period==='custom');renderCustomInputs();
     renderHistoryRange();
@@ -656,7 +725,8 @@
   }
   function render(){renderFilters();renderLoadingBar();renderNotice();renderKPIs();renderComparison();syncChartSelection();if(state.topic)renderDetail();}
   async function load(){
-    closePilotDialog();state.rankPage=1;
+    if(dedicated){loadDedicatedPilot();return;}
+    state.rankPage=1;
     state.chartSelection=null;
     if(state.period==='custom'&&!state.customApplied){
       ++state.sequence;abort?.abort();state.data=null;state.loading=false;state.error=null;state.errorKind=null;render();return;
@@ -695,7 +765,7 @@
       const min=data.availability?.first_flight?.slice(0,7),max=now.slice(0,7);
       if(min && /^\d{4}-\d{2}$/.test(min))$('vpf2-month').min=min;
       $('vpf2-month').max=max;
-      const firstYear=Number(data.availability?.first_flight?.slice(0,4))||Number(now.slice(0,4)),lastYear=Number(now.slice(0,4));
+      const firstYear=Math.min(Number(state.year),Number(data.availability?.first_flight?.slice(0,4))||Number(now.slice(0,4))),lastYear=Math.max(Number(state.year),Number(now.slice(0,4)));
       $('vpf2-year').innerHTML=Array.from({length:Math.max(1,lastYear-firstYear+1)},(_,i)=>lastYear-i).map(y=>`<option value="${y}">${y}</option>`).join('');
     }catch(e){if(sequence!==state.sequence || e?.name==='AbortError')return;state.error=String(e?.message||e).slice(0,220);state.errorKind=e?.kind||null;}
     finally{
@@ -708,20 +778,22 @@
     }
   }
   function openTopic(id){if(!modules[id])return;state.topic=id;$('vpf2-overview').hidden=true;renderDetail();$('vpf2-detail').scrollIntoView({behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth',block:'start'});}
-  function closeTopic(){closePilotDialog();state.topic=null;$('vpf2-detail').hidden=true;$('vpf2-overview').hidden=false;$('vpf2-overview').scrollIntoView({behavior:'smooth',block:'start'});}
+  function closeTopic(){state.topic=null;$('vpf2-detail').hidden=true;$('vpf2-overview').hidden=false;$('vpf2-overview').scrollIntoView({behavior:'smooth',block:'start'});}
   root.addEventListener('click',e=>{
     const point=e.target.closest('[data-chart-point]');
     if(point && root.contains(point)){
       state.chartSelection={series:point.dataset.chartPoint,index:Number(point.dataset.pointIndex)};
       syncChartSelection();return;
     }
-    const pilot=e.target.closest('[data-pilot-open]');
+    // O link usa navegação nativa: teclado, clique do meio e Ctrl+clique funcionam.
+    const pilot=e.target.closest('tr[data-pilot-open]');
     if(pilot&&root.contains(pilot)){
-      const focus=pilot.matches('button')?pilot:pilot.querySelector('button[data-pilot-open]');
-      openPilot(pilot.dataset.pilotOpen,focus);return;
+      if(e.target.closest('a,button,input,select'))return;
+      if(window.getSelection()?.toString())return;
+      pilot.querySelector('a.vpf2-pilot-performance-btn')?.click();return;
     }
     const b=e.target.closest('button');if(!b||!root.contains(b))return;
-    if(b.id==='vpf2-individual-close'){closePilotDialog();return;}
+    if(b.id==='vpf2-pilot-share'){copyPilotLink();return;}
     if(b.hasAttribute('data-pilot-retry')){if(individual)loadPilotDetails(individual);return;}
     if(b.dataset.rankPage){state.rankPage=Number(b.dataset.rankPage);refreshRankList(true);return;}
     if(b.dataset.pilotChartMode&&individual?.data){individual.chartMode=b.dataset.pilotChartMode;refreshIndividualChart('data-pilot-chart-mode',b.dataset.pilotChartMode);return;}
@@ -732,7 +804,7 @@
     if(b.id==='vpf2-custom-apply'){
       state.customStart=$('vpf2-custom-start').value;state.customEnd=$('vpf2-custom-end').value;
       state.customError=customDatesValid();if(state.customError){state.customApplied=false;load();return;}
-      state.customApplied=true;load();return;
+      state.customApplied=true;if(dedicated){state.day=state.customEnd;state.month=state.day.slice(0,7);state.year=state.day.slice(0,4);}load();return;
     }
     if(b.dataset.topic){openTopic(b.dataset.topic);return;}
     if(b.id==='vpf2-back'){closeTopic();return;}
@@ -746,7 +818,6 @@
   root.addEventListener('input',e=>{
     if(e.target.id==='vpf2-rank-search'){state.rankQuery=e.target.value;state.rankPage=1;refreshRankList();}
   });
-  $('vpf2-pilot-dialog')?.addEventListener('close',()=>{if(!$('vpf2-pilot-dialog').open)clearIndividual();});
   root.addEventListener('change',e=>{
     if(e.target.id==='vpf2-pilot-year'&&individual?.data){
       individual.year=e.target.value;individual.bucket=null;refreshIndividualChart();$('vpf2-pilot-year')?.focus({preventScroll:true});return;
@@ -755,9 +826,9 @@
       state.customStart=$('vpf2-custom-start').value;state.customEnd=$('vpf2-custom-end').value;
       state.customApplied=false;state.customError=null;load();return;
     }
-    if(e.target.id==='vpf2-month'){state.month=e.target.value||now.slice(0,7);load();}
-    if(e.target.id==='vpf2-day'){state.day=e.target.value||now;load();}
-    if(e.target.id==='vpf2-year'){state.year=e.target.value||now.slice(0,4);load();}
+    if(e.target.id==='vpf2-month'){state.month=e.target.value||now.slice(0,7);if(dedicated){state.year=state.month.slice(0,4);state.day=state.month===now.slice(0,7)?now:state.month+'-01';}load();}
+    if(e.target.id==='vpf2-day'){state.day=e.target.value||now;if(dedicated){state.month=state.day.slice(0,7);state.year=state.day.slice(0,4);}load();}
+    if(e.target.id==='vpf2-year'){state.year=e.target.value||now.slice(0,4);if(dedicated){state.month=state.year===now.slice(0,4)?now.slice(0,7):state.year+'-01';state.day=state.year===now.slice(0,4)?now:state.year+'-01-01';}load();}
     if(e.target.id==='vpf2-rank-metric'){state.rankingMetric=e.target.value;state.rankPage=1;renderDetail();$('vpf2-rank-metric')?.focus({preventScroll:true});}
   });
   async function loadAvatars(){
@@ -782,9 +853,19 @@
       const cursor=editing?search.selectionStart:null;
       renderDetail();
       if(editing){const next=$('vpf2-rank-search');next?.focus({preventScroll:true});if(cursor!=null)try{next.setSelectionRange(cursor,cursor);}catch{}}
-      if(individual)renderPilotHeader();
-    }else enrichAvatars();
+      
+    }else if(dedicated){updatePilotIdentity();loadPilotHistoricalIdentity();}
+    else enrichAvatars();
   }
   function enrichAvatars(){root.querySelectorAll('.vpf2-avatar[data-pilot-id]').forEach(el=>{if(el.querySelector('img'))return;const av=avatars.get(el.dataset.pilotId);if(!av)return;const img=document.createElement('img');img.alt='';img.loading='lazy';img.src='https://newsky.app/api/pilot/avatar/'+encodeURIComponent(av);img.onerror=()=>img.remove();el.appendChild(img);});}
-  renderTopics();load();loadAvatars().catch(()=>{});
+  if(dedicated){initDedicatedPilot();}
+  else{
+    const q=new URLSearchParams(location.search);
+    if(q.get('topic')==='pilots'){
+      readPageFilters(q);state.topic='pilots';$('vpf2-overview').hidden=true;
+      const lastYear=Math.max(Number(now.slice(0,4)),Number(state.year));
+      $('vpf2-year').innerHTML=Array.from({length:lastYear-2019},(_,i)=>lastYear-i).map(y=>`<option value="${y}">${y}</option>`).join('');
+    }
+    renderTopics();load();loadAvatars().catch(()=>{});
+  }
 })();
