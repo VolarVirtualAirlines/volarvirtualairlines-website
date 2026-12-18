@@ -757,6 +757,74 @@
     const minutes=opsKnown(b.minutes,b.with_minutes,pilotDuration),distance=opsKnown(b.distance_nm,b.with_distance,v=>num(v,1)+' NM');
     return `${pilotBucketLabels(b,granularity,false).full} · ${opsNumber(b.flights)} voos · ${minutes} · ${distance}`;
   }
+  // Combined view: each series has its own unit and scale. Flight columns
+  // share the exact grid with the data paths; future or unknown values break lines.
+  function opsComboFuture(b,data){
+    if(n(b.flights)>0)return false;
+    if(b.start>data.today)return true;
+    if(data.granularity==='hour'&&b.start===data.today){
+      const local=new Date(Date.now()-3*3600000);
+      return local.toISOString().slice(0,10)===data.today&&n(b.hour)>local.getUTCHours();
+    }
+    return false;
+  }
+  function opsComboValue(b,m,data){
+    if(opsComboFuture(b,data))return null;
+    if(n(b.flights)>0&&!n(b[m.coverage]))return null;
+    return Math.max(0,n(b[m.key]));
+  }
+  function opsComboText(b,key,data){
+    const m=opsMetrics[key],v=opsComboValue(b,m,data);
+    return v===null?'—':m.format(v);
+  }
+  function opsComboScales(visible){
+    const max=k=>Math.max(0,...visible.map(b=>Math.max(0,n(b[k]))));
+    const dist=max('distance_nm'),step=dist>=400?100:dist>=40?10:1;
+    return {flights:Math.max(4,Math.ceil(max('flights')/4)*4),hours:Math.max(60,Math.ceil(max('minutes')/60)*60),distance:Math.max(4,Math.ceil(dist/(step*4))*step*4)};
+  }
+  function opsComboPath(visible,m,scale,data){
+    let connected=false;
+    return visible.map((b,i)=>{
+      const v=opsComboValue(b,m,data);
+      if(v===null){connected=false;return '';}
+      const command=connected?'L':'M';
+      connected=true;
+      return command+((i+.5)*100).toFixed(2)+' '+(1000*(1-Math.min(1,v/scale))).toFixed(2);
+    }).filter(Boolean).join(' ');
+  }
+  function opsComboAxis(key,scale){
+    const label={flights:'Voos',hours:'Horas (h)',distance:'Distância (NM)'}[key];
+    const format=key==='hours'?v=>num(v/60,2).replace(/,00$/,'').replace(/(,\d)0$/,'$1'):v=>fmtInt.format(v);
+    return `<div class="vpf2-ops-combo-axis is-${key}" aria-label="${label}, escala de zero a ${esc(format(scale))}"><span class="vpf2-ops-combo-axis-title">${label}</span><div class="vpf2-ops-combo-axis-ticks" aria-hidden="true">${[1,.75,.5,.25,0].map(f=>`<span>${esc(format(scale*f))}</span>`).join('')}</div></div>`;
+  }
+  function opsCombinedChart(data,visible,groups){
+    const scales=opsComboScales(visible),view=operationsView;
+    const flights=visible.reduce((a,b)=>a+n(b.flights),0);
+    const series=['flights','hours','distance'].map(key=>{
+      const m=opsMetrics[key],sum=visible.reduce((a,b)=>a+n(b[m.key]),0),coverage=m.coverage?visible.reduce((a,b)=>a+n(b[m.coverage]),0):null;
+      const total=coverage!==null&&flights>0&&!coverage?'—':m.format(sum);
+      const detail=coverage!==null&&coverage<flights?`${opsNumber(coverage)} de ${opsNumber(flights)} voos com medição`:'';
+      return `<div class="vpf2-ops-combo-total is-${key}"><div><i aria-hidden="true"></i><span>${esc(m.label)}</span></div><strong>${esc(total)}</strong><small class="vpf2-ops-combo-mobile-scale">Escala: 0–${esc(m.format(scales[key]))}</small>${detail?`<small>${esc(detail)}</small>`:''}</div>`;
+    }).join('');
+    const lineData=['hours','distance'].map(key=>({key,path:opsComboPath(visible,opsMetrics[key],scales[key],data)})).filter(x=>x.path);
+    // Paint both outlines first, so the lavender line remains visible
+    // between the gold dashes when values coincide in normalized space.
+    const paths=lineData.map(({key,path})=>`<path class="vpf2-ops-combo-path-shadow is-${key}" d="${path}" vector-effect="non-scaling-stroke"/>`).join('')+
+      lineData.map(({key,path})=>`<path class="vpf2-ops-combo-path is-${key}" d="${path}" vector-effect="non-scaling-stroke"/>`).join('');
+    const bars=visible.map((b)=>{
+      const v=Math.max(0,n(b.flights)),labels=pilotBucketLabels(b,data.granularity,false),future=opsComboFuture(b,data);
+      const label=`${labels.full} · ${opsMetrics.flights.format(v)} · ${opsComboText(b,'hours',data)} · ${opsComboText(b,'distance',data)}`+(future?' · Data futura':'')+(v>0&&(n(b.with_minutes)<v||n(b.with_distance)<v)?' · Medições ausentes':'');
+      const points=['hours','distance'].map(key=>{
+        const m=opsMetrics[key],y=opsComboValue(b,m,data);
+        return y===null?'':`<span aria-hidden="true" class="vpf2-ops-combo-point is-${key}${v>0&&n(b[m.coverage])<v?' is-partial':''}" style="--point-y:${(Math.min(1,y/scales[key])*100).toFixed(3)}%"></span>`;
+      }).join('');
+      return `<button type="button" data-ops-bucket="${esc(b.key)}" class="vpf2-pilot-bar ${v===0?'is-zero':''} ${future?'is-future':''}" aria-pressed="${view.bucket===b.key}" aria-label="${esc(label)}" title="${esc(label)}"><span class="vpf2-pilot-bar-track"><span class="vpf2-pilot-bar-fill" style="--bar-height:${(v/scales.flights*100).toFixed(3)}%"></span>${points}</span><span class="vpf2-pilot-bar-label">${esc(labels.short)}</span></button>`;
+    }).join('');
+    const years=groups.some(g=>g.title)?`<div class="vpf2-ops-combo-years">${groups.map(g=>`<span style="grid-column:span ${g.items.length}">${esc(g.title)}</span>`).join('')}</div>`:'';
+    const hint=`<div class="vpf2-ops-combo-caption"><span>Escalas independentes por unidade. Compare a evolução, não a altura entre séries.</span><span>Linhas interrompidas quando não há medição ou o intervalo é futuro.</span>${visible.some(b=>n(b.flights)>0&&['with_minutes','with_distance'].some(k=>n(b[k])>0&&n(b[k])<n(b.flights)))?'<span>Pontos vazados: medição parcial.</span>':''}</div>`;
+    const plot=visible.length?`<div class="vpf2-pilot-barplot vpf2-ops-barplot vpf2-ops-combo-plot is-flights" aria-label="Gráfico combinado de voos, horas e distância"><div class="vpf2-ops-combo-left">${opsComboAxis('flights',scales.flights)}</div><div class="vpf2-pilot-chart-scroll vpf2-ops-combo-scroll"><div class="vpf2-ops-combo-inner" style="--bucket-count:${visible.length};min-width:${Math.max(240,visible.length*(data.granularity==='week'?58:36))}px"><div class="vpf2-ops-combo-columns">${bars}<svg class="vpf2-ops-combo-lines" viewBox="0 0 ${visible.length*100} 1000" preserveAspectRatio="none" aria-hidden="true" focusable="false">${paths}</svg></div>${years}</div></div><div class="vpf2-ops-combo-right">${opsComboAxis('hours',scales.hours)}${opsComboAxis('distance',scales.distance)}</div></div>`:'<p class="vpf2-pilot-empty">Nenhum intervalo disponível.</p>';
+    return `<div class="vpf2-ops-combo-totals">${series}</div>${plot}${hint}`;
+  }
   function operationsChart(data){
     const view=operationsView,mode=opsMetrics[view.mode]||opsMetrics.flights,allYears=data.range.period==='all';
     const monthly=data.granularity==='month',years=[...new Set(data.series.map(b=>b.year).filter(Boolean))];
@@ -770,18 +838,18 @@
       if(!groups.length||groups.at(-1).title!==title)groups.push({title,items:[]});
       groups.at(-1).items.push(b);
     }
-    const controls=`<div class="vpf2-pilot-chart-controls"><div class="vpf2-pilot-toggle" role="group" aria-label="Indicador operacional">${Object.entries(opsMetrics).map(([key,m])=>`<button type="button" data-ops-mode="${key}" class="${view.mode===key?'is-active':''}" aria-pressed="${view.mode===key}">${esc(m.label)}</button>`).join('')}</div>${allYears&&years.length>1?`<label>Ano do gráfico <select id="vpf2-ops-year"><option value="all"${view.year==='all'?' selected':''}>Todos os anos</option>${years.map(y=>`<option value="${esc(y)}"${view.year===y?' selected':''}>${esc(y)}</option>`).join('')}</select></label>`:''}</div>`;
-    const chart=`<div class="vpf2-pilot-barplot vpf2-ops-barplot is-${esc(view.mode)}" aria-label="Gráfico de ${esc(mode.label)}"><div class="vpf2-pilot-bar-axis" aria-hidden="true"><span>${esc(mode.format(peak))}</span><span>0</span></div><div class="vpf2-pilot-chart-scroll"><div class="vpf2-pilot-chart-groups">${groups.map(group=>`<div class="vpf2-pilot-chart-group" style="flex-basis:${Math.max(45,group.items.length*(data.granularity==='week'?58:36))}px;flex-grow:${group.items.length}"><div class="vpf2-pilot-chart-columns">${group.items.map(b=>{
+    const controls=`<div class="vpf2-pilot-chart-controls"><div class="vpf2-pilot-toggle vpf2-ops-mode-toggle" role="group" aria-label="Indicador operacional">${Object.entries({...opsMetrics,combined:{label:'Mesclar gráficos'}}).map(([key,m])=>`<button type="button" data-ops-mode="${key}" class="${view.mode===key?'is-active':''}" aria-pressed="${view.mode===key}">${esc(m.label)}</button>`).join('')}</div>${allYears&&years.length>1?`<label>Ano do gráfico <select id="vpf2-ops-year"><option value="all"${view.year==='all'?' selected':''}>Todos os anos</option>${years.map(y=>`<option value="${esc(y)}"${view.year===y?' selected':''}>${esc(y)}</option>`).join('')}</select></label>`:''}</div>`;
+    const chart=view.mode==='combined'?'':`<div class="vpf2-pilot-barplot vpf2-ops-barplot is-${esc(view.mode)}" aria-label="Gráfico de ${esc(mode.label)}"><div class="vpf2-pilot-bar-axis" aria-hidden="true"><span>${esc(mode.format(peak))}</span><span>0</span></div><div class="vpf2-pilot-chart-scroll"><div class="vpf2-pilot-chart-groups">${groups.map(group=>`<div class="vpf2-pilot-chart-group" style="flex-basis:${Math.max(45,group.items.length*(data.granularity==='week'?58:36))}px;flex-grow:${group.items.length}"><div class="vpf2-pilot-chart-columns">${group.items.map(b=>{
       const v=value(b),labels=pilotBucketLabels(b,data.granularity,false);
       const future=b.start>data.today&&!n(b.flights),unknown=mode.coverage&&n(b.flights)>0&&!n(b[mode.coverage]);
       const label=opsRangeDetail(b,data.granularity)+(future?' · Data futura':'')+(unknown?' · Medição indisponível':'');
       return `<button type="button" data-ops-bucket="${esc(b.key)}" class="vpf2-pilot-bar ${v===0?'is-zero':''} ${future?'is-future':''} ${unknown?'is-unknown':''}" aria-pressed="${view.bucket===b.key}" aria-label="${esc(label)}" title="${esc(label)}"><span class="vpf2-pilot-bar-track"><span class="vpf2-pilot-bar-fill" style="--bar-height:${(peak>0?v/peak*100:0).toFixed(3)}%"></span></span><span class="vpf2-pilot-bar-label">${esc(labels.short)}</span></button>`;
     }).join('')}</div>${group.title?`<div class="vpf2-pilot-chart-group-year">${esc(group.title)}</div>`:''}</div>`).join('')}</div></div></div>`;
     const selected=visible.find(b=>b.key===view.bucket);
-    const detail=selected?`<strong>${esc(pilotBucketLabels(selected,data.granularity,false).full)}</strong><span>${opsNumber(selected.flights)} voos</span><span>${esc(opsKnown(selected.minutes,selected.with_minutes,pilotDuration))}</span><span>${esc(opsKnown(selected.distance_nm,selected.with_distance,v=>num(v,1)+' NM'))}</span>${selected.start>data.today&&!n(selected.flights)?'<small>Data futura</small>':''}${n(selected.flights)>0&&(n(selected.with_minutes)<n(selected.flights)||n(selected.with_distance)<n(selected.flights))?'<small>Há medições ausentes neste intervalo.</small>':''}`:'<span>Selecione uma barra para consultar todos os indicadores do intervalo.</span>';
+    const detail=selected?`<strong>${esc(pilotBucketLabels(selected,data.granularity,false).full)}</strong><span>${opsNumber(selected.flights)} voos</span><span>${esc(view.mode==='combined'?opsComboText(selected,'hours',data):opsKnown(selected.minutes,selected.with_minutes,pilotDuration))}</span><span>${esc(view.mode==='combined'?opsComboText(selected,'distance',data):opsKnown(selected.distance_nm,selected.with_distance,v=>num(v,1)+' NM'))}</span>${(view.mode==='combined'?opsComboFuture(selected,data):selected.start>data.today&&!n(selected.flights))?'<small>Data futura</small>':''}${n(selected.flights)>0&&(n(selected.with_minutes)<n(selected.flights)||n(selected.with_distance)<n(selected.flights))?'<small>Há medições ausentes neste intervalo.</small>':''}`:'<span>Selecione uma barra para consultar todos os indicadores do intervalo.</span>';
     const unit={hour:'Por hora · Brasília',day:'Por dia · Brasília',week:'Semanas de 7 dias a partir da data inicial',month:'Por mês · Brasília'}[data.granularity];
     const totalLabel=coverage!==null&&flights>0&&!coverage?'—':mode.format(total);
-    return `<div class="vpf2-pilot-section-head"><div><h3>${ico('chart-column')} Evolução operacional</h3><p>${esc(unit||'Período selecionado')}</p></div>${controls}</div><div class="vpf2-pilot-chart-total"><strong>${esc(totalLabel)}</strong><span>${view.year==='all'?'No intervalo exibido':'No gráfico de '+esc(view.year)}${coverage!==null&&coverage<flights?' · '+opsNumber(coverage)+' de '+opsNumber(flights)+' voos com medição':''}</span></div>${visible.length?chart:'<p class="vpf2-pilot-empty">Nenhum intervalo disponível.</p>'}<div class="vpf2-pilot-bucket-info" role="status">${detail}</div>`;
+    return `<div class="vpf2-pilot-section-head"><div><h3>${ico('chart-column')} Evolução operacional</h3><p>${esc(unit||'Período selecionado')}</p></div>${controls}</div>${view.mode==='combined'?opsCombinedChart(data,visible,groups):`<div class="vpf2-pilot-chart-total"><strong>${esc(totalLabel)}</strong><span>${view.year==='all'?'No intervalo exibido':'No gráfico de '+esc(view.year)}${coverage!==null&&coverage<flights?' · '+opsNumber(coverage)+' de '+opsNumber(flights)+' voos com medição':''}</span></div>${visible.length?chart:'<p class="vpf2-pilot-empty">Nenhum intervalo disponível.</p>'}`}<div class="vpf2-pilot-bucket-info" role="status">${detail}</div>`;
   }
   function opsSummary(data){
     const s=data.summary,nKnown=n(s.with_delay),p=data.profiles.punctuality,ontime=opsCount(p,'ontime'),late=opsCount(p,'late');
@@ -1065,7 +1133,7 @@
     const b=e.target.closest('button');if(!b||!root.contains(b))return;
     if(b.id==='vpf2-pilot-share'){copyPilotLink();return;}
     if(b.hasAttribute('data-ops-retry')){loadOperations();return;}
-    if(b.dataset.opsMode&&operationsView.data&&Object.hasOwn(opsMetrics,b.dataset.opsMode)){operationsView.mode=b.dataset.opsMode;refreshOpsChart('data-ops-mode',b.dataset.opsMode);return;}
+    if(b.dataset.opsMode&&operationsView.data&&(Object.hasOwn(opsMetrics,b.dataset.opsMode)||b.dataset.opsMode==='combined')){operationsView.mode=b.dataset.opsMode;refreshOpsChart('data-ops-mode',b.dataset.opsMode);return;}
     if(b.dataset.opsBucket&&operationsView.data){operationsView.bucket=b.dataset.opsBucket;refreshOpsChart('data-ops-bucket',b.dataset.opsBucket);return;}
     if(b.dataset.landingPage){landingView.page=Number(b.dataset.landingPage);loadLandings();return;}
     if(b.hasAttribute('data-landing-retry')){loadLandings();return;}
