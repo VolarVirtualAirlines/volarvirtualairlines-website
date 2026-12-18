@@ -62,7 +62,7 @@
   const topics=[
     {id:'pilots',title:'Pilotos & Rankings',description:'Horas, voos, evolução e excelência por piloto.',icon:'trophy',accent:'#e4bf76',tag:'CLASSIFICAÇÕES & PRÊMIOS'},
     {id:'landings',title:'Qualidade dos Pousos',description:'FPM, força G, toque e penalidades.',icon:'plane-arrival',accent:'#a996f0',tag:'LANDING INTELLIGENCE'},
-    {id:'operations',title:'Operações de Voo',description:'Horas, distância, atrasos e combustível.',icon:'gauge-high',accent:'#5bdad6',tag:'FLIGHT OPERATIONS'},
+    {id:'operations',title:'Operações de Voo',description:'Evolução, horários de pico, pontualidade e perfil operacional.',icon:'gauge-high',accent:'#5bdad6',tag:'FLIGHT OPERATIONS'},
     {id:'fleet',title:'Frota & Aeronaves',description:'Modelos utilizados e produtividade operacional.',icon:'plane',accent:'#89bfff',tag:'FLEET INTELLIGENCE'},
     {id:'routes',title:'Rotas & Aeroportos',description:'Rotas mais voadas e seus indicadores.',icon:'route',accent:'#71dcb1',tag:'ROUTE INTELLIGENCE'},
     {id:'transport',title:'Passageiros & Carga',description:'Pessoas, volume de carga e tipo de voo.',icon:'people-group',accent:'#efbe88',tag:'TRANSPORT INTELLIGENCE'},
@@ -746,11 +746,135 @@
     $('vpf2-landing-dialog-body').innerHTML=`<h3 id="vpf2-landing-dialog-title">${esc(flightCode(row))} · Avaliação do pouso</h3><p>${esc(row.pilot_name||'—')} · ${esc(row.origin||'—')} → ${esc(row.destination||'—')} · ${esc(dateBR(row.departure_at)||'—')}</p><p>${esc(landingAircraft(row))}</p><div class="vpf2-landing-detail-quality is-${a.status}"><strong>${esc(a.quality)}</strong><span>${esc(a.statusLabel)}</span></div><p>${esc(flightFpm(row.fpm))} · ${esc(landingG(row.g))} · Dist. toque: ${landingValue(row.threshold_distance_m)===null?'—':fmtInt.format(row.threshold_distance_m)+' m'}</p><h4>Ocorrências registradas${a.penalty===null?'':` · ${fmtInt.format(a.penalty)}`}</h4>${a.raw.length?`<ul>${a.raw.map(x=>`<li>${esc(landingLabel(x))}${landingLabel(x)!==cleanLanding(x)?`<small>${esc(cleanLanding(x))}</small>`:''}</li>`).join('')}</ul>`:'<p>Nenhum detalhe de ocorrência armazenado.</p>'}`;
     if(!dialog.open)dialog.showModal();
   }
-  function operationsModule(){
-    const s=state.data.overview;
-    const hours=n(s.hours),avg=n(s.flights)?hours/n(s.flights):null;
-    return detailGrid([metricCard('Voos encerrados',fmtInt.format(n(s.flights)),'Sem voos em andamento'),metricCard('Horas voadas',duration(s.hours),'Duração informada pelo NewSky'),metricCard('Duração média',avg==null?'—':`${num(avg*60,0)} min`,'Por voo encerrado'),metricCard('Distância percorrida',`${fmtInt.format(n(s.distance_nm))} NM`,'Somatório histórico'),metricCard('Voos com atraso',fmtInt.format(n(s.delayed_flights)),`Em ${pct(s.delayed_flights,s.flights)} dos voos`),metricCard('Combustível utilizado',fmtInt.format(n(s.fuel)),'Unidade original do NewSky')])+
-      panel('Perfil dos voos',bars([['Voos de passageiros / outros',s.pax_flights],['Voos cargueiros',s.cargo_flights],['Partidas atrasadas',s.delayed_flights]],'#56d6d6'),'O status de voo encerrado é determinado pelo registro do NewSky no D1.');
+  // V2.11 — operational behaviour only; no duplicated pilot, fleet or route rankings.
+  const operationsView={data:null,controller:null,cache:new Map(),mode:'flights',year:'all',bucket:null};
+  const opsMetrics={flights:{label:'Voos',key:'flights',format:v=>fmtInt.format(v)+' voos'},hours:{label:'Horas',key:'minutes',coverage:'with_minutes',format:pilotDuration},distance:{label:'Distância',key:'distance_nm',coverage:'with_distance',format:v=>num(v,1)+' NM'}};
+  const opsWeekdays={'1':'Seg','2':'Ter','3':'Qua','4':'Qui','5':'Sex','6':'Sáb','0':'Dom'};
+  const opsCount=(rows,key)=>n(rows.find(x=>x.key===key)?.flights);
+  const opsNumber=v=>fmtInt.format(n(v));
+  function opsKnown(value,count,format){return n(count)>0?format(n(value)):'—';}
+  function opsRangeDetail(b,granularity){
+    const minutes=opsKnown(b.minutes,b.with_minutes,pilotDuration),distance=opsKnown(b.distance_nm,b.with_distance,v=>num(v,1)+' NM');
+    return `${pilotBucketLabels(b,granularity,false).full} · ${opsNumber(b.flights)} voos · ${minutes} · ${distance}`;
+  }
+  function operationsChart(data){
+    const view=operationsView,mode=opsMetrics[view.mode]||opsMetrics.flights,allYears=data.range.period==='all';
+    const monthly=data.granularity==='month',years=[...new Set(data.series.map(b=>b.year).filter(Boolean))];
+    const visible=data.series.filter(b=>!allYears||view.year==='all'||b.year===view.year);
+    const value=b=>n(b[mode.key]);
+    const total=visible.reduce((sum,b)=>sum+value(b),0),coverage=mode.coverage?visible.reduce((sum,b)=>sum+n(b[mode.coverage]),0):null;
+    const flights=visible.reduce((sum,b)=>sum+n(b.flights),0);
+    const peak=Math.max(0,...visible.map(value)),groups=[];
+    for(const b of visible){
+      const title=monthly&&(allYears||years.length>1)?b.year:'';
+      if(!groups.length||groups.at(-1).title!==title)groups.push({title,items:[]});
+      groups.at(-1).items.push(b);
+    }
+    const controls=`<div class="vpf2-pilot-chart-controls"><div class="vpf2-pilot-toggle" role="group" aria-label="Indicador operacional">${Object.entries(opsMetrics).map(([key,m])=>`<button type="button" data-ops-mode="${key}" class="${view.mode===key?'is-active':''}" aria-pressed="${view.mode===key}">${esc(m.label)}</button>`).join('')}</div>${allYears&&years.length>1?`<label>Ano do gráfico <select id="vpf2-ops-year"><option value="all"${view.year==='all'?' selected':''}>Todos os anos</option>${years.map(y=>`<option value="${esc(y)}"${view.year===y?' selected':''}>${esc(y)}</option>`).join('')}</select></label>`:''}</div>`;
+    const chart=`<div class="vpf2-pilot-barplot vpf2-ops-barplot is-${esc(view.mode)}" aria-label="Gráfico de ${esc(mode.label)}"><div class="vpf2-pilot-bar-axis" aria-hidden="true"><span>${esc(mode.format(peak))}</span><span>0</span></div><div class="vpf2-pilot-chart-scroll"><div class="vpf2-pilot-chart-groups">${groups.map(group=>`<div class="vpf2-pilot-chart-group" style="flex-basis:${Math.max(45,group.items.length*(data.granularity==='week'?58:36))}px;flex-grow:${group.items.length}"><div class="vpf2-pilot-chart-columns">${group.items.map(b=>{
+      const v=value(b),labels=pilotBucketLabels(b,data.granularity,false);
+      const future=b.start>data.today&&!n(b.flights),unknown=mode.coverage&&n(b.flights)>0&&!n(b[mode.coverage]);
+      const label=opsRangeDetail(b,data.granularity)+(future?' · Data futura':'')+(unknown?' · Medição indisponível':'');
+      return `<button type="button" data-ops-bucket="${esc(b.key)}" class="vpf2-pilot-bar ${v===0?'is-zero':''} ${future?'is-future':''} ${unknown?'is-unknown':''}" aria-pressed="${view.bucket===b.key}" aria-label="${esc(label)}" title="${esc(label)}"><span class="vpf2-pilot-bar-track"><span class="vpf2-pilot-bar-fill" style="--bar-height:${(peak>0?v/peak*100:0).toFixed(3)}%"></span></span><span class="vpf2-pilot-bar-label">${esc(labels.short)}</span></button>`;
+    }).join('')}</div>${group.title?`<div class="vpf2-pilot-chart-group-year">${esc(group.title)}</div>`:''}</div>`).join('')}</div></div></div>`;
+    const selected=visible.find(b=>b.key===view.bucket);
+    const detail=selected?`<strong>${esc(pilotBucketLabels(selected,data.granularity,false).full)}</strong><span>${opsNumber(selected.flights)} voos</span><span>${esc(opsKnown(selected.minutes,selected.with_minutes,pilotDuration))}</span><span>${esc(opsKnown(selected.distance_nm,selected.with_distance,v=>num(v,1)+' NM'))}</span>${selected.start>data.today&&!n(selected.flights)?'<small>Data futura</small>':''}${n(selected.flights)>0&&(n(selected.with_minutes)<n(selected.flights)||n(selected.with_distance)<n(selected.flights))?'<small>Há medições ausentes neste intervalo.</small>':''}`:'<span>Selecione uma barra para consultar todos os indicadores do intervalo.</span>';
+    const unit={hour:'Por hora · Brasília',day:'Por dia · Brasília',week:'Semanas de 7 dias a partir da data inicial',month:'Por mês · Brasília'}[data.granularity];
+    const totalLabel=coverage!==null&&flights>0&&!coverage?'—':mode.format(total);
+    return `<div class="vpf2-pilot-section-head"><div><h3>${ico('chart-column')} Evolução operacional</h3><p>${esc(unit||'Período selecionado')}</p></div>${controls}</div><div class="vpf2-pilot-chart-total"><strong>${esc(totalLabel)}</strong><span>${view.year==='all'?'No intervalo exibido':'No gráfico de '+esc(view.year)}${coverage!==null&&coverage<flights?' · '+opsNumber(coverage)+' de '+opsNumber(flights)+' voos com medição':''}</span></div>${visible.length?chart:'<p class="vpf2-pilot-empty">Nenhum intervalo disponível.</p>'}<div class="vpf2-pilot-bucket-info" role="status">${detail}</div>`;
+  }
+  function opsSummary(data){
+    const s=data.summary,nKnown=n(s.with_delay),p=data.profiles.punctuality,ontime=opsCount(p,'ontime'),late=opsCount(p,'late');
+    const cards=[
+      metricCard('Voos realizados',opsNumber(s.flights),'Encerrados com decolagem registrada'),
+      metricCard('Horas voadas',opsKnown(s.minutes,s.with_minutes,pilotDuration),opsNumber(s.with_minutes)+' voos com duração'),
+      metricCard('Distância percorrida',opsKnown(s.distance_nm,s.with_distance,v=>num(v,1)+' NM'),opsNumber(s.with_distance)+' voos com distância'),
+      metricCard('Duração média',s.avg_minutes==null?'—':pilotDuration(Math.round(n(s.avg_minutes))),'Por voo com duração registrada'),
+      metricCard('Média de voos por dia',s.avg_flights_per_day==null?'—':num(s.avg_flights_per_day,2),opsNumber(s.elapsed_days)+' dias decorridos no período'),
+      metricCard('Pontualidade',nKnown?pct(ontime,nKnown):'—',opsNumber(ontime)+' de '+opsNumber(nKnown)+' partidas avaliáveis'),
+      metricCard('Partidas atrasadas',nKnown?opsNumber(late):'—','Atraso superior a 15 minutos'),
+      metricCard('Combustível registrado',opsKnown(s.fuel,s.with_fuel,v=>num(v,1)),opsNumber(s.with_fuel)+' voos · unidade original NewSky')
+    ];
+    return `<div class="vpf2-detail-grid vpf2-ops-kpis">${cards.join('')}</div>`;
+  }
+  function opsPeakLabel(rows,label){
+    const valid=rows.filter(x=>x.key!=='unknown'),peak=Math.max(0,...valid.map(x=>n(x.flights)));
+    if(!peak)return 'Sem movimento registrado';
+    const winners=valid.filter(x=>n(x.flights)===peak),names=winners.map(x=>label(x.key));
+    return `${winners.length>1?'Picos: ':'Pico: '}${names.slice(0,3).join(' · ')}${names.length>3?' +'+(names.length-3):''} · ${opsNumber(peak)} voos`;
+  }
+  function opsProfilePlot(rows,label,hourly){
+    const valid=rows.filter(x=>x.key!=='unknown'),peak=Math.max(0,...valid.map(x=>n(x.flights))),unknown=opsCount(rows,'unknown');
+    return `<div class="vpf2-ops-profile-scroll"><div class="vpf2-ops-profile-plot ${hourly?'is-hourly':''}" role="img" aria-label="${esc(valid.map(x=>label(x.key)+': '+opsNumber(x.flights)+' voos').join('; '))}">${valid.map(x=>{
+      const count=n(x.flights),height=peak?count/peak*100:0,labelText=label(x.key);
+      return `<div class="vpf2-ops-profile-column" title="${esc(labelText+': '+opsNumber(count)+' voos')}"><div class="vpf2-ops-profile-track"><div class="vpf2-ops-profile-fill ${count===peak&&peak?'is-peak':''}" style="--height:${height.toFixed(2)}%"><span>${count?opsNumber(count):''}</span></div></div><small>${esc(labelText)}</small></div>`;
+    }).join('')}</div></div><div class="vpf2-ops-profile-peak">${ico('chart-simple')} ${esc(opsPeakLabel(rows,label))}</div>${unknown?`<small class="vpf2-ops-note">${opsNumber(unknown)} voos sem hora/dia válido.</small>`:''}`;
+  }
+  function opsDistribution(rows,labels,colors,denominator){
+    return `<div class="vpf2-ops-dist">${rows.map(x=>{
+      const count=n(x.flights),label=labels[x.key]||x.key,color=colors[x.key]||'#698399',width=denominator?count/denominator*100:0;
+      return `<div class="vpf2-ops-dist-row"><div><span>${esc(label)}</span><strong>${opsNumber(count)} <small>· ${denominator?num(width,1)+'%':'—'}</small></strong></div><div class="vpf2-ops-dist-track"><span style="width:${width.toFixed(2)}%;background:${color}"></span></div></div>`;
+    }).join('')}</div>`;
+  }
+  const opsProfileCard=(icon,title,caption,body)=>`<article class="vpf2-pilot-section vpf2-ops-profile-card"><h3>${ico(icon)} ${esc(title)}</h3><p>${esc(caption)}</p>${body}</article>`;
+  function opsProfiles(data){
+    const p=data.profiles,s=data.summary,total=n(s.flights),known=n(s.with_delay);
+    const punctualLabels={early:'Antecipadas',ontime:'Pontuais',late:'Atrasadas'},punctualColors={early:'#87bbee',ontime:'#65d6b0',late:'#e9b879'};
+    const colors={pax:'#54cbd4',cargo:'#ac97ee',other:'#e7c18a',lt60:'#58cfd4','60to120':'#73bce8','120to240':'#aa96ed',gte240:'#dbb67b',lt250:'#58cfd4','250to1000':'#73bce8','1000to2500':'#aa96ed',gte2500:'#dbb67b'};
+    const punctual=p.punctuality.filter(x=>x.key!=='unknown');
+    const punctualBody=`<div class="vpf2-ops-punctual-line"><strong>${known?pct(opsCount(p.punctuality,'ontime'),known):'—'}</strong><span>${opsNumber(known)} de ${opsNumber(total)} partidas avaliáveis</span></div><div class="vpf2-ops-punctual-track" aria-hidden="true">${punctual.map(x=>`<span style="width:${known?n(x.flights)/known*100:0}%;background:${punctualColors[x.key]}"></span>`).join('')}</div>${opsDistribution(punctual,punctualLabels,punctualColors,known)}<p class="vpf2-ops-note">Partidas sem dados: ${opsNumber(opsCount(p.punctuality,'unknown'))}. Atraso médio nas atrasadas: ${s.avg_late_min==null?'—':num(s.avg_late_min,1)+' min'}.</p>`;
+    return `<div class="vpf2-ops-section-title"><h3>Perfil operacional</h3></div><div class="vpf2-ops-profiles">${opsProfileCard('calendar-days','Dia da semana','Quantidade de voos por dia da semana',opsProfilePlot(p.weekdays,k=>opsWeekdays[k]||k,false))}${opsProfileCard('clock','Horário de pico','Distribuição das decolagens · Brasília',opsProfilePlot(p.takeoff_hours,k=>String(k).padStart(2,'0')+'h',true))}${opsProfileCard('gauge-high','Pontualidade das partidas','Tolerância de ±15 minutos · percentual sobre partidas avaliáveis',punctualBody)}${opsProfileCard('layer-group','Perfil dos voos','Composição por tipo de operação, em número de voos',opsDistribution(p.flight_types,{pax:'Passageiros',cargo:'Carga',other:'Outros tipos',unknown:'Não informado'},colors,total))}${opsProfileCard('timer','Perfil de duração','Distribuição por tempo de voo registrado',opsDistribution(p.duration,{lt60:'Menos de 1h','60to120':'1h a menos de 2h','120to240':'2h a menos de 4h',gte240:'4h ou mais',unknown:'Sem duração'},colors,total))}${opsProfileCard('globe','Alcance operacional','Distribuição por distância percorrida',opsDistribution(p.distance,{lt250:'Menos de 250 NM','250to1000':'250 a menos de 1.000 NM','1000to2500':'1.000 a menos de 2.500 NM',gte2500:'2.500 NM ou mais',unknown:'Sem distância'},colors,total))}</div>`;
+  }
+  function opsHighlights(data){
+    const h=data.highlights;
+    const tie=x=>n(x?.ties)>1?`<small>${opsNumber(x.ties)} empatados · primeiro cronologicamente</small>`:'';
+    const flight=(x,kind)=>x?`<strong>${esc(kind==='distance'?num(x.distance_nm,1)+' NM':pilotDuration(x.minutes))}</strong><b>${esc(flightCode(x))} · ${esc(x.origin||'—')} → ${esc(x.destination||'—')}</b><small>${esc(dateBR(x.dep_time_utc)||'—')}</small>${tie(x)}`:'<strong>—</strong><small>Sem medição disponível.</small>';
+    const day=(x,kind)=>x?`<strong>${esc(kind==='flights'?opsNumber(x.flights)+' voos':pilotDuration(x.minutes))}</strong><b>${esc(asBRDate(x.day))}</b>${tie(x)}`:'<strong>—</strong><small>Sem atividade disponível.</small>';
+    return `<div class="vpf2-ops-section-title"><h3>Destaques do período</h3></div><div class="vpf2-pilot-highlights vpf2-ops-highlights">${[
+      ['globe','Maior percurso',flight(h.longest_flight,'distance')],
+      ['clock','Voo mais longo',flight(h.longest_duration,'duration')],
+      ['plane-departure','Dia mais movimentado',day(h.peak_flights,'flights')],
+      ['calendar-check','Dia com mais horas',day(h.peak_hours,'hours')]
+    ].map(([icon,label,body])=>`<article class="vpf2-pilot-highlight"><h3>${ico(icon)} ${label}</h3>${body}</article>`).join('')}</div>`;
+  }
+  function operationsModule(){return `<div id="vpf2-ops-content" aria-busy="true"><div class="vpf2-pilot-state" role="status"><span class="vpf2-pilot-spinner"></span> Consultando inteligência operacional no D1…</div></div>`;}
+  function cancelOperationsRequest(){
+    operationsView.controller?.abort();operationsView.controller=null;operationsView.data=null;operationsView.bucket=null;operationsView.year='all';
+  }
+  function renderOperationsData(data){
+    const body=$('vpf2-ops-content');if(!body)return;
+    operationsView.data=data;
+    body.innerHTML=opsSummary(data)+(n(data.summary.flights)?'':note('Nenhum voo realizado para os filtros selecionados.'))+`<section class="vpf2-pilot-section vpf2-ops-evolution" id="vpf2-ops-chart">${operationsChart(data)}</section>`+opsProfiles(data)+opsHighlights(data)+`<p class="vpf2-ops-note">Fonte: histórico D1. Voos VVX/VAX encerrados, não excluídos e com decolagem registrada. Período pela data de partida em Brasília; horários de pico pela decolagem real. Durações, distâncias e combustível consideram medições positivas registradas; pontualidade usa o atraso informado pelo NewSky e horário planejado existente. Média diária divide pelos dias decorridos do intervalo, incluindo hoje.</p>`;
+    body.setAttribute('aria-busy','false');
+  }
+  function refreshOpsChart(attr,value){
+    if(!operationsView.data)return;
+    const el=$('vpf2-ops-chart');if(!el)return;
+    const scroll=el.querySelector('.vpf2-pilot-chart-scroll')?.scrollLeft||0;
+    el.innerHTML=operationsChart(operationsView.data);
+    const scroller=el.querySelector('.vpf2-pilot-chart-scroll');if(scroller)scroller.scrollLeft=scroll;
+    if(attr)Array.from(el.querySelectorAll(`[${attr}]`)).find(x=>x.getAttribute(attr)===value)?.focus({preventScroll:true});
+  }
+  async function loadOperations(){
+    if(state.topic!=='operations'||state.loading||state.error||!state.data)return;
+    const body=$('vpf2-ops-content');if(!body)return;
+    operationsView.controller?.abort();const controller=new AbortController();operationsView.controller=controller;operationsView.data=null;
+    const key=filterParams(detailContext()).toString(),cached=operationsView.cache.get(key);
+    if(cached&&Date.now()-cached.time<60000){renderOperationsData(cached.data);return;}
+    body.setAttribute('aria-busy','true');body.innerHTML='<div class="vpf2-pilot-state" role="status"><span class="vpf2-pilot-spinner"></span> Consultando inteligência operacional no D1…</div>';
+    let timedOut=false;const timer=setTimeout(()=>{timedOut=true;controller.abort();},20000);
+    try{
+      const r=await fetch(API+'/operations?'+key,{cache:'no-store',headers:{accept:'application/json'},signal:controller.signal});
+      if(!r.ok)throw Error(r.status===404||r.status===401?'A consulta precisa do Worker V1.4.8. Confira /health.':`Consulta indisponível (HTTP ${r.status}).`);
+      const data=await r.json();
+      if(operationsView.controller!==controller||state.topic!=='operations')return;
+      if(data?.scope!==state.scope||data.range?.period!==state.period||!data.summary||!data.highlights||!Array.isArray(data.series)||!['weekdays','takeoff_hours','flight_types','duration','distance','punctuality'].every(k=>Array.isArray(data.profiles?.[k])))throw Error('Resposta operacional incompleta.');
+      if(operationsView.cache.size>=30)operationsView.cache.delete(operationsView.cache.keys().next().value);
+      operationsView.cache.set(key,{data,time:Date.now()});renderOperationsData(data);
+    }catch(e){
+      if(operationsView.controller!==controller||state.topic!=='operations'||(e?.name==='AbortError'&&!timedOut))return;
+      body.innerHTML=`<div class="vpf2-pilot-state vpf2-pilot-error" role="status"><p>${esc(timedOut?'Tempo de consulta excedido.':e?.message||'Consulta indisponível.')}</p><button type="button" class="vpf2-pilot-action" data-ops-retry>${ico('rotate-right')} Tentar novamente</button></div>`;body.setAttribute('aria-busy','false');
+    }finally{clearTimeout(timer);}
   }
   function fleetModule(){
     const list=state.data.fleet||[],rows=list.map(x=>[esc(x.model),fmtInt.format(n(x.flights)),duration(x.hours),`${fmtInt.format(n(x.distance_nm))} NM`,fmtInt.format(n(x.aircraft)),x.rating==null?'—':num(x.rating,2)]);
@@ -797,6 +921,7 @@
     $('vpf2-detail-content').innerHTML=state.loading?note('Consultando os dados históricos do D1…'):state.error?note(state.error):!state.data?note('Aguardando dados.'):modules[state.topic]();
     $('vpf2-detail').hidden=false;enrichAvatars();
     if(state.topic==='landings'&&!state.loading&&!state.error&&state.data)loadLandings();
+    if(state.topic==='operations'&&!state.loading&&!state.error&&state.data)loadOperations();
   }
 
   function customDatesValid(){
@@ -848,7 +973,7 @@
   function render(){renderFilters();renderLoadingBar();renderNotice();renderKPIs();renderComparison();syncChartSelection();if(state.topic)renderDetail();}
   async function load(){
     if(dedicated){loadDedicatedPilot();return;}
-    cancelLandingRequest();landingView.page=1;
+    cancelLandingRequest();landingView.page=1;cancelOperationsRequest();
     state.rankPage=1;
     state.chartSelection=null;
     if(state.period==='custom'&&!state.customApplied){
@@ -901,7 +1026,7 @@
     }
   }
   function openTopic(id){if(!modules[id])return;state.topic=id;$('vpf2-overview').hidden=true;renderDetail();$('vpf2-detail').scrollIntoView({behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth',block:'start'});}
-  function closeTopic(){cancelLandingRequest();state.topic=null;$('vpf2-detail').hidden=true;$('vpf2-overview').hidden=false;$('vpf2-overview').scrollIntoView({behavior:'smooth',block:'start'});}
+  function closeTopic(){cancelLandingRequest();cancelOperationsRequest();state.topic=null;$('vpf2-detail').hidden=true;$('vpf2-overview').hidden=false;$('vpf2-overview').scrollIntoView({behavior:'smooth',block:'start'});}
   root.addEventListener('click',e=>{
     const point=e.target.closest('[data-chart-point]');
     if(point && root.contains(point)){
@@ -917,6 +1042,9 @@
     }
     const b=e.target.closest('button');if(!b||!root.contains(b))return;
     if(b.id==='vpf2-pilot-share'){copyPilotLink();return;}
+    if(b.hasAttribute('data-ops-retry')){loadOperations();return;}
+    if(b.dataset.opsMode&&operationsView.data&&Object.hasOwn(opsMetrics,b.dataset.opsMode)){operationsView.mode=b.dataset.opsMode;refreshOpsChart('data-ops-mode',b.dataset.opsMode);return;}
+    if(b.dataset.opsBucket&&operationsView.data){operationsView.bucket=b.dataset.opsBucket;refreshOpsChart('data-ops-bucket',b.dataset.opsBucket);return;}
     if(b.dataset.landingPage){landingView.page=Number(b.dataset.landingPage);loadLandings();return;}
     if(b.hasAttribute('data-landing-retry')){loadLandings();return;}
     if(b.dataset.landingDetail){openLandingDetail(b.dataset.landingDetail);return;}
@@ -947,6 +1075,7 @@
     if(e.target.id==='vpf2-rank-search'){state.rankQuery=e.target.value;state.rankPage=1;refreshRankList();}
   });
   root.addEventListener('change',e=>{
+    if(e.target.id==='vpf2-ops-year'&&operationsView.data){operationsView.year=e.target.value;operationsView.bucket=null;refreshOpsChart();$('vpf2-ops-year')?.focus({preventScroll:true});return;}
     if(e.target.id==='vpf2-landing-status'){landingView.status=e.target.value;landingView.page=1;loadLandings();return;}
     if(e.target.id==='vpf2-pilot-year'&&individual?.data){
       individual.year=e.target.value;individual.bucket=null;refreshIndividualChart();$('vpf2-pilot-year')?.focus({preventScroll:true});return;
