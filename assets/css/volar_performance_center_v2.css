@@ -884,3 +884,24 @@
 @media(max-width:1150px){#vpf2 .vpf2-ops-highlights{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:900px){#vpf2 .vpf2-ops-profiles{grid-template-columns:1fr}#vpf2 .vpf2-ops-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:550px){#vpf2 .vpf2-ops-profile-card{padding:13px}#vpf2 .vpf2-ops-kpis .vpf2-detail-card{padding:12px}#vpf2 .vpf2-ops-kpis .vpf2-detail-card strong{font-size:20px}#vpf2 .vpf2-ops-highlights{grid-template-columns:1fr}#vpf2 .vpf2-ops-barplot{--plot-height:150px}}
+
+/* V2.11.1 — Extremos e regularidade operacional */
+#vpf2 .vpf2-ops-highlights .vpf2-pilot-highlight{min-width:0}
+#vpf2 .vpf2-ops-aircraft{font-size:12px;line-height:1.45;font-weight:650;color:#b9d7e9;display:flex;align-items:baseline;gap:7px;overflow-wrap:anywhere}
+#vpf2 .vpf2-ops-aircraft i{color:var(--turq);flex-shrink:0;font-size:11px}
+#vpf2 .vpf2-ops-day-highlights{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+#vpf2 .vpf2-ops-regularity{margin-top:18px}
+#vpf2 .vpf2-ops-regularity-top{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap;margin:5px 0 10px}
+#vpf2 .vpf2-ops-regularity-top strong{color:var(--turq);font-weight:800;font-size:clamp(23px,2.6vw,35px)}
+#vpf2 .vpf2-ops-regularity-top>span{color:#a9c1d2;font-size:13px}
+#vpf2 .vpf2-ops-regularity-track{height:12px;background:#4c6075;border-radius:6px;overflow:hidden}
+#vpf2 .vpf2-ops-regularity-track>span{height:100%;display:block;background:linear-gradient(90deg,#258ca2,#64dce1)}
+#vpf2 .vpf2-ops-regularity-legend{display:flex;gap:16px;flex-wrap:wrap;margin:10px 0 16px}
+#vpf2 .vpf2-ops-regularity-legend>span{display:inline-flex;align-items:center;gap:6px;color:#acc6d7;font-size:11px}
+#vpf2 .vpf2-ops-regularity-legend i{height:9px;width:9px;display:inline-block;border-radius:3px;background:#5bd5dd}
+#vpf2 .vpf2-ops-regularity-legend>span:nth-child(2) i{background:#4c6075}
+#vpf2 .vpf2-ops-regularity-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:0}
+#vpf2 .vpf2-ops-regularity-grid .vpf2-detail-card{background:#162d40;padding:14px;min-width:0}
+#vpf2 .vpf2-ops-regularity-grid .vpf2-detail-card strong{font-size:clamp(20px,2vw,29px);overflow-wrap:anywhere}
+@media(max-width:900px){#vpf2 .vpf2-ops-regularity-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}}
+@media(max-width:550px){#vpf2 .vpf2-ops-day-highlights{grid-template-columns:1fr}#vpf2 .vpf2-ops-regularity-grid .vpf2-detail-card{padding:11px}}
