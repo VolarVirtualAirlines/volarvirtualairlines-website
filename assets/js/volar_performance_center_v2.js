@@ -619,11 +619,132 @@
     const prop=kind==='routes'?'allRoutes':'allAircraft';individual[prop]=!individual[prop];
     const el=$('vpf2-pilot-'+kind);if(el){el.innerHTML=individualBars(individual.data[kind],kind,individual[prop]);el.querySelector('[data-pilot-expand]')?.focus({preventScroll:true});}
   }
+  // V2.10 — Landing Leaderboard. API dedicada, posição global por filtro de
+  // companhia/período, busca e paginação no D1. Não consulta NewSky.
+  const landingView={page:1,search:'',status:'all',controller:null,timer:null,data:null,cache:new Map()};
+  const landingStatuses={all:'Todas as avaliações',excellent:'Excelência',penalty:'Com penalidades',unverified:'Não verificado'};
+  const landingValue=v=>v!==null&&v!==undefined&&v!==''&&Number.isFinite(Number(v))?Number(v):null;
+  const landingFpmFormat=new Intl.NumberFormat('pt-BR',{maximumFractionDigits:3});
+  const flightFpm=v=>landingValue(v)===null?'—':`−${landingFpmFormat.format(Math.abs(Number(v)))} FPM`;
+  const landingG=v=>landingValue(v)===null?'—':`${num(v,2)} G`;
+  const flightCode=x=>{
+    const c=String(x.airline||''),f=String(x.flight_number||'').trim();
+    return f?(f.toUpperCase().startsWith(c)?f:c+f):c+' —';
+  };
+  const landingTranslation=[
+    [/^(great touchdown|ótimo toque)\b/i,'Ótimo toque'],[/^good touchdown\b/i,'Bom toque'],[/^average touchdown\b/i,'Toque médio'],
+    [/^excellent touchdown\b/i,'Excelente toque'],[/^perfect touchdown\b/i,'Toque perfeito'],
+    [/^normal touchdown\b/i,'Toque normal'],[/^acceptable touchdown\b/i,'Toque aceitável'],
+    [/^uncomfortable touchdown\b/i,'Toque desconfortável'],[/^very hard touchdown\b/i,'Toque muito duro'],
+    [/^hard touchdown\b/i,'Toque duro'],[/^firm touchdown\b/i,'Toque firme'],[/^soft touchdown\b/i,'Toque suave'],
+    [/^dangerous touchdown\b/i,'Toque perigoso'],[/^(poor|bad) touchdown\b/i,'Toque ruim'],
+    [/^crash/i,'Acidente'],[/long landing|pouso longo/i,'Pouso longo'],[/short landing|pouso curto/i,'Pouso curto'],
+    [/off.centerline|centerline deviation|desvio do eixo/i,'Desvio do eixo'],[/bounce|bounced|ressalto/i,'Toque com ressalto'],
+    [/unstable approach|aproximação instável/i,'Aproximação instável']
+  ];
+  const cleanLanding=s=>String(s??'').replace(/<br\s*\/?>/gi,' · ').replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').trim();
+  function landingLabel(raw){const text=cleanLanding(raw);return landingTranslation.find(([re])=>re.test(text))?.[1]||text;}
+  function landingAssessment(x){
+    const raw=Array.isArray(x.issues)?x.issues.filter(v=>typeof v==='string'&&v.trim()):[];
+    let quality=landingLabel(x.quality)||'Avaliação indisponível';
+    // Recuperar a tradução do título original quando consta das ocorrências.
+    // Sem um título registrado, não inferir avaliação do NewSky por FPM/G.
+    if(['Avaliação indisponível','Avaliação não classificada'].includes(quality)){
+      const touch=raw.find(t=>/^(great|good|average|excellent|perfect|normal|acceptable|uncomfortable|very hard|hard|firm|soft|dangerous|poor|bad) touchdown\b/i.test(cleanLanding(t)));
+      if(touch)quality=landingLabel(touch);
+    }
+    const issues=[...new Set(raw.map(landingLabel).filter(t=>t&&t!==quality))];
+    const status=Object.hasOwn(landingStatuses,x.status)&&x.status!=='all'?x.status:'unverified';
+    const penalty=landingValue(x.penalties);
+    const statusLabel=landingStatuses[status];
+    const secondary=issues.length?issues.join(' · '):status==='penalty'?(penalty===null?'Com penalidades':`${fmtInt.format(penalty)} ${penalty===1?'penalidade registrada':'penalidades registradas'}`):status==='unverified'?'Não verificado':'';
+    return {quality,issues,raw,status,statusLabel,secondary,penalty};
+  }
+  function landingAircraft(x){
+    const name=String(x.aircraft_name||'').trim(),registration=String(x.aircraft_registration||'').trim();
+    return name?(registration&&!name.toUpperCase().includes(registration.toUpperCase())?registration+' - '+name:name):[registration,x.aircraft_icao].filter(Boolean).join(' - ')||'Aeronave não informada';
+  }
+  const landingRankBadge=pos=>`<span class="vpf2-landing-position ${pos===1?'is-gold':pos===2?'is-silver':pos===3?'is-bronze':''}">${fmtInt.format(pos)}º</span>`;
+  function landingRows(data){
+    const rows=data.rows||[];
+    const cols=['Pos.','Voo / companhia','Piloto','Rota / data','FPM','G-Force','Rating','Avaliação do pouso','Dist. toque'];
+    return `<div class="vpf2-table-wrap vpf2-landing-table-wrap"><table class="vpf2-landing-table"><colgroup>${cols.map(()=>'<col>').join('')}</colgroup><thead><tr>${cols.map(t=>`<th scope="col">${esc(t)}</th>`).join('')}</tr></thead><tbody>${rows.length?rows.map(x=>{
+      const a=landingAssessment(x),code=flightCode(x),aircraft=landingAircraft(x),route=`${x.origin||'—'} → ${x.destination||'—'}`,day=dateBR(x.departure_at)||'—';
+      const full=[a.quality,a.secondary,a.statusLabel,a.penalty===null?'Quantidade de penalidades não informada':`${fmtInt.format(a.penalty)} penalidade(s) identificada(s)`].filter(Boolean).join(' · ');
+      return `<tr><td>${landingRankBadge(x.position)}</td><td><div class="vpf2-landing-flight-line"><strong title="${esc(code)}">${esc(code)}</strong><span class="vpf2-landing-company ${x.airline==='VAX'?'is-vax':'is-vvx'}">${esc(x.airline)}</span></div><small class="vpf2-landing-ellipsis" title="${esc(aircraft)}">${esc(aircraft)}</small></td><td><div class="vpf2-landing-pilot">${avatar({id:x.pilot_id||'',name:x.pilot_name})}<span class="vpf2-landing-ellipsis" title="${esc(x.pilot_name||'Piloto não informado')}">${esc(x.pilot_name||'Piloto não informado')}</span></div></td><td><span class="vpf2-landing-ellipsis" title="${esc(route)}">${esc(route)}</span><small class="vpf2-landing-ellipsis">${esc(day)}</small></td><td>${esc(flightFpm(x.fpm))}</td><td>${esc(landingG(x.g))}</td><td>${landingValue(x.rating)===null?'—':esc(num(x.rating,2))}</td><td><button type="button" class="vpf2-landing-assessment is-${a.status}" data-landing-detail="${esc(x.id)}" title="${esc(full)}" aria-label="${esc('Ver avaliação de '+code+': '+full)}"><span class="vpf2-landing-ellipsis">${esc(a.quality)}</span>${a.secondary?`<small class="vpf2-landing-ellipsis">${esc(a.secondary)}</small>`:''}</button></td><td>${landingValue(x.threshold_distance_m)===null?'—':`${fmtInt.format(x.threshold_distance_m)} m`}</td></tr>`;
+    }).join(''):`<tr><td colspan="${cols.length}" class="vpf2-landing-empty">Nenhum pouso com FPM válido para os filtros selecionados.</td></tr>`}</tbody></table></div>`;
+  }
+  function landingPages(data){
+    const page=data.page,pages=data.pages,from=data.total?(page-1)*data.page_size+1:0,to=Math.min(page*data.page_size,data.total);
+    const wanted=[...new Set([1,page-1,page,page+1,pages].filter(x=>x>=1&&x<=pages))].sort((a,b)=>a-b);
+    let last=0;
+    const buttons=wanted.map(p=>{const dots=p-last>1?'<span class="vpf2-rank-page-ellipsis" aria-hidden="true">…</span>':'';last=p;return dots+`<button type="button" class="vpf2-rank-page-btn ${p===page?'is-active':''}" data-landing-page="${p}" ${p===page?'aria-current="page"':''} aria-label="Página ${p}">${p}</button>`;}).join('');
+    return `<div class="vpf2-rank-pagination"><span role="status" class="vpf2-rank-page-info">Exibindo ${from}–${to} de ${fmtInt.format(data.total)} pousos${data.total!==n(data.summary.ranked)?` · ${fmtInt.format(n(data.summary.ranked))} classificados no período`:''}</span>${pages>1?`<nav class="vpf2-rank-pages" aria-label="Páginas do ranking de pousos"><button type="button" class="vpf2-rank-page-btn" data-landing-page="${page-1}" aria-label="Página anterior"${page===1?' disabled':''}>${ico('chevron-left')}</button>${buttons}<button type="button" class="vpf2-rank-page-btn" data-landing-page="${page+1}" aria-label="Próxima página"${page===pages?' disabled':''}>${ico('chevron-right')}</button></nav>`:''}</div>`;
+  }
   function landingsModule(){
-    const s=state.data.overview,rows=(state.data.bestLandings||[]).map(x=>[esc(`${x.airline}${x.flight_number||''}`),esc(x.pilot_name||'—'),x.fpm==null?'—':`${fmtInt.format(n(x.fpm))} FPM`,x.g==null?'—':`${num(x.g,2)} G`,esc(x.quality||'Não avaliado'),esc(x.status==='excellent'?'Excelente':x.status==='penalty'?'Penalizado':'Não verificado')]);
-    return detailGrid([metricCard('Pousos com métricas',fmtInt.format(n(s.landings)),`Cobertura: ${pct(s.landings,s.flights)} dos voos`),metricCard('Média de toque',s.avg_fpm==null?'—':`${fmtInt.format(n(s.avg_fpm))} FPM`,'Somente registros com FPM'),metricCard('Força G média',s.avg_g==null?'—':`${num(s.avg_g,2)} G`,'Somente registros com G-Force'),metricCard('Toques excelentes',fmtInt.format(n(s.excellent)),'Classificação original NewSky'),metricCard('Pousos penalizados',fmtInt.format(n(s.penalized)),'Classificação original NewSky'),metricCard('Sem métricas',fmtInt.format(Math.max(0,n(s.flights)-n(s.landings))),'Cobertura ainda em ampliação')])+
-      panel('Pousos mais recentes com métricas',table(['Voo','Piloto','FPM','G-Force','Avaliação','Situação'],rows),'Até 20 voos do período selecionado. Sem inventar classificação a partir de FPM ou G-Force.')+
-      note('Voos sem telemetria de pouso continuam contabilizados nas operações, mas não na média de FPM e força G.');
+    return `<div id="vpf2-landing-summary"></div><section class="vpf2-detail-panel vpf2-landing-panel"><div class="vpf2-landing-head"><div><h3>${ico('trophy')} Landing Leaderboard</h3><p>Classificação por voo · menor módulo do FPM</p></div><span class="vpf2-landing-context">${esc(companyLabel())} · ${esc(periodCaption())}</span></div><div class="vpf2-landing-controls"><label class="vpf2-landing-search-label">${ico('magnifying-glass')}<input id="vpf2-landing-search" type="search" maxlength="120" autocomplete="off" placeholder="Buscar piloto, voo, aeronave ou aeroporto" value="${esc(landingView.search)}" aria-label="Buscar pousos"></label><label for="vpf2-landing-status">Avaliação<select id="vpf2-landing-status">${Object.entries(landingStatuses).map(([key,label])=>`<option value="${key}"${landingView.status===key?' selected':''}>${esc(label)}</option>`).join('')}</select></label></div><div id="vpf2-landing-results" aria-busy="true"><div class="vpf2-pilot-state" role="status"><span class="vpf2-pilot-spinner"></span> Consultando o ranking de pousos no D1…</div></div><p class="vpf2-landing-footnote">Posições mantidas na busca e nos filtros de avaliação. Desempates: G-Force mais próxima de 1,0 G e menor número de penalidades de pouso registradas. O D1 não guarda a quantidade de penalidades gerais; igualdade nos critérios disponíveis compartilha a posição.</p><dialog id="vpf2-landing-dialog" class="vpf2-landing-dialog" aria-labelledby="vpf2-landing-dialog-title"><div id="vpf2-landing-dialog-body"></div><button type="button" class="vpf2-pilot-action" id="vpf2-landing-dialog-close">Fechar</button></dialog></section>`;
+  }
+  function landingSummary(data){
+    const a=data.summary;
+    return `<div class="vpf2-detail-grid vpf2-landing-kpis">${[
+      metricCard('Pousos classificados',fmtInt.format(n(a.ranked)),`${fmtInt.format(n(a.analyzed))} com métricas · ${pct(a.analyzed,a.flights)} dos voos realizados`),
+      metricCard('FPM médio',flightFpm(a.avg_fpm),'Média do módulo do FPM válido'),
+      metricCard('G-Force média',landingG(a.avg_g),`${fmtInt.format(n(a.with_g))} medições de força G`),
+      metricCard('Pousos de excelência',fmtInt.format(n(a.excellent)),`${pct(a.excellent,a.analyzed)} dos pousos analisados`)
+    ].join('')}</div><p class="vpf2-landing-coverage">${fmtInt.format(n(a.penalized))} com penalidades · ${fmtInt.format(n(a.unverified))} não verificados · ${fmtInt.format(Math.max(0,n(a.analyzed)-n(a.ranked)))} sem FPM válido (fora do ranking) · ${fmtInt.format(Math.max(0,n(a.flights)-n(a.analyzed)))} voos sem métricas.</p>`;
+  }
+  function cancelLandingRequest(){
+    clearTimeout(landingView.timer);landingView.timer=null;
+    landingView.controller?.abort();landingView.controller=null;
+    landingView.data=null;
+    const dialog=$('vpf2-landing-dialog');if(dialog?.open)dialog.close();
+  }
+  function renderLandingData(data){
+    const results=$('vpf2-landing-results'),summary=$('vpf2-landing-summary');if(!results||!summary)return;
+    landingView.data=data;landingView.page=data.page;
+    summary.innerHTML=landingSummary(data);
+    results.innerHTML=landingRows(data)+landingPages(data);
+    results.setAttribute('aria-busy','false');enrichAvatars();
+  }
+  async function loadLandings(){
+    if(state.topic!=='landings'||state.loading||state.error||!state.data)return;
+    const result=$('vpf2-landing-results');if(!result)return;
+    clearTimeout(landingView.timer);landingView.timer=null;
+    landingView.controller?.abort();const controller=new AbortController();landingView.controller=controller;landingView.data=null;
+    const query=filterParams(detailContext());query.set('page',String(landingView.page));query.set('status',landingView.status);
+    if(landingView.search.trim())query.set('q',landingView.search.trim());
+    const key=query.toString(),url=API+'/landings?'+key;
+    const cached=landingView.cache.get(key);
+    if(cached&&Date.now()-cached.time<60000){renderLandingData(cached.data);return;}
+    result.setAttribute('aria-busy','true');
+    result.innerHTML='<div class="vpf2-pilot-state" role="status"><span class="vpf2-pilot-spinner"></span> Consultando o ranking de pousos no D1…</div>';
+    let timedOut=false;
+    const timer=setTimeout(()=>{timedOut=true;controller.abort();},20000);
+    try{
+      const res=await fetch(url,{headers:{accept:'application/json'},cache:'no-store',signal:controller.signal});
+      if(!res.ok)throw Error(res.status===401||res.status===404?'A consulta precisa do Worker V1.4.7. Confira a versão publicada.':`Consulta indisponível (HTTP ${res.status}).`);
+      const data=await res.json();
+      if(data?.scope!==state.scope||data.range?.period!==state.period||data.status!==landingView.status||data.search!==landingView.search.trim()||!Array.isArray(data.rows)||!data.summary||!Number.isInteger(data.page)||!Number.isInteger(data.pages)||data.page_size!==10)throw Error('Resposta incompleta do ranking.');
+      if(landingView.controller!==controller||state.topic!=='landings')return;
+      if(landingView.cache.size>=40)landingView.cache.delete(landingView.cache.keys().next().value);
+      landingView.cache.set(key,{data,time:Date.now()});renderLandingData(data);
+    }catch(e){
+      if(landingView.controller!==controller||state.topic!=='landings'||(e?.name==='AbortError'&&!timedOut))return;
+      result.innerHTML=`<div class="vpf2-pilot-state vpf2-pilot-error" role="status"><p>${esc(timedOut?'Tempo de consulta excedido.':e.message||'Consulta indisponível.')}</p><button type="button" class="vpf2-pilot-action" data-landing-retry>${ico('rotate-right')} Tentar novamente</button></div>`;
+      result.setAttribute('aria-busy','false');
+    }finally{clearTimeout(timer);}
+  }
+  function debounceLandingSearch(value){
+    landingView.search=value;landingView.page=1;cancelLandingRequest();
+    const result=$('vpf2-landing-results');if(result){result.setAttribute('aria-busy','true');result.innerHTML='<div class="vpf2-pilot-state" role="status">Pesquisando pousos…</div>';}
+    landingView.timer=setTimeout(loadLandings,320);
+  }
+  function openLandingDetail(id){
+    const row=landingView.data?.rows.find(x=>String(x.id)===String(id)),dialog=$('vpf2-landing-dialog');
+    if(!row||!dialog)return;
+    const a=landingAssessment(row);
+    $('vpf2-landing-dialog-body').innerHTML=`<h3 id="vpf2-landing-dialog-title">${esc(flightCode(row))} · Avaliação do pouso</h3><p>${esc(row.pilot_name||'—')} · ${esc(row.origin||'—')} → ${esc(row.destination||'—')} · ${esc(dateBR(row.departure_at)||'—')}</p><p>${esc(landingAircraft(row))}</p><div class="vpf2-landing-detail-quality is-${a.status}"><strong>${esc(a.quality)}</strong><span>${esc(a.statusLabel)}</span></div><p>${esc(flightFpm(row.fpm))} · ${esc(landingG(row.g))} · Dist. toque: ${landingValue(row.threshold_distance_m)===null?'—':fmtInt.format(row.threshold_distance_m)+' m'}</p><h4>Ocorrências registradas${a.penalty===null?'':` · ${fmtInt.format(a.penalty)}`}</h4>${a.raw.length?`<ul>${a.raw.map(x=>`<li>${esc(landingLabel(x))}${landingLabel(x)!==cleanLanding(x)?`<small>${esc(cleanLanding(x))}</small>`:''}</li>`).join('')}</ul>`:'<p>Nenhum detalhe de ocorrência armazenado.</p>'}`;
+    if(!dialog.open)dialog.showModal();
   }
   function operationsModule(){
     const s=state.data.overview;
@@ -675,6 +796,7 @@
     $('vpf2-detail-range').textContent=`${companyLabel().toUpperCase()} · ${periodCaption().toUpperCase()}`;
     $('vpf2-detail-content').innerHTML=state.loading?note('Consultando os dados históricos do D1…'):state.error?note(state.error):!state.data?note('Aguardando dados.'):modules[state.topic]();
     $('vpf2-detail').hidden=false;enrichAvatars();
+    if(state.topic==='landings'&&!state.loading&&!state.error&&state.data)loadLandings();
   }
 
   function customDatesValid(){
@@ -726,6 +848,7 @@
   function render(){renderFilters();renderLoadingBar();renderNotice();renderKPIs();renderComparison();syncChartSelection();if(state.topic)renderDetail();}
   async function load(){
     if(dedicated){loadDedicatedPilot();return;}
+    cancelLandingRequest();landingView.page=1;
     state.rankPage=1;
     state.chartSelection=null;
     if(state.period==='custom'&&!state.customApplied){
@@ -778,7 +901,7 @@
     }
   }
   function openTopic(id){if(!modules[id])return;state.topic=id;$('vpf2-overview').hidden=true;renderDetail();$('vpf2-detail').scrollIntoView({behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth',block:'start'});}
-  function closeTopic(){state.topic=null;$('vpf2-detail').hidden=true;$('vpf2-overview').hidden=false;$('vpf2-overview').scrollIntoView({behavior:'smooth',block:'start'});}
+  function closeTopic(){cancelLandingRequest();state.topic=null;$('vpf2-detail').hidden=true;$('vpf2-overview').hidden=false;$('vpf2-overview').scrollIntoView({behavior:'smooth',block:'start'});}
   root.addEventListener('click',e=>{
     const point=e.target.closest('[data-chart-point]');
     if(point && root.contains(point)){
@@ -794,6 +917,10 @@
     }
     const b=e.target.closest('button');if(!b||!root.contains(b))return;
     if(b.id==='vpf2-pilot-share'){copyPilotLink();return;}
+    if(b.dataset.landingPage){landingView.page=Number(b.dataset.landingPage);loadLandings();return;}
+    if(b.hasAttribute('data-landing-retry')){loadLandings();return;}
+    if(b.dataset.landingDetail){openLandingDetail(b.dataset.landingDetail);return;}
+    if(b.id==='vpf2-landing-dialog-close'){$('vpf2-landing-dialog')?.close();return;}
     if(b.hasAttribute('data-pilot-retry')){if(individual)loadPilotDetails(individual);return;}
     if(b.dataset.rankPage){state.rankPage=Number(b.dataset.rankPage);refreshRankList(true);return;}
     if(b.dataset.pilotChartMode&&individual?.data){individual.chartMode=b.dataset.pilotChartMode;refreshIndividualChart('data-pilot-chart-mode',b.dataset.pilotChartMode);return;}
@@ -816,9 +943,11 @@
     e.preventDefault();point.dispatchEvent(new MouseEvent('click',{bubbles:true}));
   });
   root.addEventListener('input',e=>{
+    if(e.target.id==='vpf2-landing-search'){debounceLandingSearch(e.target.value);return;}
     if(e.target.id==='vpf2-rank-search'){state.rankQuery=e.target.value;state.rankPage=1;refreshRankList();}
   });
   root.addEventListener('change',e=>{
+    if(e.target.id==='vpf2-landing-status'){landingView.status=e.target.value;landingView.page=1;loadLandings();return;}
     if(e.target.id==='vpf2-pilot-year'&&individual?.data){
       individual.year=e.target.value;individual.bucket=null;refreshIndividualChart();$('vpf2-pilot-year')?.focus({preventScroll:true});return;
     }
