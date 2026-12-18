@@ -834,3 +834,53 @@
 #vpf2 .vpf2-landing-dialog #vpf2-landing-dialog-close{margin-top:10px}
 @media(max-width:850px){#vpf2 .vpf2-landing-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:550px){#vpf2 .vpf2-landing-panel{padding:13px}#vpf2 .vpf2-landing-controls>label{flex:1 1 100%;min-width:0}#vpf2 .vpf2-landing-kpis .vpf2-detail-card{padding:12px}#vpf2 .vpf2-landing-kpis .vpf2-detail-card strong{font-size:20px}}
+
+/* V2.11.0 — Flight Operations Intelligence */
+#vpf2 .vpf2-ops-kpis{grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:18px}
+#vpf2 .vpf2-ops-kpis .vpf2-detail-card{min-width:0;padding:18px}
+#vpf2 .vpf2-ops-kpis .vpf2-detail-card strong{font-size:clamp(20px,2vw,30px);overflow-wrap:anywhere}
+#vpf2 .vpf2-ops-barplot{--plot-height:clamp(160px,17vw,280px)}
+#vpf2 .vpf2-ops-barplot.is-flights{--bar:#63dce4}
+#vpf2 .vpf2-ops-barplot.is-flights .vpf2-pilot-bar-fill{background:linear-gradient(to top,#307b96,var(--bar))}
+#vpf2 .vpf2-ops-barplot.is-hours{--bar:#baa4f7}
+#vpf2 .vpf2-ops-barplot.is-hours .vpf2-pilot-bar-fill{background:linear-gradient(to top,#7460c2,var(--bar))}
+#vpf2 .vpf2-ops-barplot.is-distance{--bar:#efd18d}
+#vpf2 .vpf2-ops-barplot.is-distance .vpf2-pilot-bar-fill{background:linear-gradient(to top,#a1783e,var(--bar))}
+#vpf2 .vpf2-ops-barplot .vpf2-pilot-bar-fill{max-width:58px}
+#vpf2 .vpf2-ops-barplot .vpf2-pilot-bar.is-zero .vpf2-pilot-bar-fill{background:#557084}
+#vpf2 .vpf2-ops-barplot .vpf2-pilot-bar.is-future .vpf2-pilot-bar-fill{background:#3c4a5a;opacity:.45}
+#vpf2 .vpf2-ops-barplot .vpf2-pilot-bar.is-future .vpf2-pilot-bar-label{opacity:.55}
+#vpf2 .vpf2-ops-barplot .vpf2-pilot-bar.is-unknown .vpf2-pilot-bar-fill{background:#e3b978;opacity:.85}
+#vpf2 .vpf2-ops-section-title{margin:22px 0 12px}
+#vpf2 .vpf2-ops-section-title h3{font-size:19px;font-weight:800;color:var(--turq);margin:0}
+#vpf2 .vpf2-ops-profiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+#vpf2 .vpf2-ops-profile-card{margin:0;min-width:0;padding:18px}
+#vpf2 .vpf2-ops-profile-card>h3{font-size:16px;font-weight:800;margin:0 0 5px;color:#e6f2fb}
+#vpf2 .vpf2-ops-profile-card>h3 i{color:var(--turq);margin-right:6px}
+#vpf2 .vpf2-ops-profile-card>p{font-size:12px;line-height:1.5;color:var(--muted);margin:0 0 13px}
+#vpf2 .vpf2-ops-profile-scroll{overflow-x:auto;scrollbar-color:#39546b #102136;padding-bottom:4px}
+#vpf2 .vpf2-ops-profile-plot{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;padding-top:20px}
+#vpf2 .vpf2-ops-profile-plot.is-hourly{grid-template-columns:repeat(24,minmax(22px,1fr));min-width:620px;gap:4px}
+#vpf2 .vpf2-ops-profile-column{text-align:center;min-width:0}
+#vpf2 .vpf2-ops-profile-track{height:112px;border-bottom:1px solid #486479;display:flex;align-items:flex-end;justify-content:center;background:repeating-linear-gradient(to top,transparent 0,transparent calc(25% - 1px),#264155 25%)}
+#vpf2 .vpf2-ops-profile-fill{position:relative;width:80%;max-width:44px;min-height:2px;height:var(--height);border-radius:4px 4px 0 0;background:linear-gradient(to top,#287a92,#55ced7)}
+#vpf2 .vpf2-ops-profile-fill.is-peak{background:linear-gradient(to top,#b18a4a,#f1d38c)}
+#vpf2 .vpf2-ops-profile-fill>span{position:absolute;bottom:100%;left:50%;transform:translateX(-50%);font-size:10px;color:#e1f2fa;white-space:nowrap;padding-bottom:2px;font-variant-numeric:tabular-nums}
+#vpf2 .vpf2-ops-profile-column>small{font-size:10px;color:#a2bdcf;display:block;margin-top:7px;white-space:nowrap}
+#vpf2 .vpf2-ops-profile-peak{display:flex;align-items:center;gap:7px;color:#efd18d;font-size:12px;font-weight:700;margin-top:12px;line-height:1.4}
+#vpf2 .vpf2-ops-dist{display:grid;gap:13px;margin-top:15px}
+#vpf2 .vpf2-ops-dist-row{display:grid;gap:6px}
+#vpf2 .vpf2-ops-dist-row>div:first-child{display:flex;justify-content:space-between;align-items:baseline;gap:9px;flex-wrap:wrap;color:#dce9f4;font-size:12px}
+#vpf2 .vpf2-ops-dist-row strong{color:#edf6fd;font-variant-numeric:tabular-nums;white-space:nowrap;font-size:12px}
+#vpf2 .vpf2-ops-dist-row small{color:#a9c1d2;font-size:11px;font-weight:400}
+#vpf2 .vpf2-ops-dist-track,#vpf2 .vpf2-ops-punctual-track{display:flex;overflow:hidden;background:#263b50;border-radius:5px;height:8px}
+#vpf2 .vpf2-ops-dist-track>span,#vpf2 .vpf2-ops-punctual-track>span{display:block;height:100%}
+#vpf2 .vpf2-ops-punctual-track{height:12px}
+#vpf2 .vpf2-ops-punctual-line{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:8px;margin:4px 0 10px}
+#vpf2 .vpf2-ops-punctual-line strong{color:#65d6b0;font-size:clamp(23px,2.5vw,34px);font-weight:800}
+#vpf2 .vpf2-ops-punctual-line span{font-size:12px;color:#a9c1d2}
+#vpf2 .vpf2-ops-highlights{grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+#vpf2 .vpf2-ops-note,#vpf2 .vpf2-ops-profile-card>p.vpf2-ops-note{font-size:11px;color:#9eb9cd;line-height:1.6;margin:13px 0 0;display:block}
+@media(max-width:1150px){#vpf2 .vpf2-ops-highlights{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:900px){#vpf2 .vpf2-ops-profiles{grid-template-columns:1fr}#vpf2 .vpf2-ops-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:550px){#vpf2 .vpf2-ops-profile-card{padding:13px}#vpf2 .vpf2-ops-kpis .vpf2-detail-card{padding:12px}#vpf2 .vpf2-ops-kpis .vpf2-detail-card strong{font-size:20px}#vpf2 .vpf2-ops-highlights{grid-template-columns:1fr}#vpf2 .vpf2-ops-barplot{--plot-height:150px}}
