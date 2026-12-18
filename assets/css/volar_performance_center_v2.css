@@ -560,3 +560,120 @@
   #vpf2 .vpf2-hall-winners{grid-column:2;align-items:flex-start;text-align:left}
   #vpf2 .vpf2-hall-winner{justify-content:flex-start}
 }
+
+/* V2.8 — ranking paginado e análise individual. Escopo restrito a #vpf2. */
+#vpf2 .vpf2-rank-searchbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:8px 0 14px}
+#vpf2 .vpf2-rank-searchbar label{display:flex;align-items:center;gap:10px;flex:0 1 320px;max-width:100%;padding:9px 12px;min-height:42px;border:1px solid #35536a;border-radius:8px;background:#10283b;color:#86b5c8}
+#vpf2 .vpf2-rank-searchbar input{width:100%;min-width:0;background:none;border:0;color:var(--ink);outline:none;font-size:13px}
+#vpf2 .vpf2-rank-searchbar label:focus-within{outline:2px solid var(--turq);outline-offset:2px}
+#vpf2 .vpf2-rank-searchbar input::placeholder{color:#8aa9bf}
+#vpf2 .vpf2-rank-searchbar>span{color:var(--muted);font-size:12px;line-height:1.5}
+#vpf2 .vpf2-rank-searchbar>span i{color:var(--turq);margin-right:4px}
+#vpf2 .vpf2-ranking-panel tr.vpf2-pilot-row{cursor:pointer;transition:background-color .15s ease}
+#vpf2 .vpf2-ranking-panel tr.vpf2-pilot-row:hover,#vpf2 .vpf2-ranking-panel tr.vpf2-pilot-row:focus-within{background:#1b344b}
+#vpf2 .vpf2-ranking-panel button.vpf2-pilot-link{display:flex;align-items:center;text-align:left;gap:10px;width:100%;padding:2px 0;border:0;background:none;font:inherit;font-weight:700;color:var(--ink)}
+#vpf2 .vpf2-pilot-link>span:not(.vpf2-avatar){min-width:0;overflow-wrap:anywhere}
+#vpf2 .vpf2-pilot-link>i{display:block;margin-left:auto;color:#75a4bc;font-size:10px;padding:0 6px}
+#vpf2 .vpf2-pilot-link:hover>i{color:var(--turq)}
+#vpf2 .vpf2-unranked{display:block;font-size:9px;font-weight:600;color:#a4b5c5;margin-top:3px}
+#vpf2 .vpf2-rank-pagination{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:14px 0 2px}
+#vpf2 .vpf2-rank-page-info{color:#abbed0;font-size:12px;font-variant-numeric:tabular-nums}
+#vpf2 .vpf2-rank-pages{display:flex;gap:5px;align-items:center;flex-wrap:wrap}
+#vpf2 .vpf2-rank-page-btn{display:grid;place-items:center;color:#bed4e4;border:1px solid #34536a;background:#142d41;border-radius:6px;min-width:32px;height:32px;font-size:12px;padding:0 7px;font-weight:700}
+#vpf2 .vpf2-rank-page-btn:hover:not(:disabled){border-color:var(--turq);color:var(--turq)}
+#vpf2 .vpf2-rank-page-btn.is-active{background:#226172;border-color:#429aa6;color:#ecffff}
+#vpf2 .vpf2-rank-page-btn:disabled{opacity:.38;cursor:default}
+#vpf2 .vpf2-rank-page-ellipsis{padding:0 3px;color:var(--muted)}
+/* Native dialog: foco, Escape e camada superior sem depender dos modais do site. */
+#vpf2 .vpf2-pilot-dialog{width:min(1240px,calc(100vw - 40px));max-width:none;max-height:calc(100vh - 40px);max-height:calc(100dvh - 40px);padding:0;border:1px solid #35576f;border-radius:17px;background:#0c1c2e;color:var(--ink);font-family:Inter,Arial,sans-serif;box-shadow:0 25px 100px #000a;color-scheme:dark;overflow:hidden}
+#vpf2 .vpf2-pilot-dialog:not([open]){display:none}
+#vpf2 .vpf2-pilot-dialog[open]{display:flex;flex-direction:column}
+#vpf2 .vpf2-pilot-dialog::backdrop{background:rgba(3,10,18,.82);backdrop-filter:blur(3px)}
+#vpf2 .vpf2-individual-header{flex:none;display:flex;align-items:flex-start;justify-content:space-between;gap:16px;padding:20px 24px;border-bottom:1px solid #2a485e;background:radial-gradient(ellipse at 50% 0%,#203f52 0%,transparent 85%),#10273a}
+#vpf2 .vpf2-individual-heading{display:flex;align-items:center;gap:16px;min-width:0}
+#vpf2 .vpf2-individual-heading>.vpf2-avatar{width:62px;height:62px;flex:none;font-size:19px;border:2px solid #4c7f8d}
+#vpf2 .vpf2-individual-identity{min-width:0}
+#vpf2 .vpf2-individual-identity h2{font-size:clamp(19px,2.1vw,28px);margin:0 0 5px;overflow-wrap:anywhere;color:var(--ink)}
+#vpf2 .vpf2-individual-identity p{font-size:12px;color:#b5cbdc;line-height:1.45;margin:0 0 6px}
+#vpf2 .vpf2-individual-experience{display:flex;align-items:center;gap:7px 12px;flex-wrap:wrap}
+#vpf2 .vpf2-individual-experience>small{font-size:11px;color:var(--muted)}
+#vpf2 .vpf2-individual-close{flex:none;border:1px solid #40627a;border-radius:8px;background:#183448;color:#d5e8f4;font-weight:700;font-size:12px;display:flex;align-items:center;gap:8px;padding:9px 12px}
+#vpf2 .vpf2-individual-close:hover{border-color:#64c6d2;color:#64e4e7}
+#vpf2 .vpf2-individual-body{min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:20px 24px;scrollbar-color:#33546b #0c1c2e}
+#vpf2 .vpf2-individual-body>.vpf2-detail-grid{grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:14px;gap:10px}
+#vpf2 .vpf2-individual-body>.vpf2-detail-grid .vpf2-detail-card{padding:16px}
+#vpf2 .vpf2-individual-body>.vpf2-detail-grid .vpf2-detail-card strong{font-size:clamp(18px,2vw,24px);overflow-wrap:anywhere;margin:9px 0 4px}
+#vpf2 .vpf2-pilot-section{min-width:0;margin-bottom:13px;padding:18px;border:1px solid #2a465d;border-radius:12px;background:#11263b}
+#vpf2 .vpf2-pilot-section-head{display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-bottom:15px}
+#vpf2 .vpf2-pilot-section-head>div:first-child{min-width:0}
+#vpf2 .vpf2-pilot-section-head h3,#vpf2 .vpf2-pilot-highlight h3{font-size:16px;font-weight:800;color:#e6f2fb;line-height:1.35}
+#vpf2 .vpf2-pilot-section-head h3 i,#vpf2 .vpf2-pilot-highlight h3 i{color:var(--turq);margin-right:6px}
+#vpf2 .vpf2-pilot-section-head p,#vpf2 .vpf2-pilot-highlight p{margin:4px 0 0;color:var(--muted);font-size:11px;line-height:1.45}
+#vpf2 .vpf2-pilot-chart-controls{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+#vpf2 .vpf2-pilot-toggle{display:flex;border:1px solid #36536b;border-radius:8px;overflow:hidden;background:#0d2234}
+#vpf2 .vpf2-pilot-toggle button{border:0;border-radius:0;padding:8px 11px;font-size:12px;font-weight:700;color:#b6cbdc;background:transparent;white-space:nowrap}
+#vpf2 .vpf2-pilot-toggle button.is-active{background:#225364;color:#e2fcff}
+#vpf2 .vpf2-pilot-toggle button:focus-visible{outline-offset:-2px}
+#vpf2 .vpf2-pilot-chart-controls>label{display:flex;align-items:center;gap:7px;color:#adc6d8;font-size:12px}
+#vpf2 .vpf2-pilot-chart-controls select{background:#10283b;color:var(--ink);border:1px solid #36536b;border-radius:7px;padding:7px 10px;font-size:12px}
+#vpf2 .vpf2-pilot-chart-total{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin:0 0 14px}
+#vpf2 .vpf2-pilot-chart-total>strong{color:var(--turq);font-size:clamp(23px,3vw,32px);font-weight:800;line-height:1}
+#vpf2 .vpf2-pilot-chart-total>span{color:var(--muted);font-size:12px}
+#vpf2 .vpf2-pilot-barplot{--plot-height:152px;--bar:#50cdd6;display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px;width:100%;min-width:0}
+#vpf2 .vpf2-pilot-barplot.is-flights{--bar:#aa96ef}
+#vpf2 .vpf2-pilot-bar-axis{height:var(--plot-height);display:flex;flex-direction:column;justify-content:space-between;padding:0 4px 0 0;align-items:flex-end;font-size:10px;color:#9bb5c9;white-space:nowrap}
+#vpf2 .vpf2-pilot-chart-scroll{overflow-x:auto;min-width:0;padding-bottom:6px;scrollbar-color:#35546b #11263b}
+#vpf2 .vpf2-pilot-chart-groups{display:flex;min-width:100%;gap:8px;align-items:flex-start}
+#vpf2 .vpf2-pilot-chart-group{flex-shrink:0;min-width:0}
+#vpf2 .vpf2-pilot-chart-columns{display:flex;gap:3px;width:100%;align-items:flex-start}
+#vpf2 .vpf2-pilot-bar{flex:1;min-width:0;border:0;background:none;padding:0 2px;color:#9db9cf;display:flex;flex-direction:column;align-items:center;gap:5px;cursor:pointer}
+#vpf2 .vpf2-pilot-bar-track{height:var(--plot-height);width:100%;display:flex;align-items:flex-end;justify-content:center;position:relative;border-bottom:1px solid #476077;background:repeating-linear-gradient(to top,transparent 0,transparent calc(25% - 1px),#29465b 25%)}
+#vpf2 .vpf2-pilot-bar-fill{width:100%;max-width:40px;height:var(--bar-height);min-height:2px;border-radius:5px 5px 1px 1px;background:linear-gradient(to top,#238c9e,var(--bar));transition:background .12s ease,opacity .12s ease}
+#vpf2 .vpf2-pilot-barplot.is-flights .vpf2-pilot-bar-fill{background:linear-gradient(to top,#7255c5,var(--bar))}
+#vpf2 .vpf2-pilot-bar.is-zero .vpf2-pilot-bar-fill{background:#557084;height:2px;opacity:.6}
+#vpf2 .vpf2-pilot-bar[aria-pressed="true"] .vpf2-pilot-bar-fill{outline:2px solid #efd18c;outline-offset:-1px;background:var(--bar)}
+#vpf2 .vpf2-pilot-bar:hover .vpf2-pilot-bar-fill{filter:brightness(1.2)}
+#vpf2 .vpf2-pilot-bar-label{color:#a4bed1;font-size:10px;white-space:nowrap;line-height:1.3}
+#vpf2 .vpf2-pilot-chart-group-year{border-top:1px solid #496579;margin-top:5px;padding-top:4px;font-size:11px;color:#91bcce;text-align:center;font-weight:700}
+#vpf2 .vpf2-pilot-bucket-info{display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px;min-height:36px;padding:10px 12px;margin-top:12px;border-radius:7px;background:#142f45;color:#adcbde;font-size:12px;line-height:1.4;font-variant-numeric:tabular-nums}
+#vpf2 .vpf2-pilot-bucket-info>strong{color:#e9f7ff}
+#vpf2 .vpf2-pilot-highlights{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:13px}
+#vpf2 .vpf2-pilot-highlight{min-width:0;display:flex;flex-direction:column;gap:6px;padding:18px;border:1px solid #385369;border-radius:12px;background:linear-gradient(135deg,#172f42,#122439)}
+#vpf2 .vpf2-pilot-highlight h3 i{color:var(--gold)}
+#vpf2 .vpf2-pilot-highlight>strong{font-size:clamp(22px,2.5vw,30px);font-weight:800;color:var(--turq);overflow-wrap:anywhere;margin-top:4px}
+#vpf2 .vpf2-pilot-highlight>b{font-size:15px;color:#e6f0fa;overflow-wrap:anywhere}
+#vpf2 .vpf2-pilot-highlight>small{font-size:12px;color:var(--muted);line-height:1.5;overflow-wrap:anywhere}
+#vpf2 .vpf2-pilot-analysis-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start}
+#vpf2 .vpf2-pilot-rail{display:flex;flex-direction:column;gap:11px}
+#vpf2 .vpf2-pilot-rail-row{display:grid;grid-template-columns:minmax(90px,auto) minmax(26px,1fr) auto;gap:9px;align-items:center;min-width:0}
+#vpf2 .vpf2-pilot-rail-row>strong{font-size:12px;color:#dcebf5;white-space:nowrap}
+#vpf2 .vpf2-pilot-rail-track{height:8px;background:#263e53;border-radius:5px;overflow:hidden}
+#vpf2 .vpf2-pilot-rail-track>span{display:block;height:100%;background:linear-gradient(90deg,#208e9d,#50cdd6);border-radius:5px}
+#vpf2 #vpf2-pilot-aircraft .vpf2-pilot-rail-track>span{background:linear-gradient(90deg,#7255c5,#aa96ef)}
+#vpf2 .vpf2-pilot-rail-value{font-size:11px;color:#b8d2e2;font-variant-numeric:tabular-nums;white-space:nowrap}
+#vpf2 .vpf2-pilot-action{background:#19384d;border:1px solid #3a6075;border-radius:7px;color:#bce8ef;font-size:11px;font-weight:700;padding:8px 10px}
+#vpf2 .vpf2-pilot-action:hover{color:#ecffff;border-color:var(--turq)}
+#vpf2 .vpf2-pilot-empty,#vpf2 .vpf2-pilot-footer{color:var(--muted);font-size:11px;line-height:1.5}
+#vpf2 .vpf2-pilot-state{display:flex;justify-content:center;align-items:center;gap:12px;min-height:180px;text-align:center;color:#bfd8e9;font-size:14px;padding:16px}
+#vpf2 .vpf2-pilot-state.vpf2-pilot-error{flex-direction:column}
+#vpf2 .vpf2-pilot-spinner{display:inline-block;width:20px;height:20px;border:2px solid #35536b;border-top-color:var(--turq);border-radius:50%;animation:vpf2-pilot-spin .8s linear infinite}
+@keyframes vpf2-pilot-spin{to{transform:rotate(360deg)}}
+@media(max-width:800px){#vpf2 .vpf2-individual-body>.vpf2-detail-grid{grid-template-columns:repeat(2,minmax(0,1fr))}#vpf2 .vpf2-pilot-analysis-grid{grid-template-columns:1fr}}
+@media(max-width:550px){
+  #vpf2 .vpf2-pilot-dialog{width:calc(100vw - 16px);max-height:calc(100vh - 16px);max-height:calc(100dvh - 16px);border-radius:12px}
+  #vpf2 .vpf2-individual-header{padding:14px 12px;gap:8px}
+  #vpf2 .vpf2-individual-heading{gap:10px}
+  #vpf2 .vpf2-individual-heading>.vpf2-avatar{width:43px;height:43px}
+  #vpf2 .vpf2-individual-close{padding:9px 11px}
+  #vpf2 .vpf2-individual-close span{display:none}
+  #vpf2 .vpf2-individual-body{padding:12px}
+  #vpf2 .vpf2-individual-body>.vpf2-detail-grid .vpf2-detail-card{padding:10px}
+  #vpf2 .vpf2-individual-body>.vpf2-detail-grid .vpf2-detail-card strong{font-size:18px}
+  #vpf2 .vpf2-pilot-highlights{grid-template-columns:1fr;gap:9px}
+  #vpf2 .vpf2-pilot-section,#vpf2 .vpf2-pilot-highlight{padding:13px}
+  #vpf2 .vpf2-pilot-barplot{--plot-height:120px}
+  #vpf2 .vpf2-rank-searchbar label{flex:1 1 100%}
+  #vpf2 .vpf2-rank-pagination{justify-content:center}
+  #vpf2 .vpf2-rank-page-info{flex:1 1 100%;text-align:center}
+}
+@media(prefers-reduced-motion:reduce){#vpf2 .vpf2-pilot-spinner{animation:none}#vpf2 .vpf2-pilot-bar-fill{transition:none}}
