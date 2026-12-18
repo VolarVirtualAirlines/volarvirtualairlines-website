@@ -9,7 +9,7 @@
   <link rel="stylesheet" href="style.css">
   <link rel="icon" type="image/png" href="assets/LOGO_VOLAR_64x64_FAFICON_WEB.png">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
-  <link rel="stylesheet" href="assets/css/volar_performance_center_v2.css?v=2.7.0-pilot-excellence">
+  <link rel="stylesheet" href="assets/css/volar_performance_center_v2.css?v=2.8.0-individual-pilot">
 </head>
 <body>
   <header class="navbar">
@@ -119,6 +119,13 @@
         <div id="vpf2-detail-content"></div>
       </section>
     </div>
+    <dialog id="vpf2-pilot-dialog" class="vpf2-pilot-dialog" aria-labelledby="vpf2-individual-title">
+      <div class="vpf2-individual-header">
+        <div id="vpf2-individual-heading" class="vpf2-individual-heading"></div>
+        <button id="vpf2-individual-close" type="button" class="vpf2-individual-close" aria-label="Fechar análise individual" autofocus><i class="fa-solid fa-xmark" aria-hidden="true"></i> <span>Fechar</span></button>
+      </div>
+      <div id="vpf2-individual-body" class="vpf2-individual-body"></div>
+    </dialog>
   </main>
 
   <div id="footer-container"></div>
@@ -139,7 +146,7 @@
   <script src="assets/js/menu.js"></script>
   <script src="assets/js/footer.js"></script>
   <script src="assets/js/support.js"></script>
-  <script src="assets/js/volar_performance_center_v2.js?v=2.7.0-pilot-excellence"></script>
+  <script src="assets/js/volar_performance_center_v2.js?v=2.8.0-individual-pilot"></script>
   <script>
     document.addEventListener('DOMContentLoaded', () => {
       const b = document.getElementById('btn-voltar-topo');
