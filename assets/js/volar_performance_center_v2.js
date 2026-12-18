@@ -844,7 +844,7 @@
     const h=data.highlights;
     const tie=x=>n(x?.ties)>1?`<small>${opsNumber(x.ties)} empatados · primeiro cronologicamente</small>`:'';
     const flight=(x,kind)=>x?`<strong>${esc(kind==='distance'?num(x.distance_nm,1)+' NM':pilotDuration(x.minutes))}</strong><b>${esc(flightCode(x))} · ${esc(x.origin||'—')} → ${esc(x.destination||'—')}</b><span class="vpf2-ops-aircraft" title="${esc(landingAircraft(x))}">${ico('plane')} ${esc(landingAircraft(x))}</span><small>${esc(dateBR(x.dep_time_utc)||'—')}</small>${tie(x)}`:'<strong>—</strong><small>Sem medição disponível.</small>';
-    const day=(x,kind)=>x?`<strong>${esc(kind==='flights'?opsNumber(x.flights)+' voos':pilotDuration(x.minutes))}</strong><b>${esc(asBRDate(x.day))}</b>${tie(x)}`:'<strong>—</strong><small>Sem atividade disponível.</small>';
+    const day=(x,kind)=>x?`<strong>${esc(kind==='flights'?opsNumber(x.flights)+(n(x.flights)===1?' voo':' voos'):pilotDuration(x.minutes))}</strong><b>${esc(asBRDate(x.day))}</b>${kind==='hours'&&n(x.with_minutes)<n(x.flights)?`<small>Duração registrada em ${opsNumber(x.with_minutes)} de ${opsNumber(x.flights)} voos</small>`:''}${tie(x)}`:'<strong>—</strong><small>Sem atividade disponível.</small>';
     const cards=rows=>rows.map(([icon,label,body])=>`<article class="vpf2-pilot-highlight"><h3>${ico(icon)} ${label}</h3>${body}</article>`).join('');
     return `<div class="vpf2-ops-section-title"><h3>Destaques do período</h3></div><div class="vpf2-pilot-highlights vpf2-ops-highlights">${cards([
       ['globe','Maior percurso',flight(h.longest_flight,'distance')],
@@ -853,7 +853,9 @@
       ['stopwatch','Voo mais curto',flight(h.shortest_duration,'duration')]
     ])}</div><div class="vpf2-pilot-highlights vpf2-ops-day-highlights">${cards([
       ['plane-departure','Dia mais movimentado',day(h.peak_flights,'flights')],
-      ['calendar-check','Dia com mais horas',day(h.peak_hours,'hours')]
+      ['plane','Dia menos movimentado',day(h.least_flights,'flights')],
+      ['calendar-check','Dia com mais horas',day(h.peak_hours,'hours')],
+      ['clock','Dia com menos horas',day(h.least_hours,'hours')]
     ])}</div>`;
   }
   function operationsModule(){return `<div id="vpf2-ops-content" aria-busy="true"><div class="vpf2-pilot-state" role="status"><span class="vpf2-pilot-spinner"></span> Consultando inteligência operacional no D1…</div></div>`;}
@@ -863,7 +865,7 @@
   function renderOperationsData(data){
     const body=$('vpf2-ops-content');if(!body)return;
     operationsView.data=data;
-    body.innerHTML=opsSummary(data)+(n(data.summary.flights)?'':note('Nenhum voo realizado para os filtros selecionados.'))+`<section class="vpf2-pilot-section vpf2-ops-evolution" id="vpf2-ops-chart">${operationsChart(data)}</section>`+opsProfiles(data)+opsRegularity(data)+opsHighlights(data)+`<p class="vpf2-ops-note">Fonte: histórico D1. Voos VVX/VAX encerrados, não excluídos e com decolagem registrada. Período pela data de partida em Brasília; horários de pico pela decolagem real. Durações, distâncias e combustível consideram medições positivas registradas; pontualidade usa o atraso informado pelo NewSky e horário planejado existente. Média diária divide pelos dias decorridos do intervalo, incluindo hoje.</p>`;
+    body.innerHTML=opsSummary(data)+(n(data.summary.flights)?'':note('Nenhum voo realizado para os filtros selecionados.'))+`<section class="vpf2-pilot-section vpf2-ops-evolution" id="vpf2-ops-chart">${operationsChart(data)}</section>`+opsProfiles(data)+opsRegularity(data)+opsHighlights(data)+`<p class="vpf2-ops-note">Fonte: histórico D1. Voos VVX/VAX encerrados, não excluídos e com decolagem registrada. Período pela data de partida em Brasília; horários de pico pela decolagem real. Durações, distâncias e combustível consideram medições positivas registradas; pontualidade usa o atraso informado pelo NewSky e horário planejado existente. Média diária divide pelos dias decorridos do intervalo, incluindo hoje. Extremos diários consideram dias com voos realizados; para horas, apenas dias com duração registrada.</p>`;
     body.setAttribute('aria-busy','false');
   }
   function refreshOpsChart(attr,value){
@@ -884,11 +886,11 @@
     let timedOut=false;const timer=setTimeout(()=>{timedOut=true;controller.abort();},20000);
     try{
       const r=await fetch(API+'/operations?'+key,{cache:'no-store',headers:{accept:'application/json'},signal:controller.signal});
-      if(!r.ok)throw Error(r.status===404||r.status===401?'A consulta precisa do Worker V1.4.10. Confira /health.':`Consulta indisponível (HTTP ${r.status}).`);
+      if(!r.ok)throw Error(r.status===404||r.status===401?'A consulta precisa do Worker V1.4.11. Confira /health.':`Consulta indisponível (HTTP ${r.status}).`);
       const data=await r.json();
       if(operationsView.controller!==controller||state.topic!=='operations')return;
       if(data?.scope!==state.scope||data.range?.period!==state.period||!data.summary||!data.highlights||!Array.isArray(data.series)||!['weekdays','takeoff_hours','flight_types','duration','distance','punctuality'].every(k=>Array.isArray(data.profiles?.[k])))throw Error('Resposta operacional incompleta.');
-      if(!data.regularity||!Object.hasOwn(data.highlights,'shortest_flight')||!Object.hasOwn(data.highlights,'shortest_duration'))throw Error('Atualize o Worker para V1.4.10 para consultar todos os destaques operacionais.');
+      if(!data.regularity||!Object.hasOwn(data.highlights,'shortest_flight')||!Object.hasOwn(data.highlights,'shortest_duration')||!Object.hasOwn(data.highlights,'least_flights')||!Object.hasOwn(data.highlights,'least_hours'))throw Error('Atualize o Worker para V1.4.11 para consultar todos os destaques operacionais.');
       if(operationsView.cache.size>=30)operationsView.cache.delete(operationsView.cache.keys().next().value);
       operationsView.cache.set(key,{data,time:Date.now()});renderOperationsData(data);
     }catch(e){
