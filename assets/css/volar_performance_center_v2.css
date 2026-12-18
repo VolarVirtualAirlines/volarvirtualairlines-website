@@ -889,7 +889,8 @@
 #vpf2 .vpf2-ops-highlights .vpf2-pilot-highlight{min-width:0}
 #vpf2 .vpf2-ops-aircraft{font-size:12px;line-height:1.45;font-weight:650;color:#b9d7e9;display:flex;align-items:baseline;gap:7px;overflow-wrap:anywhere}
 #vpf2 .vpf2-ops-aircraft i{color:var(--turq);flex-shrink:0;font-size:11px}
-#vpf2 .vpf2-ops-day-highlights{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+#vpf2 .vpf2-ops-day-highlights{grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+@media(max-width:1150px){#vpf2 .vpf2-ops-day-highlights{grid-template-columns:repeat(2,minmax(0,1fr))}}
 #vpf2 .vpf2-ops-regularity{margin-top:18px}
 #vpf2 .vpf2-ops-regularity-top{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap;margin:5px 0 10px}
 #vpf2 .vpf2-ops-regularity-top strong{color:var(--turq);font-weight:800;font-size:clamp(23px,2.6vw,35px)}
