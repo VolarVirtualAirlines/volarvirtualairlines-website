@@ -490,3 +490,73 @@
 
 /* A indicação permanece na extremidade direita, sem sobrepor o gráfico. */
 #vpf2 .vpf2-point-hit{touch-action:manipulation}
+/* V2.7 — PILOT LEADERBOARD & HALL OF EXCELLENCE — escopo isolado */
+#vpf2 .vpf2-ranking-panel,#vpf2 .vpf2-hall-panel{padding:clamp(16px,2vw,28px)}
+#vpf2 .vpf2-ranking-panel>h3,#vpf2 .vpf2-hall-panel>h3{display:flex;align-items:center;gap:10px;font-size:clamp(19px,1.6vw,25px);color:var(--turq);margin:0 0 12px}
+#vpf2 .vpf2-ranking-panel>h3 i,#vpf2 .vpf2-hall-panel>h3 i{color:var(--gold)}
+#vpf2 .vpf2-rank-controls{display:flex;align-items:end;justify-content:space-between;flex-wrap:wrap;gap:16px;margin:15px 0 26px}
+#vpf2 .vpf2-rank-count{font-size:15px;color:#e2eff9;font-weight:700}
+#vpf2 .vpf2-rank-controls p{margin-top:4px;color:var(--muted);font-size:12px;line-height:1.5}
+#vpf2 .vpf2-rank-controls label{display:flex;align-items:center;gap:10px;font-size:12px;font-weight:700;color:#b6ccdc;flex-wrap:wrap}
+#vpf2 .vpf2-rank-controls select{max-width:100%;color:var(--ink);background:#10283a;border:1px solid #34536a;border-radius:8px;min-height:40px;padding:8px 12px;font-weight:600;color-scheme:dark}
+#vpf2 .vpf2-podium{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;align-items:end;margin:0 0 28px}
+#vpf2 .vpf2-podium-place{--medal:#c5ceda;display:flex;min-width:0;flex-direction:column;justify-content:flex-start;align-items:center;gap:12px;padding:22px 12px 20px;border:1px solid #365269;border-radius:12px;background:linear-gradient(145deg,#172f44,#112438);box-shadow:0 8px 25px #0002;text-align:center}
+#vpf2 .vpf2-place-1{--medal:#efd18c;grid-column:2;grid-row:1;min-height:256px;border-color:#ad9460;background:radial-gradient(ellipse at 50% 0%,#8f723321,transparent 70%),linear-gradient(145deg,#1b3446,#152a3c);box-shadow:0 8px 28px #0004,0 0 30px #efd18c0c;padding-top:25px}
+#vpf2 .vpf2-place-2{grid-column:1;grid-row:1;min-height:218px}
+#vpf2 .vpf2-place-3{--medal:#d6a384;grid-column:3;grid-row:1;min-height:218px}
+#vpf2 .vpf2-podium-rank{font-family:Montserrat,Inter,sans-serif;font-weight:800;font-size:13px;color:var(--medal);letter-spacing:.55px;display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap}
+#vpf2 .vpf2-podium-peers{display:flex;flex-direction:column;gap:12px;width:100%}
+#vpf2 .vpf2-podium-pilot{display:flex;flex-direction:column;align-items:center;gap:7px;min-width:0}
+#vpf2 .vpf2-podium-pilot+.vpf2-podium-pilot{border-top:1px solid #355064;padding-top:12px}
+#vpf2 .vpf2-podium-pilot .vpf2-avatar{width:56px;height:56px;flex:none;border:2px solid var(--medal);font-size:17px;box-shadow:0 4px 15px #0004}
+#vpf2 .vpf2-place-1 .vpf2-avatar{width:74px;height:74px;font-size:21px}
+#vpf2 .vpf2-podium-name{font-family:Inter,sans-serif;font-size:clamp(14px,1.3vw,19px);font-weight:700;overflow-wrap:anywhere;line-height:1.25}
+#vpf2 .vpf2-podium-value{font-size:clamp(18px,2vw,30px);color:var(--turq);font-weight:800;font-variant-numeric:tabular-nums;line-height:1.15;overflow-wrap:anywhere}
+#vpf2 .vpf2-place-1 .vpf2-podium-value{font-size:clamp(21px,2.35vw,35px)}
+#vpf2 .vpf2-rank-membership{font-size:12px;color:#b9cfdf;font-weight:600;white-space:nowrap}
+#vpf2 .vpf2-rank-stars{display:inline-flex;align-items:center;justify-content:center;gap:5px;color:var(--gold);font-size:15px;font-weight:700;white-space:nowrap}
+#vpf2 .vpf2-rank-stars small{font-size:9px;border:1px solid #55718a;color:#b8d1e4;border-radius:4px;padding:2px 4px;line-height:1.2}
+#vpf2 .vpf2-rank-position{color:#afc5d9;font-weight:700;font-variant-numeric:tabular-nums}
+#vpf2 .vpf2-rank-medal-1{color:#efd18c}
+#vpf2 .vpf2-rank-medal-2{color:#c5ceda}
+#vpf2 .vpf2-rank-medal-3{color:#d6a384}
+#vpf2 .vpf2-ranking-panel .vpf2-table-wrap{overflow-x:auto}
+#vpf2 .vpf2-ranking-panel table{min-width:800px;width:100%}
+#vpf2 .vpf2-ranking-panel td,#vpf2 .vpf2-ranking-panel th{white-space:nowrap}
+#vpf2 .vpf2-ranking-panel td:nth-child(2){white-space:normal;min-width:155px}
+#vpf2 .vpf2-ranking-panel .vpf2-pilot-name{display:flex;align-items:center;gap:10px}
+#vpf2 .vpf2-ranking-panel .vpf2-pilot-name .vpf2-avatar{flex:none}
+#vpf2 .vpf2-ranking-panel td:nth-child(n+4),#vpf2 .vpf2-ranking-panel th:nth-child(n+4){text-align:right}
+#vpf2 .vpf2-ranking-panel td:last-child,#vpf2 .vpf2-ranking-panel th:last-child{text-align:left;padding-left:18px}
+#vpf2 .vpf2-rating-insufficient{color:#9bb1c5}
+#vpf2 .vpf2-rank-footnote,#vpf2 .vpf2-rank-empty{margin-top:15px;color:var(--muted);font-size:12px;line-height:1.55}
+#vpf2 .vpf2-hall-panel>p{margin:0 0 19px;color:var(--muted)}
+#vpf2 .vpf2-hall-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#vpf2 .vpf2-hall-award{display:grid;grid-template-columns:44px minmax(0,1fr) minmax(0,1fr);align-items:center;gap:12px;min-height:78px;padding:13px 15px;background:linear-gradient(115deg,#1b3447,#142a3e);border:1px solid #28465b;border-radius:11px}
+#vpf2 .vpf2-hall-icon{width:44px;height:44px;display:grid;place-items:center;color:var(--gold);background:#284457;border:1px solid #36536a;border-radius:9px;font-size:19px}
+#vpf2 .vpf2-hall-label,#vpf2 .vpf2-hall-winners{min-width:0}
+#vpf2 .vpf2-hall-label h4{margin:0 0 4px;font-family:Inter,sans-serif;font-size:14px;font-weight:800;color:#eaf2fb;line-height:1.3;overflow-wrap:anywhere}
+#vpf2 .vpf2-hall-label p{font-size:11px;color:var(--muted);line-height:1.45}
+#vpf2 .vpf2-hall-winners{display:flex;flex-direction:column;align-items:flex-end;gap:6px;text-align:right}
+#vpf2 .vpf2-hall-winner{display:flex;align-items:center;justify-content:flex-end;gap:7px;max-width:100%}
+#vpf2 .vpf2-hall-winner .vpf2-avatar{width:29px;height:29px;flex:none;font-size:10px}
+#vpf2 .vpf2-hall-winner>div{min-width:0;display:flex;flex-direction:column;gap:3px}
+#vpf2 .vpf2-hall-winner strong{font-size:13px;font-weight:700;color:#edf6ff;overflow-wrap:anywhere;line-height:1.3}
+#vpf2 .vpf2-hall-winner>div>span{color:var(--turq);font-size:12px;line-height:1.3;font-variant-numeric:tabular-nums}
+#vpf2 .vpf2-hall-empty,#vpf2 .vpf2-hall-tie{color:var(--muted);font-size:11px}
+@media(max-width:1100px){#vpf2 .vpf2-hall-grid{grid-template-columns:1fr}}
+@media(max-width:620px){
+  #vpf2 .vpf2-podium{grid-template-columns:1fr 1fr;gap:9px;align-items:stretch}
+  #vpf2 .vpf2-place-1{grid-column:1/-1;grid-row:1;min-height:0;padding:18px 12px}
+  #vpf2 .vpf2-place-2{grid-column:1;grid-row:2;min-height:0}
+  #vpf2 .vpf2-place-3{grid-column:2;grid-row:2;min-height:0}
+  #vpf2 .vpf2-podium-place:not(.vpf2-place-1){padding:15px 7px}
+  #vpf2 .vpf2-podium-place:not(.vpf2-place-1) .vpf2-avatar{width:44px;height:44px}
+  #vpf2 .vpf2-podium-rank{font-size:11px}
+  #vpf2 .vpf2-podium-value,#vpf2 .vpf2-place-1 .vpf2-podium-value{font-size:21px}
+  #vpf2 .vpf2-rank-controls,#vpf2 .vpf2-rank-controls label{align-items:stretch;flex-direction:column}
+  #vpf2 .vpf2-hall-award{grid-template-columns:36px minmax(0,1fr);gap:7px 10px;padding:12px}
+  #vpf2 .vpf2-hall-icon{width:36px;height:36px;grid-row:1/3}
+  #vpf2 .vpf2-hall-winners{grid-column:2;align-items:flex-start;text-align:left}
+  #vpf2 .vpf2-hall-winner{justify-content:flex-start}
+}
