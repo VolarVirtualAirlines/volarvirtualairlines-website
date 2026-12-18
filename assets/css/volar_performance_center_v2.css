@@ -584,11 +584,7 @@
 #vpf2 .vpf2-rank-page-btn.is-active{background:#226172;border-color:#429aa6;color:#ecffff}
 #vpf2 .vpf2-rank-page-btn:disabled{opacity:.38;cursor:default}
 #vpf2 .vpf2-rank-page-ellipsis{padding:0 3px;color:var(--muted)}
-/* Native dialog: foco, Escape e camada superior sem depender dos modais do site. */
-#vpf2 .vpf2-pilot-dialog{width:min(1240px,calc(100vw - 40px));max-width:none;max-height:calc(100vh - 40px);max-height:calc(100dvh - 40px);padding:0;border:1px solid #35576f;border-radius:17px;background:#0c1c2e;color:var(--ink);font-family:Inter,Arial,sans-serif;box-shadow:0 25px 100px #000a;color-scheme:dark;overflow:hidden}
-#vpf2 .vpf2-pilot-dialog:not([open]){display:none}
-#vpf2 .vpf2-pilot-dialog[open]{display:flex;flex-direction:column}
-#vpf2 .vpf2-pilot-dialog::backdrop{background:rgba(3,10,18,.82);backdrop-filter:blur(3px)}
+/* Indicadores individuais compartilhados. */
 #vpf2 .vpf2-individual-header{flex:none;display:flex;align-items:flex-start;justify-content:space-between;gap:16px;padding:20px 24px;border-bottom:1px solid #2a485e;background:radial-gradient(ellipse at 50% 0%,#203f52 0%,transparent 85%),#10273a}
 #vpf2 .vpf2-individual-heading{display:flex;align-items:center;gap:16px;min-width:0}
 #vpf2 .vpf2-individual-heading>.vpf2-avatar{width:62px;height:62px;flex:none;font-size:19px;border:2px solid #4c7f8d}
@@ -597,8 +593,8 @@
 #vpf2 .vpf2-individual-identity p{font-size:12px;color:#b5cbdc;line-height:1.45;margin:0 0 6px}
 #vpf2 .vpf2-individual-experience{display:flex;align-items:center;gap:7px 12px;flex-wrap:wrap}
 #vpf2 .vpf2-individual-experience>small{font-size:11px;color:var(--muted)}
-#vpf2 .vpf2-individual-close{flex:none;border:1px solid #40627a;border-radius:8px;background:#183448;color:#d5e8f4;font-weight:700;font-size:12px;display:flex;align-items:center;gap:8px;padding:9px 12px}
-#vpf2 .vpf2-individual-close:hover{border-color:#64c6d2;color:#64e4e7}
+
+
 #vpf2 .vpf2-individual-body{min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:20px 24px;scrollbar-color:#33546b #0c1c2e}
 #vpf2 .vpf2-individual-body>.vpf2-detail-grid{grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:14px;gap:10px}
 #vpf2 .vpf2-individual-body>.vpf2-detail-grid .vpf2-detail-card{padding:16px}
@@ -660,12 +656,12 @@
 @keyframes vpf2-pilot-spin{to{transform:rotate(360deg)}}
 @media(max-width:800px){#vpf2 .vpf2-individual-body>.vpf2-detail-grid{grid-template-columns:repeat(2,minmax(0,1fr))}#vpf2 .vpf2-pilot-analysis-grid{grid-template-columns:1fr}}
 @media(max-width:550px){
-  #vpf2 .vpf2-pilot-dialog{width:calc(100vw - 16px);max-height:calc(100vh - 16px);max-height:calc(100dvh - 16px);border-radius:12px}
+
   #vpf2 .vpf2-individual-header{padding:14px 12px;gap:8px}
   #vpf2 .vpf2-individual-heading{gap:10px}
   #vpf2 .vpf2-individual-heading>.vpf2-avatar{width:43px;height:43px}
-  #vpf2 .vpf2-individual-close{padding:9px 11px}
-  #vpf2 .vpf2-individual-close span{display:none}
+
+
   #vpf2 .vpf2-individual-body{padding:12px}
   #vpf2 .vpf2-individual-body>.vpf2-detail-grid .vpf2-detail-card{padding:10px}
   #vpf2 .vpf2-individual-body>.vpf2-detail-grid .vpf2-detail-card strong{font-size:18px}
@@ -678,8 +674,7 @@
 }
 @media(prefers-reduced-motion:reduce){#vpf2 .vpf2-pilot-spinner{animation:none}#vpf2 .vpf2-pilot-bar-fill{transition:none}}
 
-/* V2.8.1 — ação explícita para abrir o painel individual em cada linha.
-   Um botão real por piloto; toda a linha continua acionável pelo mouse/toque. */
+/* V2.9.0 — link nativo em nova aba; a linha também é clicável. */
 #vpf2 .vpf2-ranking-panel table{min-width:1000px}
 #vpf2 .vpf2-ranking-panel th:nth-child(8),
 #vpf2 .vpf2-ranking-panel td:nth-child(8){text-align:left;padding-left:18px}
@@ -716,4 +711,57 @@
 @media(min-width:551px) and (max-width:960px){
   #vpf2 .vpf2-pilot-highlights{grid-template-columns:repeat(2,minmax(0,1fr))}
   #vpf2 .vpf2-pilot-airports{grid-column:1/-1}
+}
+
+/* Dedicated Pilot Performance Center — full-page layout */
+#vpf2 .vpf2-pilot-performance-btn{text-decoration:none}
+#vpf2 .vpf2-pilot-performance-btn i:last-child{font-size:10px;opacity:.8}
+#vpf2.vpf2-pilot-page .vpf2-shell{max-width:2200px}
+#vpf2.vpf2-pilot-page .vpf2-pilot-page-nav{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:0 0 15px}
+#vpf2 .vpf2-pilot-back-link{display:inline-flex;align-items:center;gap:9px;font-size:13px;font-weight:750;color:#aaebee;text-decoration:none;border:1px solid #365569;background:#132a3c;border-radius:8px;padding:10px 14px}
+#vpf2 .vpf2-pilot-back-link:hover{color:#effcfe;border-color:var(--turq)}
+#vpf2 #vpf2-pilot-share{font-size:12px;padding:10px 14px;display:inline-flex;align-items:center;gap:8px}
+#vpf2 #vpf2-pilot-share:disabled{opacity:.45;cursor:default}
+#vpf2 .vpf2-pilot-share-status{text-align:right;color:#b0dce3;font-size:12px;line-height:1.4;margin:0 0 10px}
+#vpf2 .vpf2-pilot-page-hero{border:1px solid #35536a;background:radial-gradient(ellipse at 8% 100%,#244752 0%,transparent 60%),linear-gradient(115deg,#102b3f,#24263d);border-radius:16px;padding:clamp(20px,2.4vw,34px);margin-bottom:18px}
+#vpf2 .vpf2-pilot-page-hero h1{font-size:clamp(20px,2.15vw,34px);line-height:1.2;margin:0 0 22px;letter-spacing:-.6px;color:var(--ink)}
+#vpf2 .vpf2-pilot-page-hero h1 span{color:var(--turq)}
+#vpf2.vpf2-pilot-page .vpf2-individual-heading{align-items:center;gap:20px}
+#vpf2.vpf2-pilot-page .vpf2-individual-heading>.vpf2-avatar{width:86px;height:86px;font-size:26px;border-color:#76969a}
+#vpf2.vpf2-pilot-page .vpf2-individual-identity h2{font-size:clamp(23px,2.5vw,38px);line-height:1.17;color:#f4faff}
+#vpf2.vpf2-pilot-page .vpf2-individual-identity p{font-size:14px;margin:8px 0 10px}
+#vpf2.vpf2-pilot-page .vpf2-individual-experience>small{font-size:12px}
+#vpf2.vpf2-pilot-page .vpf2-individual-experience .vpf2-rank-stars{font-size:17px}
+#vpf2.vpf2-pilot-page .vpf2-individual-body{overflow:visible;overscroll-behavior:auto;padding:0}
+#vpf2.vpf2-pilot-page .vpf2-individual-body>.vpf2-detail-grid{gap:14px;margin:0 0 18px}
+#vpf2.vpf2-pilot-page .vpf2-individual-body>.vpf2-detail-grid .vpf2-detail-card{padding:clamp(16px,1.7vw,26px)}
+#vpf2.vpf2-pilot-page .vpf2-individual-body>.vpf2-detail-grid .vpf2-detail-card strong{font-size:clamp(20px,2.4vw,36px);margin:12px 0 7px}
+#vpf2.vpf2-pilot-page .vpf2-pilot-section,#vpf2.vpf2-pilot-page .vpf2-pilot-highlight{padding:clamp(16px,1.8vw,26px);border-radius:14px}
+#vpf2.vpf2-pilot-page .vpf2-pilot-highlights,#vpf2.vpf2-pilot-page .vpf2-pilot-analysis-grid{gap:16px;margin-bottom:18px}
+#vpf2.vpf2-pilot-page .vpf2-pilot-section{margin-bottom:18px}
+#vpf2.vpf2-pilot-page .vpf2-pilot-barplot{--plot-height:clamp(165px,19vw,300px)}
+#vpf2.vpf2-pilot-page .vpf2-pilot-bar-fill{max-width:62px}
+#vpf2.vpf2-pilot-page .vpf2-pilot-highlight>strong{font-size:clamp(25px,2.8vw,40px);margin-top:18px}
+#vpf2.vpf2-pilot-page .vpf2-pilot-highlight>small{margin-top:4px}
+#vpf2.vpf2-pilot-page .vpf2-airport-list{max-height:none;overflow:visible}
+#vpf2.vpf2-pilot-page .vpf2-pilot-section-head h3,#vpf2.vpf2-pilot-page .vpf2-pilot-highlight h3{font-size:clamp(16px,1.25vw,20px)}
+#vpf2.vpf2-pilot-page .vpf2-pilot-section-head p,#vpf2.vpf2-pilot-page .vpf2-pilot-highlight p{font-size:12px}
+#vpf2.vpf2-pilot-page .vpf2-airport-name,#vpf2.vpf2-pilot-page .vpf2-airport-counts{font-size:12px}
+#vpf2.vpf2-pilot-page .vpf2-pilot-rail-row>strong{font-size:13px}
+#vpf2.vpf2-pilot-page .vpf2-pilot-rail-track{height:10px}
+#vpf2.vpf2-pilot-page .vpf2-filterbar.is-all-period{grid-template-columns:minmax(0,.96fr) minmax(0,1.28fr)}
+@media(max-width:960px){
+  #vpf2.vpf2-pilot-page .vpf2-individual-body>.vpf2-detail-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:820px){#vpf2.vpf2-pilot-page .vpf2-filterbar.is-all-period{grid-template-columns:1fr}}
+@media(max-width:550px){
+  #vpf2 .vpf2-pilot-page-hero h1{margin-bottom:18px}
+  #vpf2.vpf2-pilot-page .vpf2-individual-heading{gap:12px}
+  #vpf2.vpf2-pilot-page .vpf2-individual-heading>.vpf2-avatar{width:57px;height:57px;font-size:18px}
+  #vpf2.vpf2-pilot-page .vpf2-individual-identity p{font-size:12px}
+  #vpf2.vpf2-pilot-page .vpf2-individual-body>.vpf2-detail-grid{gap:9px}
+  #vpf2.vpf2-pilot-page .vpf2-individual-body>.vpf2-detail-grid .vpf2-detail-card{padding:13px}
+  #vpf2.vpf2-pilot-page .vpf2-individual-body>.vpf2-detail-grid .vpf2-detail-card strong{font-size:20px}
+  #vpf2.vpf2-pilot-page .vpf2-pilot-highlights,#vpf2.vpf2-pilot-page .vpf2-pilot-analysis-grid{gap:10px}
+  #vpf2.vpf2-pilot-page .vpf2-pilot-barplot{--plot-height:150px}
 }
