@@ -18,7 +18,7 @@
   const labelMonth=m=>/^\d{4}-\d{2}$/.test(m)?`${months[Number(m.slice(5))-1].slice(0,3).toUpperCase()}/${m.slice(0,4)}`:m;
   function todayBrazil(){const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());const x=t=>parts.find(p=>p.type===t)?.value;return `${x('year')}-${x('month')}-${x('day')}`;}
   const now=todayBrazil();
-  const state={scope:'all',period:'month',month:now.slice(0,7),day:now,year:now.slice(0,4),customStart:now.slice(0,7)+'-01',customEnd:now,customApplied:false,customError:null,chartSelection:null,topic:null,rankingMetric:'flights',loading:false,data:null,error:null,sequence:0};
+  const state={scope:'all',period:'month',month:now.slice(0,7),day:now,year:now.slice(0,4),customStart:now.slice(0,7)+'-01',customEnd:now,customApplied:false,customError:null,chartSelection:null,topic:null,rankingMetric:'hours',loading:false,data:null,error:null,sequence:0};
   const cache=new Map();let abort=null;
   const metricCard=(label,value,detail='No período selecionado')=>`<div class="vpf2-detail-card"><small>${esc(label)}</small><strong>${esc(value)}</strong><p>${esc(detail)}</p></div>`;
   const detailGrid=a=>`<div class="vpf2-detail-grid">${a.join('')}</div>`;
@@ -232,18 +232,129 @@
     $('vpf2-compare-note').innerHTML=`${ico('shield-halved')} <span><b>Dados reais do D1.</b> ${isCurrent?'O período ainda está em andamento. O resumo compara com o período anterior até o mesmo ponto; a linha histórica mostra o período anterior completo.':'Comparação de períodos completos quando há histórico disponível.'} Tendências calculadas a partir dos registros reais. Horários de Brasília.</span>`;
   }
   const avatar=p=>`<span class="vpf2-avatar" data-pilot-id="${esc(p.id)}">${esc(String(p.name||'Piloto').split(/\s+/).slice(0,2).map(x=>x[0]).join('').toUpperCase())}</span>`;
+  // V2.7 — Pilot Leaderboard & Hall of Excellence.
+  // A classificação usa o intervalo selecionado no D1. A experiência não muda
+  // com os filtros: reutiliza a regra oficial da V1 (stats.time em minutos).
+  const pilotRoster=new Map();
+  let rosterComplete=false;
+  const validMinutes=v=>v!==null&&v!==undefined&&v!==''&&(typeof v==='number'||typeof v==='string')&&Number.isFinite(Number(v))&&Number(v)>=0?Number(v):null;
+  const pilotDuration=v=>{
+    const m=validMinutes(v);
+    if(m===null)return '—';
+    const whole=Math.floor(m);
+    return `${fmtInt.format(Math.floor(whole/60))}h ${String(whole%60).padStart(2,'0')}min`;
+  };
+  const pilotName=p=>p.name||'Piloto Volar';
+  function pilotExperience(p){
+    const r=pilotRoster.get(String(p.id));
+    const memberships=r?['vvx','vax'].filter(k=>r[k]):[];
+    const official=memberships.map(k=>validMinutes(r[k].stats?.time));
+    const total=rosterComplete&&memberships.length&&official.every(v=>v!==null)?official.reduce((a,b)=>a+b,0):null;
+    const historical=validMinutes(p.historical_minutes);
+    const minutes=total!==null?total:historical;
+    const source=total!==null?'NewSky':historical!==null?'D1':null;
+    const vvx=rosterComplete&&memberships.length?Boolean(r.vvx):n(p.historical_vvx)>0;
+    const vax=rosterComplete&&memberships.length?Boolean(r.vax):n(p.historical_vax)>0;
+    return {minutes,source,stars:minutes===null?null:Math.floor(minutes/6000),
+      membership:vvx&&vax?'VVX + VAX':vvx?'VVX':vax?'VAX':'—',
+      membershipSource:rosterComplete&&memberships.length?'Cadastro NewSky':'Histórico D1'};
+  }
+  function starBadge(p){
+    const ex=pilotExperience(p),stars=ex.stars;
+    const value=stars===null||stars===0?'—':stars>5?`★ × ${stars}`:'★'.repeat(stars);
+    const source=ex.source==='NewSky'?'Experiência oficial NewSky (VVX + VAX)':ex.source==='D1'?'Experiência calculada do histórico disponível no D1 (VVX + VAX)':'Experiência indisponível';
+    const desc=stars===null?source:`${stars} ${stars===1?'estrela':'estrelas'} · ${pilotDuration(ex.minutes)} · ${source}`;
+    return `<span class="vpf2-rank-stars" title="${esc(desc)}" aria-label="${esc(desc)}">${esc(value)}${ex.source==='D1'?'<small>D1</small>':''}</span>`;
+  }
+  function pilotMembership(p){
+    const ex=pilotExperience(p);
+    return `<span class="vpf2-rank-membership" title="${esc(ex.membershipSource)}">${esc(ex.membership)}</span>`;
+  }
+  const pilotMetrics={
+    hours:{label:'Horas voadas',score:p=>Math.floor(n(p.minutes)),format:pilotDuration},
+    flights:{label:'Voos realizados',score:p=>n(p.flights),format:v=>`${fmtInt.format(v)} voos`},
+    distance:{label:'Distância percorrida',score:p=>Math.round(n(p.distance_nm)*10)/10,format:v=>`${num(v,1)} NM`},
+    rating:{label:'Rating médio',score:p=>n(p.rating_count)>=10&&p.rating!=null?Number(p.rating):null,format:v=>num(v,2)},
+    rating_vvx:{label:'Rating VVX',score:p=>n(p.rating_vvx_count)>=10&&p.rating_vvx!=null?Number(p.rating_vvx):null,format:v=>num(v,2)},
+    rating_vax:{label:'Rating VAX',score:p=>n(p.rating_vax_count)>=10&&p.rating_vax!=null?Number(p.rating_vax):null,format:v=>num(v,2)},
+    ivao:{label:'Voos na IVAO',score:p=>n(p.ivao_flights),format:v=>`${fmtInt.format(v)} voos`}
+  };
+  function rankPilots(list,key){
+    const metric=pilotMetrics[key];
+    const ordered=list.map(p=>({p,value:metric.score(p)}))
+      .filter(x=>x.value!==null&&Number.isFinite(x.value)&&(key.startsWith('rating')||x.value>0))
+      .sort((a,b)=>b.value-a.value||pilotName(a.p).localeCompare(pilotName(b.p),'pt-BR')||String(a.p.id).localeCompare(String(b.p.id)));
+    let position=0,previous=null;
+    return ordered.map((x,i)=>{
+      if(i===0||x.value!==previous)position=i+1;
+      previous=x.value;
+      return {...x,position};
+    });
+  }
+  function pilotPodium(ranked,key){
+    if(!ranked.length)return '<p class="vpf2-rank-empty">Nenhum piloto elegível para este critério e período.</p>';
+    const metric=pilotMetrics[key];
+    return `<div class="vpf2-podium" aria-label="Pódio do ranking">${[2,1,3].map(pos=>{
+      const peers=ranked.filter(x=>x.position===pos);
+      if(!peers.length)return '';
+      return `<article class="vpf2-podium-place vpf2-place-${pos}">
+        <div class="vpf2-podium-rank">${ico(pos===1?'trophy':'medal')} ${pos}º LUGAR${peers.length>1?' · EMPATE':''}</div>
+        <div class="vpf2-podium-peers">${peers.map(({p,value})=>`<div class="vpf2-podium-pilot">
+          ${avatar(p)}<strong class="vpf2-podium-name">${esc(pilotName(p))}</strong>
+          <strong class="vpf2-podium-value">${esc(metric.format(value))}</strong>
+          ${pilotMembership(p)}${starBadge(p)}
+        </div>`).join('')}</div>
+      </article>`;
+    }).join('')}</div>`;
+  }
+  function hallOfExcellence(list){
+    const awards=[
+      ['Master of Flight Hours','Mais horas de voo','hours','clock'],
+      ['Master of Flight Operations','Mais voos realizados','flights','plane-departure'],
+      ...(state.scope!=='vax'?[['Excellence · VVX','Melhor rating VVX · mín. 10 voos avaliados','rating_vvx','award']]:[]),
+      ...(state.scope!=='vvx'?[['Excellence · VAX','Melhor rating VAX · mín. 10 voos avaliados','rating_vax','graduation-cap']]:[]),
+      ['IVAO Ambassador','Mais voos na IVAO','ivao','tower-broadcast'],
+      ['Beyond Horizons','Maior distância percorrida','distance','globe']
+    ];
+    return `<div class="vpf2-hall-grid">${awards.map(([title,description,key,icon])=>{
+      const winners=rankPilots(list,key).filter(x=>x.position===1);
+      return `<article class="vpf2-hall-award"><span class="vpf2-hall-icon">${ico(icon)}</span>
+        <div class="vpf2-hall-label"><h4>${esc(title)}</h4><p>${esc(description)}</p></div>
+        <div class="vpf2-hall-winners">${winners.length?winners.map(({p,value})=>`<div class="vpf2-hall-winner">${avatar(p)}<div><strong>${esc(pilotName(p))}</strong><span>${esc(pilotMetrics[key].format(value))}</span></div></div>`).join(''):'<span class="vpf2-hall-empty">Sem piloto elegível</span>'}${winners.length>1?'<small class="vpf2-hall-tie">Empate</small>':''}</div>
+      </article>`;
+    }).join('')}</div>`;
+  }
   function pilotsModule(){
-    const list=[...(state.data?.pilots||[])],s=state.data.overview;
+    if(!Array.isArray(state.data?.pilotRankings))return note('A nova classificação precisa da API do Worker V1.4.4. Confira a versão publicada antes de atualizar a página.');
+    const list=state.data.pilotRankings;
     const key=state.rankingMetric;
-    const contenders=list.filter(p=>key!=='rating'||n(p.flights)>=10);
-    contenders.sort((a,b)=>n(b[key==='distance'?'distance_nm':key])-n(a[key==='distance'?'distance_nm':key])||n(b.flights)-n(a.flights)||String(a.name).localeCompare(String(b.name),'pt-BR'));
-    const cols=[['flights','Mais voos'],['hours','Horas voadas'],['distance','Distância'],['rating','Rating médio (mín. 10 voos)']];
-    const select=`<label class="vpf2-tiny" for="vpf2-rank-metric" style="display:inline-flex;align-items:center;gap:12px;margin-bottom:15px">Classificar por <select id="vpf2-rank-metric" style="background:#102b43;border:1px solid #345369;color:#f3f9ff;border-radius:7px;padding:8px">${cols.map(([val,label])=>`<option value="${val}" ${val===key?'selected':''}>${label}</option>`).join('')}</select></label>`;
-    const format=p=>key==='hours'?duration(p.hours):key==='distance'?`${fmtInt.format(n(p.distance_nm))} NM`:key==='rating'?p.rating==null?'—':num(p.rating,2):fmtInt.format(n(p.flights));
-    const rows=contenders.slice(0,30).map((p,i)=>[`${i+1}º`,`<span class="vpf2-pilot-name">${avatar(p)} ${esc(p.name||'Piloto')}</span>`,fmtInt.format(n(p.flights)),duration(p.hours),p.rating==null?'—':num(p.rating,2),format(p)]);
-    return detailGrid([metricCard('Pilotos ativos no período',fmtInt.format(n(s.pilots)),'IDs únicos, sem duplicar VVX/VAX'),metricCard('Líder em voos',list[0]?.name||'—',`${fmtInt.format(n(list[0]?.flights))} voos`),metricCard('Rating médio',s.avg_rating==null?'—':num(s.avg_rating,2),'Voos com rating de 0 a 10')])+
-      panel('Ranking de pilotos',select+table(['Pos.','Piloto','Voos','Horas','Rating','Critério'],rows),'Classificação respeita a companhia e o período selecionados. Rating: mínimo de 10 voos para classificação.')+
-      note('Quando um piloto voa nas duas companhias, sua identificação é unificada no ranking Geral.');
+    const ranked=rankPilots(list,key),metric=pilotMetrics[key];
+    const cols=['hours','flights','distance','rating'];
+    const leader=ranked.filter(x=>x.position===1);
+    const rated=list.filter(p=>n(p.rating_count)>0&&p.rating!=null);
+    const totalRated=rated.reduce((a,p)=>a+n(p.rating_count),0);
+    const avg=totalRated?rated.reduce((a,p)=>a+n(p.rating_sum),0)/totalRated:null;
+    const select=`<div class="vpf2-rank-controls"><div><span class="vpf2-rank-count">${fmtInt.format(ranked.length)} ${ranked.length===1?'piloto classificado':'pilotos classificados'}</span><p>Empates compartilham a posição.${key==='rating'?' Mínimo de 10 voos com rating válido.':''}</p></div>
+      <label for="vpf2-rank-metric">Classificar por<select id="vpf2-rank-metric">${cols.map(k=>`<option value="${k}" ${k===key?'selected':''}>${esc(pilotMetrics[k].label)}${k==='rating'?' (mín. 10 voos avaliados)':''}</option>`).join('')}</select></label></div>`;
+    const rows=ranked.map(({p,position})=>[
+      `<span class="vpf2-rank-position ${position<=3?'vpf2-rank-medal vpf2-rank-medal-'+position:''}">${position}º</span>`,
+      `<span class="vpf2-pilot-name">${avatar(p)} <span>${esc(pilotName(p))}</span></span>`,
+      pilotMembership(p),
+      esc(fmtInt.format(n(p.flights))),
+      esc(pilotDuration(p.minutes)),
+      esc(`${num(n(p.distance_nm),1)} NM`),
+      p.rating==null?'—':`<span title="${esc(fmtInt.format(n(p.rating_count))+' voos avaliados')}"${n(p.rating_count)<10?' class="vpf2-rating-insufficient"':''}>${esc(num(p.rating,2))}</span>`,
+      starBadge(p)
+    ]);
+    const rankTable=table(['Pos.','Piloto','Vínculo','Voos','Horas de voo','Distância','Rating','Experiência Volar'],rows);
+    const extras=`<p class="vpf2-rank-footnote">Estrelas: uma a cada 100 horas acumuladas na VVX + VAX, independentemente dos filtros. A indicação D1 identifica uma estimativa baseada no histórico disponível, quando o total oficial do cadastro não está disponível.</p>`;
+    return detailGrid([
+      metricCard('Pilotos ativos no período',fmtInt.format(list.length),'Pilotos com decolagem registrada'),
+      metricCard('Líder · '+metric.label,leader.length>1?`${leader.length} pilotos empatados`:leader[0]?pilotName(leader[0].p):'—',leader[0]?metric.format(leader[0].value):'Nenhum piloto elegível'),
+      metricCard('Rating médio',avg===null?'—':num(avg,2),`${fmtInt.format(totalRated)} voos avaliados · ratings de 0 a 10`)
+    ])+
+      `<section class="vpf2-detail-panel vpf2-ranking-panel"><h3>${ico('trophy')} Pilot Leaderboard</h3>${select}${pilotPodium(ranked,key)}${rankTable}${extras}</section>`+
+      `<section class="vpf2-detail-panel vpf2-hall-panel"><h3>${ico('award')} Hall of Excellence</h3><p>Destaques de ${esc(companyLabel())} · ${esc(periodCaption())}</p>${hallOfExcellence(list)}</section>`;
   }
   function landingsModule(){
     const s=state.data.overview,rows=(state.data.bestLandings||[]).map(x=>[esc(`${x.airline}${x.flight_number||''}`),esc(x.pilot_name||'—'),x.fpm==null?'—':`${fmtInt.format(n(x.fpm))} FPM`,x.g==null?'—':`${num(x.g,2)} G`,esc(x.quality||'Não avaliado'),esc(x.status==='excellent'?'Excelente':x.status==='penalty'?'Penalizado':'Não verificado')]);
@@ -371,10 +482,10 @@
         let detail=null;
         try{detail=await res.json();}catch{}
         if(res.status===400 && state.period==='custom' && detail?.error==='invalid scope or period'){
-          const error=new Error('O Worker publicado ainda não suporta o período Personalizado. Publique a versão V1.3.9 incluída no ZIP.');error.kind='api_version';throw error;
+          const error=new Error('O Worker publicado ainda não suporta o período Personalizado. Confira a versão atual do Worker em /health.');error.kind='api_version';throw error;
         }
         if(res.status===400 && state.period==='all' && detail?.error==='invalid scope or period'){
-          const error=new Error('O Worker publicado não reconhece period=all. Publique a V1.3.8 do ZIP e confira a versão em /health.');
+          const error=new Error('O Worker publicado não reconhece period=all. Confira a versão atual do Worker em /health.');
           error.kind='api_version';
           throw error;
         }
@@ -409,7 +520,7 @@
       syncChartSelection();return;
     }
     const b=e.target.closest('button');if(!b||!root.contains(b))return;
-    if(b.dataset.scope){state.scope=b.dataset.scope;state.rankingMetric='flights';load();return;}
+    if(b.dataset.scope){state.scope=b.dataset.scope;load();return;}
     if(b.dataset.period){state.period=b.dataset.period;if(state.period==='custom')state.customApplied=false;state.customError=null;load();return;}
     if(b.id==='vpf2-custom-apply'){
       state.customStart=$('vpf2-custom-start').value;state.customEnd=$('vpf2-custom-end').value;
@@ -436,10 +547,23 @@
     if(e.target.id==='vpf2-rank-metric'){state.rankingMetric=e.target.value;renderDetail();}
   });
   async function loadAvatars(){
-    const paths=['/dados_pilotos','/dados_cadetes'];
-    const results=await Promise.allSettled(paths.map(p=>fetch(p,{cache:'no-store',signal:AbortSignal.timeout(10000)}).then(r=>r.ok?r.json():null)));
-    for(const r of results)if(r.status==='fulfilled'&&Array.isArray(r.value?.dados))for(const p of r.value.dados)if(p?._id&&typeof p.avatar==='string'&&p.avatar&&p.avatar!=='default')avatars.set(String(p._id),p.avatar);
-    enrichAvatars();
+    const sources=[['vvx','/dados_pilotos'],['vax','/dados_cadetes']];
+    const results=await Promise.allSettled(sources.map(([,path])=>fetch(path,{cache:'no-store',signal:AbortSignal.timeout(10000)}).then(r=>r.ok?r.json():null)));
+    rosterComplete=true;
+    results.forEach((r,i)=>{
+      const key=sources[i][0];
+      if(r.status!=='fulfilled'||r.value?.error||!Array.isArray(r.value?.dados)){rosterComplete=false;return;}
+      for(const p of r.value.dados){
+        if(!p?._id){rosterComplete=false;continue;}
+        const id=String(p._id);
+        if(!pilotRoster.has(id))pilotRoster.set(id,{});
+        const record=pilotRoster.get(id);
+        if(record[key]){rosterComplete=false;continue;}
+        record[key]=p;
+        if(typeof p.avatar==='string'&&p.avatar&&p.avatar!=='default')avatars.set(id,p.avatar);
+      }
+    });
+    if(state.topic==='pilots'&&state.data&&!state.loading)renderDetail();else enrichAvatars();
   }
   function enrichAvatars(){root.querySelectorAll('.vpf2-avatar[data-pilot-id]').forEach(el=>{if(el.querySelector('img'))return;const av=avatars.get(el.dataset.pilotId);if(!av)return;const img=document.createElement('img');img.alt='';img.loading='lazy';img.src='https://newsky.app/api/pilot/avatar/'+encodeURIComponent(av);img.onerror=()=>img.remove();el.appendChild(img);});}
   renderTopics();load();loadAvatars().catch(()=>{});
