@@ -75,7 +75,7 @@ document.addEventListener("DOMContentLoaded", () => {
                     </a>
                     <a href="volar_performance_center_v2.html" class="vpm-link" style="--vpm-icon:#bca4ff;--vpm-icon-bg:#302548">
                         <span class="vpm-icon"><i class="fas fa-chart-line" aria-hidden="true"></i></span>
-                        <span class="vpm-item-copy"><strong>Performance Center</strong><small>Indicadores e desempenho</small></span>
+                        <span class="vpm-item-copy"><strong>Volar Performance Center</strong><small>Indicadores e desempenho</small></span>
                     </a>
                     <a href="volar_weather_center.html" class="vpm-link vpm-featured-weather" style="--vpm-icon:#78d5fd;--vpm-icon-bg:#123c55">
                         <span class="vpm-icon"><i class="fas fa-cloud-sun" aria-hidden="true"></i></span>
