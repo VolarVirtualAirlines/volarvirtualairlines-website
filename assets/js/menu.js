@@ -73,7 +73,7 @@ document.addEventListener("DOMContentLoaded", () => {
                         <span class="vpm-item-copy"><strong>Volar Live Operations</strong><small>Radar e voos em tempo real</small></span>
                         <span class="vpm-status vpm-status-live"><span class="vpm-pulse"></span>AO VIVO</span>
                     </a>
-                    <a href="volar_performance_center.html" class="vpm-link" style="--vpm-icon:#bca4ff;--vpm-icon-bg:#302548">
+                    <a href="volar_performance_center_v2.html" class="vpm-link" style="--vpm-icon:#bca4ff;--vpm-icon-bg:#302548">
                         <span class="vpm-icon"><i class="fas fa-chart-line" aria-hidden="true"></i></span>
                         <span class="vpm-item-copy"><strong>Performance Center</strong><small>Indicadores e desempenho</small></span>
                     </a>
