@@ -266,7 +266,7 @@ document.addEventListener("DOMContentLoaded", () => {
         "staff.html": "volar",
         "rotas.html": "operacoes",
         "volar_live_operations.html": "operacoes",
-        "volar_performance_center.html": "operacoes",
+        "volar_performance_center_v2.html": "operacoes",
         "volar_weather_center.html": "operacoes",
         "ferramentas.html": "operacoes",
         "cargo.html": "divisoes",
