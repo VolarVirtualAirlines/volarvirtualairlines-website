@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- V1.14.0 — Operational Layout: responsivo/compacto, sem alterar motores meteorológicos e pista. -->
 <!-- V1.13.3 — Controles institucionais de suporte e voltar ao topo, compartilhados com Live Operations. -->
 <!-- V1.13.2 — Visibilidade NOAA apresentada em km; base V1.13.1 preservada. -->
 <html lang="pt-BR">
@@ -7,7 +8,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="description" content="Volar Weather Center: consulte METARs de aeroportos do mundo todo, com dados oficiais NOAA e interpretação das condições observadas.">
   <meta name="theme-color" content="#071522">
-  <title>Volar Weather Center V1.13.3 | Volar Virtual Airlines</title>
+  <title>Volar Weather Center V1.14.0 | Volar Virtual Airlines</title>
   <link rel="icon" type="image/png" href="assets/LOGO_VOLAR_64x64_FAFICON_WEB.png">
   <link rel="stylesheet" href="style.css">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -313,12 +314,15 @@
 .vwc-complementary-grid>.vwc-complementary-metric[hidden]{display:none!important}
 @media(max-width:700px){.vwc-complementary-grid{gap:9px}.vwc-complementary-grid>.vwc-complementary-metric{min-height:92px;padding:12px}}
   </style>
+  <!-- V1.14: apenas organizacao visual; CSS posterior aos estilos homologados. -->
+  <link rel="stylesheet" href="assets/css/volar-weather-operational-v114.css?v=1.14.0">
   <script src="assets/js/volar-runway-wind.js?v=1.8.0" defer></script>
   <script src="assets/js/volar-runway-multi.js?v=1.12.5" defer></script>
   <script src="assets/js/volar-runway-preferences.js?v=1.10.0" defer></script>
   <!-- V1.13 — complemento visual; os módulos anteriores permanecem intactos. -->
   <script src="assets/js/volar-metar-visibility.js?v=1.0.0" defer></script>
   <script src="assets/js/volar-weather-visual.js?v=1.13.0" defer></script>
+  <script src="assets/js/volar-weather-operational-v114.js?v=1.14.0" defer></script>
 </head>
 <body class="vwc-body">
   <header class="navbar">
@@ -350,15 +354,18 @@
         </label>
         <button type="submit" id="vwc-submit" class="vwc-btn primary"><i class="fas fa-cloud-sun" aria-hidden="true"></i> Consultar METAR</button>
       </form>
-      <div class="vwc-examples">
+      <div class="vwc-examples" aria-label="Aeroportos para consulta rápida">
         <span>Consultas rápidas:</span>
         <button class="vwc-chip" type="button" data-icao="SBGR">SBGR</button>
-        <button class="vwc-chip" type="button" data-icao="SBRJ">SBRJ</button>
-        <button class="vwc-chip" type="button" data-icao="SBBR">SBBR</button>
         <button class="vwc-chip" type="button" data-icao="SBKP">SBKP</button>
-        <button class="vwc-chip" type="button" data-icao="KMIA">KMIA</button>
-        <button class="vwc-chip" type="button" data-icao="LPPT">LPPT</button>
-        <button class="vwc-chip" type="button" data-icao="SAEZ">SAEZ</button>
+        <button class="vwc-chip" type="button" data-icao="SBEG">SBEG</button>
+        <button class="vwc-chip" type="button" data-icao="SBBR">SBBR</button>
+        <button class="vwc-chip" type="button" data-icao="SBSP">SBSP</button>
+        <button class="vwc-chip" type="button" data-icao="SBCT">SBCT</button>
+        <button class="vwc-chip" type="button" data-icao="SBPA">SBPA</button>
+        <button class="vwc-chip" type="button" data-icao="SBSV">SBSV</button>
+        <button class="vwc-chip" type="button" data-icao="SBGL">SBGL</button>
+        <button class="vwc-chip" type="button" data-icao="SBRF">SBRF</button>
       </div>
     </section>
     <p class="vwc-notice"><i class="fas fa-shield-alt" aria-hidden="true"></i> Fonte NOAA · Consulta sob demanda · Sem login NewSky · Resultados disponíveis conforme as observações reportadas por cada aeroporto.</p>
