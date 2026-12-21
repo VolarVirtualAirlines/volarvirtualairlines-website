@@ -1,4 +1,4 @@
-/* VOLAR Weather Center V1.14.3 — Layout operacional por linhas.
+/* VOLAR Weather Center V1.14.4 — Alternativas globais pelo vento; layout V1.14.3 preservado.
  * Camada de apresentação. NÃO modifica motores de NOAA, vento, preferências,
  * multi-runway, SVG original ou animações meteorológicas.
  * Preferências: somente referência documental; auto_apply permanece NO.
@@ -35,6 +35,83 @@
     const content = windCard.querySelector('.v143-wind-content');
     if (!content) return;
     content.replaceChildren(make('p','v143-empty',message));
+  }
+
+  // V1.14.4 — duas DIREÇÕES distintas, com componente de proa positiva.
+  // Reutiliza os mesmos model.ends já calculados por VolarMultiRunway.render.
+  // Paralelas (10L/10R) formam um grupo; não são duas alternativas diferentes.
+  function favorableDirections(model) {
+    if (!model?.wind?.valid || !Array.isArray(model.ends)) return [];
+    const groups = new Map();
+    for (const end of model.ends) {
+      if (!end || end.runway?.closed || !Number.isFinite(end.head) || end.head <= 0.05 ||
+          !Number.isFinite(end.cross) || !/^(0[1-9]|[12][0-9]|3[0-6])[LCR]?$/.test(String(end.name || ''))) continue;
+      const groupKey = String(end.name).slice(0,2);
+      const list = groups.get(groupKey) || [];
+      list.push(end);
+      groups.set(groupKey,list);
+    }
+    return [...groups.values()].map(ends => {
+      ends.sort((a,b)=>b.head-a.head || String(a.name).localeCompare(String(b.name)));
+      const names = [...new Set(ends.map(x=>String(x.name)))].sort((a,b)=>a.localeCompare(b,'pt-BR',{numeric:true}));
+      const lengths = ends.map(x=>Number(x.runway?.lengthFt)).filter(x=>Number.isFinite(x)&&x>0);
+      return {names,representative:ends[0],head:ends[0].head,cross:ends[0].cross,
+        lengthFt:lengths.length?Math.max(...lengths):null};
+    }).sort((a,b)=>b.head-a.head || a.names[0].localeCompare(b.names[0])).slice(0,2);
+  }
+
+  function renderFavorableWind(event) {
+    if (!windCard || !compassTarget) return;
+    const {icao,raw,model} = event?.detail || {};
+    const activeCode = String($('vwc-result-title')?.textContent || '').match(/\b[A-Z]{4}\b/)?.[0];
+    if (!activeCode || icao !== activeCode ||
+        String(raw || '').trim() !== String($('vwc-raw')?.textContent || '').trim()) return;
+    const directions = favorableDirections(model);
+    const previous = windCard.querySelector('.v144-directions');
+    if (previous) previous.remove();
+    delete windCard.dataset.v144Rendered;
+    if (!directions.length) return; // Vento calmo/variável: resumo antigo continua visível.
+
+    const section = make('div','v144-directions');
+    section.setAttribute('aria-label','Até duas direções de pista favoráveis ao vento');
+    section.append(make('h3','v144-heading','PISTAS FAVORÁVEIS AO VENTO'));
+    const subtitle = make('p','v144-subtitle',
+      'Ordenadas pela componente de proa calculada · pistas paralelas agrupadas');
+    section.append(subtitle);
+    const row = make('div','v144-direction-grid');
+    for (let i=0;i<directions.length;i++) {
+      const info=directions[i];
+      const item=make('article','v144-direction-card'+(i===0?' v144-primary':''));
+      const top=make('div','v144-direction-top');
+      top.append(make('span','v144-direction-label',i===0?'MAIOR PROA':'OUTRA DIREÇÃO FAVORÁVEL'));
+      top.append(make('strong','v144-direction-name',info.names.join(' / ')));
+      item.append(top);
+      const metrics=make('div','v144-components');
+      const head=make('div');
+      head.append(make('small','','Proa'),make('strong','',fmtKt(info.head)+' kt'));
+      const cross=make('div');
+      const side = Math.abs(info.cross)<0.05?'':(info.cross<0?' da esquerda':' da direita');
+      cross.append(make('small','','Través'+side),make('strong','',fmtKt(Math.abs(info.cross))+' kt'));
+      metrics.append(head,cross);
+      item.append(metrics);
+      if (info.lengthFt!==null) {
+        const meters=Math.round(info.lengthFt*0.3048).toLocaleString('pt-BR');
+        item.append(make('p','v144-length','Comprimento físico cadastrado: '+meters+' m'));
+      }
+      row.append(item);
+    }
+    section.append(row);
+    if (directions.length===1) section.append(make('p','v144-advisory',
+      'Não há uma segunda direção com componente positiva de vento de proa no inventário consultado.'));
+    const w=model.wind;
+    const note='Análise matemática pelo vento sustentado '+
+      (Number.isFinite(w.dir)?String(Math.round(w.dir)).padStart(3,'0')+'° / ':'')+
+      fmtKt(w.speed)+' kt. '+
+      'O comprimento físico não equivale a LDA/TORA nem comprova adequação a uma aeronave. '+
+      'Não indica pista em uso; confirme desempenho, ATIS/ATC, AIP e NOTAM.';
+    section.append(make('p','v144-advisory',note));
+    windCard.append(section);
+    windCard.dataset.v144Rendered='true';
   }
 
   function updateRunwayParts() {
@@ -215,12 +292,16 @@
     guide.classList.add('v14-final-guide');
     tail.after(guide);
 
+    document.addEventListener('vwc:runway-model',renderFavorableWind);
+
     const rawNode = $('vwc-raw');
     const onNewMetar = () => {
       const raw = rawNode.textContent.trim();
       if (!raw || lastRaw === raw) return;
       lastRaw = raw;
       serial++;
+      delete windCard.dataset.v144Rendered;
+      windCard.querySelector('.v144-directions')?.remove();
       setWindWaiting('Calculando a pista mais favorável ao vento…');
       inventoryContent.replaceChildren(make('p','v143-empty','Consultando pistas cadastradas…'));
       void updatePreference(raw);
