@@ -1,4 +1,4 @@
-/* VOLAR Weather Center V1.14.0 — Operational Layout.
+/* VOLAR Weather Center V1.14.1 — Balanced Operational Layout.
  * Presentation-only enhancement. All NOAA, wind, runway calculations, SVG
  * rendering and weather animations remain in their existing modules.
  * Preferences are documentary references; no automatic runway selection.
@@ -44,29 +44,37 @@
     const left = el('div','v14-left');
     const right = el('div','v14-right');
     const tail = el('div','v14-tail');
-    const leftNodes = [body.querySelector('.vwc-meta'),visual,body.querySelector('.vwc-complementary'),body.querySelector('.vwc-section-label'),$('vwc-raw'),guide,$('vwc-wx-details')];
-    const rightNodes = [$('vwc-runway'),$('vwc-runway-intelligence')];
-    if ([...leftNodes,...rightNodes].some(node=>!node)) return;
+    const meta = body.querySelector('.vwc-meta');
+    const prefTarget = $('vwc-runway-intelligence');
+    const leftNodes = [visual,body.querySelector('.vwc-complementary'),body.querySelector('.vwc-section-label'),$('vwc-raw'),$('vwc-wx-details')];
+    const rightNodes = [$('vwc-runway')];
+    if (!meta || !prefTarget || [...leftNodes,...rightNodes].some(node=>!node)) return;
+    // Observation timestamp spans both columns; visual cards and compass align at the top.
     body.insertBefore(workspace,body.firstChild);
+    body.insertBefore(meta,workspace);
+    meta.classList.add('v14-meta');
     workspace.append(left,right);
     for (const node of leftNodes) left.appendChild(node);
     for (const node of rightNodes) right.appendChild(node);
+    runwayTarget = $('vwc-runway');
+    // AIP/simulation references and their documented conditions now occupy the
+    // available left column instead of extending the compass column vertically.
     preferenceCard = el('section','v14-preference-highlight');
     preferenceCard.id = 'v14-preference-highlight';
     preferenceCard.hidden = true;
-    right.insertBefore(preferenceCard,$('vwc-runway'));
-    runwayTarget = $('vwc-runway');
-    const prefTarget = $('vwc-runway-intelligence');
+    left.append(preferenceCard);
     preferencesWrapper = el('details','v14-preferences-toggle');
     preferencesWrapper.hidden = true;
     preferencesWrapper.append(el('summary','', 'Preferências documentadas · fonte, condições e limitações'));
-    prefTarget.before(preferencesWrapper);
+    left.append(preferencesWrapper);
     preferencesWrapper.append(prefTarget);
+    // Full-width educational decoder comes AFTER the operational analysis.
+    // Keep the same <details> node: its code-list observer remains unchanged.
     const alert = $('vwc-stale'), note = body.querySelector('.vwc-info');
-    if (alert && note) {
-      body.insertBefore(tail,body.querySelector('.vwc-foot'));
-      tail.append(alert,note);
-    }
+    body.append(tail);
+    if (alert) tail.append(alert);
+    if (note) tail.append(note);
+    tail.append(guide);
     // A collapsed inventory keeps every runway metric accessible without adding
     // an unnecessary full-page block after the enlarged compass.
     const runwayObserver = new MutationObserver(() => {
