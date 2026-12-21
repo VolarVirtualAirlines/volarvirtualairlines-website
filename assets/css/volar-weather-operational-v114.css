@@ -348,6 +348,8 @@ body.vwc-body #vwc-results .v14-meta{
 .v144-subtitle{margin:-4px 0 1px;color:#9fc5d4;font:600 10px/1.4 Inter,system-ui,sans-serif}
 .v144-direction-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;min-width:0}
 .v144-direction-card{padding:10px 11px;border-radius:9px;background:#0a2b40;border:1px solid #3b6178;min-width:0}
+/* V1.14.5 — uma única direção ocupa 100% da linha; duas permanecem lado a lado. */
+.v144-direction-grid > .v144-direction-card:only-child{grid-column:1/-1}
 .v144-direction-card.v144-primary{border-color:#398c7d;background:linear-gradient(130deg,#103e40,#0c2b3b)}
 .v144-direction-top{display:flex;align-items:center;flex-wrap:wrap;justify-content:space-between;gap:6px;margin-bottom:8px}
 .v144-direction-label{color:#9dc8d6;font:800 9px/1.4 Inter,system-ui,sans-serif;letter-spacing:.04em}
