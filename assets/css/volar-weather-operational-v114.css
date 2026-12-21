@@ -1,4 +1,4 @@
-/* VOLAR Weather Center V1.14.1 — Balanced Operational Layout (visual layer only).
+/* VOLAR Weather Center V1.14.2 — Operational Alignment (visual layer only).
    Preserve SVG, meteorological animations, NOAA decoder and runway algorithms. */
 body.vwc-body .vwc{
   width:calc(100% - clamp(16px,2.2vw,76px));max-width:2460px;
@@ -172,3 +172,51 @@ body.vwc-body #vwc-results .v14-meta{
  .v14-left .vri-list{grid-template-columns:1fr}
  .v14-tail .vvi-guide-rows{grid-template-columns:1fr}
 }
+
+/* V1.14.2 — Main row: fixed METAR information next to original runway compass.
+   The SVG and calculations themselves are unchanged. */
+.v14-workspace{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(12px,1vw,22px);align-items:start}
+.v14-right #vwc-runway .vrw-compass svg{max-width:min(100%,clamp(310px,26vw,420px))}
+/* Row beneath the fixed panels: two equal-width reference areas. */
+.v14-operational-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(12px,1vw,22px);align-items:start;margin-top:12px}
+.v14-operational-row[hidden],.v14-operation-reference[hidden],.v14-operation-intelligence[hidden]{display:none!important}
+.v14-operational-row.v14-single-column{grid-template-columns:minmax(0,1fr)}
+.v14-operation-reference,.v14-operation-intelligence{min-width:0;display:flex;flex-direction:column;gap:10px}
+.v14-operation-reference .v14-preference-highlight{margin:0;padding:14px 16px}
+.v14-operation-intelligence .v14-preferences-toggle{margin:0;padding:0 13px 11px}
+.v14-operation-intelligence .v14-preferences-toggle>summary{padding:12px 3px}
+.v14-operation-intelligence .vri-card{margin:0;max-width:none}
+.v14-operation-intelligence .vri-list{grid-template-columns:repeat(auto-fit,minmax(min(100%,225px),1fr));gap:8px}
+.v14-operation-intelligence .vri-item{padding:10px 11px}
+.v14-operation-intelligence .vri-footnote{margin-bottom:5px}
+.v14-operation-intelligence .v14-inventory-toggle{margin:0}
+.v14-operation-intelligence .v14-inventory-toggle .vrm-inventory{margin:0;padding:0;border:0}
+.v14-operation-intelligence .v14-inventory-toggle .vrm-runway-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr))}
+.v14-right #vwc-runway .vrw-runway-summary{padding:10px 12px}
+/* The educational decoder is the last full-width element of the result panel. */
+.v14-tail{margin-top:12px;gap:8px}
+#vwc-results .v14-final-guide{margin:12px 0 0}
+#vwc-results .v14-final-guide .vvi-guide-rows{grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr))}
+@media(min-width:2250px){
+ .v14-workspace{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+ .v14-right #vwc-runway .vrw-compass svg{max-width:min(100%,430px)}
+}
+@media(max-width:1450px){
+ .v14-right #vwc-runway .vrw-compass svg{max-width:min(100%,clamp(300px,26vw,375px))}
+}
+@media(max-width:1090px){
+ .v14-workspace{grid-template-columns:1fr}
+ .v14-operational-row{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .v14-right #vwc-runway .vrw-compass svg{max-width:min(100%,410px)}
+}
+@media(max-width:700px){
+ .v14-operational-row{grid-template-columns:1fr;gap:10px}
+ .v14-right #vwc-runway .vrw-compass svg{max-width:min(100%,380px)}
+ .v14-operation-intelligence .vri-list,.v14-operation-intelligence .v14-inventory-toggle .vrm-runway-grid{grid-template-columns:1fr}
+ #vwc-results .v14-final-guide{margin-top:10px}
+ #vwc-results .v14-final-guide .vvi-guide-rows{grid-template-columns:1fr}
+}
+/* Fine tuning: keep the main compass visually balanced against METAR + supplements. */
+@media(min-width:2251px){.v14-right #vwc-runway .vrw-compass svg{max-width:min(100%,410px)}}
+@media(min-width:1451px) and (max-width:2250px){.v14-right #vwc-runway .vrw-compass svg{max-width:min(100%,clamp(345px,23.5vw,385px))}}
+@media(min-width:1091px) and (max-width:1450px){.v14-right #vwc-runway .vrw-compass svg{max-width:min(100%,clamp(295px,24vw,340px))}}
