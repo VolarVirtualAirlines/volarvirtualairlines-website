@@ -1,4 +1,4 @@
-/* VOLAR Weather Center V1.14.0 — Operational Layout (visual layer only).
+/* VOLAR Weather Center V1.14.1 — Balanced Operational Layout (visual layer only).
    Preserve SVG, meteorological animations, NOAA decoder and runway algorithms. */
 body.vwc-body .vwc{
   width:calc(100% - clamp(16px,2.2vw,76px));max-width:2460px;
@@ -133,3 +133,42 @@ body.vwc-body #vwc-results .vwc-panel-title{font-size:clamp(19px,1.7vw,25px)}
 .v14-right .v14-preferences-toggle{order:2}
 /* Categoria já está no cartão visual; não repetir o mesmo badge no cabeçalho. */
 body.vwc-body #vwc-results .vwc-panel-controls #vwc-category{display:none}
+
+/* V1.14.1 — Alinhamento superior e equilibrio das colunas em desktop. */
+body.vwc-body #vwc-results .v14-meta{
+  margin:0 0 12px;min-height:24px;
+}
+/* Preferencias e referencia documental pertencem a coluna METAR. */
+.v14-left .v14-preference-highlight,.v14-left .v14-preferences-toggle{order:0}
+.v14-left .v14-preference-highlight{padding:12px 13px;margin-top:1px}
+.v14-left .v14-preferences-toggle{padding:0 12px}
+.v14-left .v14-preferences-toggle .vri-card{margin:0;max-width:none}
+.v14-left .vri-list{grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:7px}
+.v14-left .vri-item{padding:9px 10px}
+.v14-left .vri-footnote{margin-bottom:10px}
+/* Rosa 15–20% menor que a V1.14.0, SVG e seus rumos inalterados. */
+.v14-right #vwc-runway .vrw-compass svg{
+  max-width:min(100%,clamp(300px,26.5vw,505px));
+}
+/* O decodificador educativo ocupa a ultima faixa, sem fixar altura das colunas. */
+.v14-tail{display:flex;flex-direction:column;gap:11px;margin-top:16px}
+.v14-tail .vwc-info,.v14-tail .vwc-warning,.v14-tail .vvi-guide{margin:0}
+.v14-tail .vvi-guide summary{padding:12px 16px}
+.v14-tail .vvi-guide-rows{grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr))}
+@media(min-width:2250px){
+ .v14-right #vwc-runway .vrw-compass svg{max-width:min(100%,540px)}
+}
+@media(max-width:1450px){
+ .v14-right #vwc-runway .vrw-compass svg{max-width:min(100%,clamp(300px,30vw,435px))}
+}
+@media(max-width:1090px){
+ .v14-right #vwc-runway .vrw-compass svg{max-width:min(100%,470px)}
+ .v14-left .vri-list{grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr))}
+}
+@media(max-width:700px){
+ body.vwc-body #vwc-results .v14-meta{margin-bottom:9px}
+ .v14-tail{margin-top:12px}
+ .v14-right #vwc-runway .vrw-compass svg{max-width:min(100%,410px)}
+ .v14-left .vri-list{grid-template-columns:1fr}
+ .v14-tail .vvi-guide-rows{grid-template-columns:1fr}
+}
