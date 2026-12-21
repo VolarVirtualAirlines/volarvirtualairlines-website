@@ -1,4 +1,4 @@
-/* VOLAR Weather Center V1.14.1 — Balanced Operational Layout.
+/* VOLAR Weather Center V1.14.2 — Operational Alignment.
  * Presentation-only enhancement. All NOAA, wind, runway calculations, SVG
  * rendering and weather animations remain in their existing modules.
  * Preferences are documentary references; no automatic runway selection.
@@ -31,25 +31,33 @@
   let preferencesWrapper;
   let preferenceCard;
   let runwayTarget;
+  let syncOperationalVisibility = () => {};
 
   function installLayout() {
     const panel = $('vwc-results');
     const body = panel?.querySelector(':scope > .vwc-body');
     if (!body || body.querySelector('.v14-workspace')) return;
-    // Wait until volar-weather-visual.js has inserted its dynamic strip and guide.
+    // The existing visual module creates these two nodes and owns their content.
     const visual = $('vvi-visual-summary');
     const guide = $('vvi-metar-guide');
     if (!visual || !guide) return;
     const workspace = el('div','v14-workspace');
     const left = el('div','v14-left');
     const right = el('div','v14-right');
+    const operationalRow = el('section','v14-operational-row');
+    operationalRow.id = 'v14-operational-row';
+    operationalRow.setAttribute('aria-label','Referências e inteligência de pistas');
+    operationalRow.hidden = true;
+    const referenceCol = el('div','v14-operation-reference');
+    const intelligenceCol = el('div','v14-operation-intelligence');
     const tail = el('div','v14-tail');
     const meta = body.querySelector('.vwc-meta');
     const prefTarget = $('vwc-runway-intelligence');
     const leftNodes = [visual,body.querySelector('.vwc-complementary'),body.querySelector('.vwc-section-label'),$('vwc-raw'),$('vwc-wx-details')];
     const rightNodes = [$('vwc-runway')];
-    if (!meta || !prefTarget || [...leftNodes,...rightNodes].some(node=>!node)) return;
-    // Observation timestamp spans both columns; visual cards and compass align at the top.
+    if (!meta || !prefTarget || [...leftNodes,...rightNodes].some(node => !node)) return;
+
+    // Row 1 is exclusively the operational METAR and the original runway compass.
     body.insertBefore(workspace,body.firstChild);
     body.insertBefore(meta,workspace);
     meta.classList.add('v14-meta');
@@ -57,46 +65,71 @@
     for (const node of leftNodes) left.appendChild(node);
     for (const node of rightNodes) right.appendChild(node);
     runwayTarget = $('vwc-runway');
-    // AIP/simulation references and their documented conditions now occupy the
-    // available left column instead of extending the compass column vertically.
+
+    // Row 2: documentary runway reference and Runway Intelligence side by side.
     preferenceCard = el('section','v14-preference-highlight');
     preferenceCard.id = 'v14-preference-highlight';
     preferenceCard.hidden = true;
-    left.append(preferenceCard);
+    referenceCol.append(preferenceCard);
     preferencesWrapper = el('details','v14-preferences-toggle');
     preferencesWrapper.hidden = true;
-    preferencesWrapper.append(el('summary','', 'Preferências documentadas · fonte, condições e limitações'));
-    left.append(preferencesWrapper);
+    preferencesWrapper.open = true; // Available records displayed immediately.
+    preferencesWrapper.append(el('summary','', 'RUNWAY INTELLIGENCE · fontes, condições e limitações'));
     preferencesWrapper.append(prefTarget);
-    // Full-width educational decoder comes AFTER the operational analysis.
-    // Keep the same <details> node: its code-list observer remains unchanged.
+    intelligenceCol.append(preferencesWrapper);
+
+    // Complete runway inventory is retained, but collapsed below Runway Intelligence.
+    const inventoryWrapper = el('details','v14-inventory-toggle');
+    inventoryWrapper.hidden = true;
+    inventoryWrapper.append(el('summary','', 'Pistas cadastradas · componentes de proa, cauda e través'));
+    intelligenceCol.append(inventoryWrapper);
+    operationalRow.append(referenceCol,intelligenceCol);
+    workspace.after(operationalRow);
+
+    syncOperationalVisibility = () => {
+      const hasReference = !preferenceCard.hidden;
+      const hasDocuments = !prefTarget.hidden;
+      const hasInventory = !inventoryWrapper.hidden;
+      referenceCol.hidden = !hasReference;
+      intelligenceCol.hidden = !hasDocuments && !hasInventory;
+      preferencesWrapper.hidden = !hasDocuments;
+      operationalRow.hidden = !hasReference && !hasDocuments && !hasInventory;
+      operationalRow.classList.toggle('v14-single-column',!hasReference || (!hasDocuments && !hasInventory));
+    };
+
+    const runwayObserver = new MutationObserver(() => {
+      const inventory = runwayTarget.querySelector('.vrm-inventory');
+      if (!inventory) return;
+      const previous = inventoryWrapper.querySelector('.vrm-inventory');
+      if (previous && previous !== inventory) previous.remove();
+      inventoryWrapper.append(inventory);
+      inventoryWrapper.hidden = false;
+      syncOperationalVisibility();
+    });
+    runwayObserver.observe(runwayTarget,{childList:true,subtree:true});
+
+    const prefObserver = new MutationObserver(syncOperationalVisibility);
+    prefObserver.observe(prefTarget,{attributes:true,attributeFilter:['hidden'],childList:true});
+    syncOperationalVisibility();
+
+    // Row 3: operational notices and, last, the full-width METAR guide.
     const alert = $('vwc-stale'), note = body.querySelector('.vwc-info');
     body.append(tail);
     if (alert) tail.append(alert);
     if (note) tail.append(note);
-    tail.append(guide);
-    // A collapsed inventory keeps every runway metric accessible without adding
-    // an unnecessary full-page block after the enlarged compass.
-    const runwayObserver = new MutationObserver(() => {
-      const inventory = runwayTarget.querySelector('.vrm-inventory');
-      if (inventory && !inventory.closest('.v14-inventory-toggle')) {
-        const wrapper = el('details','v14-inventory-toggle');
-        wrapper.append(el('summary','', 'Pistas cadastradas · componentes de proa, cauda e través'));
-        inventory.before(wrapper);
-        wrapper.append(inventory);
-      }
-    });
-    runwayObserver.observe(runwayTarget,{childList:true,subtree:true});
-    const prefObserver = new MutationObserver(() => {
-      preferencesWrapper.hidden = prefTarget.hidden;
-    });
-    prefObserver.observe(prefTarget,{attributes:true,attributeFilter:['hidden'],childList:true});
-    preferencesWrapper.hidden = prefTarget.hidden;
+    guide.classList.add('v14-final-guide');
+    body.append(guide);
+
     const rawElement = $('vwc-raw');
     new MutationObserver(() => {
       const raw = rawElement.textContent.trim();
       if (!raw || raw === lastRaw) return;
       lastRaw = raw;
+      // Avoid showing an earlier airport's inventory during a new consultation.
+      inventoryWrapper.querySelector('.vrm-inventory')?.remove();
+      inventoryWrapper.hidden = true;
+      preferencesWrapper.open = true;
+      syncOperationalVisibility();
       void refreshReference(raw);
     }).observe(rawElement,{childList:true,subtree:true,characterData:true});
     if (rawElement.textContent.trim()) void refreshReference(rawElement.textContent.trim());
@@ -106,6 +139,7 @@
     const serial = ++requestCounter;
     preferenceCard.hidden = true;
     preferenceCard.replaceChildren();
+    syncOperationalVisibility();
     const code = String($('vwc-result-title')?.textContent || '').match(/\b[A-Z]{4}\b/)?.[0];
     const wind = parseWind(raw);
     if (!code || !wind || !(wind.speedKt < 7)) return;
@@ -137,6 +171,7 @@
       : 'Informação de simulação ainda não confirmada no WebEye/ATIS da IVAO ou AIP. Não utilizar como pista operacional determinada.';
     preferenceCard.append(el('p','v14-pref-note',note));
     preferenceCard.hidden = false;
+    syncOperationalVisibility();
   }
   function boot() {
     if ($('vvi-visual-summary') && $('vvi-metar-guide')) installLayout();
