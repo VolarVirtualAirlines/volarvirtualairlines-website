@@ -220,3 +220,122 @@ body.vwc-body #vwc-results .v14-meta{
 @media(min-width:2251px){.v14-right #vwc-runway .vrw-compass svg{max-width:min(100%,410px)}}
 @media(min-width:1451px) and (max-width:2250px){.v14-right #vwc-runway .vrw-compass svg{max-width:min(100%,clamp(345px,23.5vw,385px))}}
 @media(min-width:1091px) and (max-width:1450px){.v14-right #vwc-runway .vrw-compass svg{max-width:min(100%,clamp(295px,24vw,340px))}}
+
+/* ================================================================
+   V1.14.3 — Alinhamento definitivo seguindo esquema operacional.
+   Linha 1: METAR | Rosa. Linha 2: Referência | Pelo vento.
+   Linhas 3–5: inteligência / inventário / guia, toda a largura.
+   Reutiliza SVG e animações originais sem mudanças nos algoritmos.
+   ================================================================ */
+.v14-workspace{
+  display:grid!important;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:clamp(12px,1.1vw,20px);align-items:stretch;
+}
+.v14-left,.v14-right{min-width:0;min-height:0}
+.v14-left{gap:10px}
+.v14-right{display:flex;align-items:stretch;justify-content:stretch}
+.v14-right #vwc-runway{
+  width:100%;height:100%;min-height:0;display:flex;flex-direction:column;
+  justify-content:center;gap:0;padding:11px 13px;
+}
+.v14-right #vwc-runway.vrw-runway-layout{gap:0}
+.v14-right #vwc-runway .vrw-compass{
+  flex:1;min-height:0;width:100%;display:flex;flex-direction:column;
+  justify-content:center;padding:11px;
+}
+.v14-right #vwc-runway .vrw-compass svg{
+  width:100%;max-width:min(100%,clamp(295px,21.7vw,400px));
+  height:auto;aspect-ratio:1;margin:auto;
+}
+.v143-runway-row{
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
+  align-items:stretch;gap:clamp(12px,1.1vw,20px);margin-top:12px;
+}
+.v143-runway-row > *{min-width:0;min-height:130px}
+.v143-preference-card{
+  display:flex;flex-direction:column;justify-content:flex-start;
+  margin:0!important;padding:14px 16px;
+}
+.v143-preference-card[data-state="neutral"]{
+  background:linear-gradient(115deg,#192d3c,#112d3d 85%);
+  border-color:#527184;
+}
+.v143-preference-card[data-state="loading"]{border-color:#776b58}
+.v143-preference-card[data-state="simulation"]{border-color:#7182b0;background:linear-gradient(110deg,#293449,#122c3d)}
+.v143-preference-card .v14-pref-list{margin-top:12px}
+.v143-preference-card .v14-pref-badge.neutral{background:#214257;color:#c0e2f2;border-color:#426b84}
+.v143-preference-primary{
+  font:850 clamp(15px,1.25vw,21px)/1.4 Inter,system-ui,sans-serif;
+  color:#e7f7ff;margin:13px 0 8px;
+}
+.v143-preference-card .v14-pref-note{line-height:1.58}
+.v143-wind-card{
+  display:flex;flex-direction:column;min-width:0;padding:12px 15px;
+  border:1px solid #417183;background:linear-gradient(135deg,#0c3146,#0a2639);
+  border-radius:11px;
+}
+.v143-wind-content{flex:1;min-width:0}
+.v143-wind-card .vrw-runway-summary{padding:0!important;margin:0!important;border:0!important;background:transparent!important}
+.v143-wind-card .vrw-subtitle{font-size:11px;margin-bottom:6px}
+.v143-wind-card .vrw-ident{font-size:clamp(22px,1.6vw,30px)}
+.v143-wind-card .vrw-grid{max-width:none;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:9px}
+.v143-wind-card .vrw-grid>div{padding:8px 10px}
+.v143-wind-card .vrw-note{font-size:10px;line-height:1.5;margin-top:7px}
+.v143-empty{margin:8px 0;color:#b3d1dd;font-size:11px;line-height:1.6}
+.v143-document-panel,.v143-inventory-panel{
+  min-width:0;margin-top:12px;padding:13px 15px;border-radius:12px;
+  border:1px solid #41657b;background:linear-gradient(130deg,#112b40,#0b2437);
+}
+.v143-document-panel{border-color:#5b6389;background:linear-gradient(125deg,#142a44,#0f253c)}
+.v143-band-title{
+  margin:0 0 10px;color:#a7e8e7;font:850 11px/1.5 Inter,system-ui,sans-serif;
+  letter-spacing:.075em;
+}
+.v143-document-panel .v143-band-title{color:#d9c9fc}
+.v143-document-panel #vwc-runway-intelligence{margin:0;max-width:none}
+.v143-document-panel #vwc-runway-intelligence[hidden]{display:none!important}
+.v143-document-panel .vri-list{
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr));gap:9px;
+}
+.v143-document-panel .vri-footnote{margin-bottom:0}
+.v143-document-empty{font-size:11px;color:#b8d5e3;margin:0;line-height:1.6}
+.v143-document-empty[hidden]{display:none!important}
+.v143-inventory-panel .vrm-inventory{margin:0!important;padding:0!important;border:0!important;grid-column:auto!important}
+.v143-inventory-panel .vrm-title{display:none}
+.v143-inventory-panel .vrm-runway-grid{
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,265px),1fr));gap:9px;
+}
+.v143-inventory-panel .vrm-runway-item{padding:11px 12px}
+.v143-inventory-panel .vrm-note{font-size:10px;margin-bottom:0}
+#vwc-results .v14-tail{margin-top:12px;gap:8px}
+#vwc-results .v14-final-guide{margin:12px 0 0}
+#vwc-results .v14-final-guide .vvi-guide-rows{
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,325px),1fr));
+}
+@media(max-width:1450px){
+ .v14-workspace{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .v14-right #vwc-runway .vrw-compass svg{max-width:min(100%,clamp(275px,24vw,355px))}
+ .v143-runway-row{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .v143-preference-card,.v143-wind-card{padding:12px 13px}
+}
+@media(max-width:1090px){
+ .v14-workspace{grid-template-columns:1fr}
+ .v14-right #vwc-runway .vrw-compass svg{max-width:min(100%,400px)}
+ .v14-right #vwc-runway{height:auto}
+}
+@media(max-width:700px){
+ .v143-runway-row{grid-template-columns:1fr;gap:10px;margin-top:10px}
+ .v143-runway-row>*{min-height:0}
+ .v143-document-panel,.v143-inventory-panel{margin-top:10px;padding:11px 12px}
+ .v143-inventory-panel .vrm-runway-grid,.v143-document-panel .vri-list{grid-template-columns:1fr}
+ .v14-right #vwc-runway .vrw-compass svg{max-width:min(100%,375px)}
+ #vwc-results .v14-final-guide .vvi-guide-rows{grid-template-columns:1fr}
+}
+@media(max-width:380px){
+ .v143-wind-card .vrw-grid{grid-template-columns:1fr}
+ .v143-preference-card .v14-pref-pill{padding:6px 7px}
+}
+/* V1.14.3 — ordem explícita da segunda linha: preferência à esquerda, vento à direita. */
+.v143-runway-row > .v143-preference-card{order:0!important}
+.v143-runway-row > .v143-wind-card{order:1!important}
