@@ -339,3 +339,25 @@ body.vwc-body #vwc-results .v14-meta{
 /* V1.14.3 — ordem explícita da segunda linha: preferência à esquerda, vento à direita. */
 .v143-runway-row > .v143-preference-card{order:0!important}
 .v143-runway-row > .v143-wind-card{order:1!important}
+
+/* V1.14.4 — Alternativas por DIREÇÃO (sem alterar o SVG original).
+   Resumo original permanece no DOM como fallback para dados indisponíveis. */
+.v143-wind-card[data-v144-rendered="true"] .v143-wind-content{display:none!important}
+.v144-directions{display:flex;flex-direction:column;gap:8px;min-width:0}
+.v144-heading{margin:0;color:#9bece7;font:850 11px/1.5 Inter,system-ui,sans-serif;letter-spacing:.055em}
+.v144-subtitle{margin:-4px 0 1px;color:#9fc5d4;font:600 10px/1.4 Inter,system-ui,sans-serif}
+.v144-direction-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;min-width:0}
+.v144-direction-card{padding:10px 11px;border-radius:9px;background:#0a2b40;border:1px solid #3b6178;min-width:0}
+.v144-direction-card.v144-primary{border-color:#398c7d;background:linear-gradient(130deg,#103e40,#0c2b3b)}
+.v144-direction-top{display:flex;align-items:center;flex-wrap:wrap;justify-content:space-between;gap:6px;margin-bottom:8px}
+.v144-direction-label{color:#9dc8d6;font:800 9px/1.4 Inter,system-ui,sans-serif;letter-spacing:.04em}
+.v144-primary .v144-direction-label{color:#8ee8ce}
+.v144-direction-name{color:#e8fbff;font:850 clamp(18px,1.45vw,25px)/1.15 Montserrat,Inter,sans-serif;overflow-wrap:anywhere}
+.v144-components{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.v144-components>div{min-width:0;padding:7px 8px;background:#08263a;border-radius:7px;border:1px solid #385871}
+.v144-components small{display:block;color:#a1c5d4;font-size:9px;margin-bottom:3px}
+.v144-components strong{display:block;color:#f2fcff;font-size:13px}
+.v144-length{margin:8px 0 0;color:#c2dce7;font-size:10px;line-height:1.45}
+.v144-advisory{margin:1px 0 0;color:#9dbcca;font-size:10px;line-height:1.52}
+@media(max-width:1450px){.v144-direction-name{font-size:19px}}
+@media(max-width:730px){.v144-direction-grid{grid-template-columns:1fr}}
