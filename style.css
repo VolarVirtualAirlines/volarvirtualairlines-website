@@ -8766,7 +8766,7 @@ body.menu-open {
 }
 
 /* ==========================================================================
-   VOLAR LANGUAGE CENTER V1.0 — Widget oficial do Google (piloto institucional)
+   VOLAR LANGUAGE CENTER V1.0.1 — Widget oficial do Google (idioma ativo)
    Regras novas e isoladas: preservam o menu e o rodapé homologados.
    ========================================================================== */
 .navbar.vlc-enabled {
@@ -8800,6 +8800,11 @@ body.menu-open {
     min-height: 40px;
     padding: 9px 11px;
     white-space: nowrap;
+}
+
+#menu-principal .vlc-toggle-label {
+    font-variant-numeric: tabular-nums;
+    letter-spacing: .2px;
 }
 
 #menu-principal .vlc-toggle > .fa-globe {
@@ -8934,11 +8939,22 @@ body.menu-open {
         padding-inline: 12px;
         white-space: nowrap;
     }
-    #menu-principal .vlc-toggle {
-        width: 40px;
-        padding-inline: 0;
+    .navbar.vlc-enabled #menu-principal.vpm-menu {
+        gap: clamp(9px, 1.05vw, 15px);
     }
-    #menu-principal .vlc-toggle-label,
+    #menu-principal .vlc-toggle {
+        width: auto;
+        min-width: 40px;
+        padding-inline: 7px;
+        gap: 5px;
+        font-size: .78rem;
+    }
+    #menu-principal .vlc-toggle-label {
+        display: inline-block;
+        max-width: 9ch;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
     #menu-principal .vlc-chevron {
         display: none;
     }
@@ -8962,5 +8978,100 @@ body.menu-open {
         width: 100%;
         margin-top: 8px;
         box-shadow: none;
+    }
+}
+
+/* ==========================================================================
+   VOLAR LANGUAGE CENTER V1.2 — sugestão opcional do idioma do navegador.
+   Cartão independente da geometria do menu, inclusive no mobile.
+   ========================================================================== */
+.navbar.vlc-enabled #vlc-browser-suggestion {
+    position: absolute;
+    inset-block-start: calc(100% + 10px);
+    inset-inline-end: clamp(12px, 2.5vw, 38px);
+    width: min(350px, calc(100vw - 24px));
+    max-width: calc(100vw - 24px);
+    display: flex;
+    align-items: flex-start;
+    gap: 11px;
+    padding: 13px;
+    background: #0b1b2d;
+    color: #f1f7fa;
+    border: 1px solid #2c536b;
+    border-radius: 12px;
+    box-shadow: 0 12px 28px rgba(0,0,0,.44);
+    font: 400 .82rem/1.45 var(--font-body, sans-serif);
+    text-align: start;
+    z-index: 100002;
+    box-sizing: border-box;
+}
+#vlc-browser-suggestion .vlc-suggestion-globe {
+    flex: 0 0 auto;
+    color: var(--turquoise, #00d9e8);
+    font-size: 1.15rem;
+    margin-top: 3px;
+}
+#vlc-browser-suggestion .vlc-suggestion-copy {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+#vlc-browser-suggestion #vlc-suggestion-title {
+    margin: 0 0 3px;
+    color: #f1f7fa;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+}
+#vlc-browser-suggestion #vlc-suggestion-text {
+    margin: 0 0 10px;
+    color: #aebfcf;
+    overflow-wrap: anywhere;
+}
+#vlc-browser-suggestion .vlc-suggestion-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+#vlc-browser-suggestion .vlc-suggestion-actions button {
+    border-radius: 7px;
+    border: 1px solid #2c536b;
+    min-height: 36px;
+    padding: 6px 9px;
+    font: 600 .76rem/1.35 var(--font-body, sans-serif);
+    cursor: pointer;
+    text-align: center;
+    white-space: normal;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+}
+#vlc-browser-suggestion #vlc-suggestion-choose {
+    background: #103447;
+    border-color: #258392;
+    color: #b8f8ff;
+}
+#vlc-browser-suggestion #vlc-suggestion-dismiss {
+    background: transparent;
+    color: #c5d2dc;
+}
+#vlc-browser-suggestion .vlc-suggestion-actions button:hover {
+    border-color: #59d7e7;
+}
+#vlc-browser-suggestion .vlc-suggestion-actions button:focus-visible {
+    outline: 2px solid #59d7e7;
+    outline-offset: 2px;
+}
+#menu-principal #vlc-suggested-language[hidden] {
+    display: none !important;
+}
+#menu-principal #vlc-suggested-language:not([hidden]) {
+    color: #9eecf5;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+@media (max-width: 1100px) {
+    .navbar.vlc-enabled #vlc-browser-suggestion {
+        inset-inline-end: 12px;
+    }
+    #vlc-browser-suggestion .vlc-suggestion-actions button {
+        min-height: 44px;
     }
 }
