@@ -1,4 +1,4 @@
-/* Volar Dynamic Language V1.0 — reusable, offline localization for live DOM. */
+/* Volar Dynamic Language V1.0.1 — reusable, offline localization for live DOM. */
 (function () {
   'use strict';
   if (window.VolarDynamicLanguage) return;
@@ -53,7 +53,11 @@
     if(root.matches(selector)) update(root);
     root.querySelectorAll(selector).forEach(update);
   }
-  function refresh() { roots.forEach(scan); }
+  // Também aceita uma raiz explícita para overlays pequenos (Leaflet etc.).
+  function refresh(root) {
+    if(root && root.nodeType===1) scan(root);
+    else roots.forEach(scan);
+  }
   function register(scope,dictionaries) {
     if(typeof scope!=='string' || !dictionaries || typeof dictionaries!=='object') return;
     catalogs.set(scope,dictionaries);
@@ -64,7 +68,8 @@
     if(options.protect) {root.classList.add('notranslate');root.setAttribute('translate','no');}
     roots.add(root);
     scan(root);
-    if(typeof MutationObserver!=='function')return;
+    // Contextos de alta frequência podem localizar conteúdo no próprio render.
+    if(options.observe===false||typeof MutationObserver!=='function')return;
     const observer=new MutationObserver(records=>{
       for(const record of records) {
         // Only newly created text labels, not continuous map position/telemetry attributes.
@@ -82,7 +87,13 @@
   }
   // Same active language signal as Volar Language Center; no cookies or translation API.
   if(typeof MutationObserver==='function') {
-    new MutationObserver(refresh).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
+    let previousLocale=locale();
+    new MutationObserver(()=>{
+      const currentLocale=locale();
+      if(currentLocale===previousLocale)return;
+      previousLocale=currentLocale;
+      refresh();
+    }).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
   }
   window.addEventListener('pageshow',refresh);
   window.VolarDynamicLanguage=Object.freeze({register,locale,text,markup,watch,unwatch,refresh});
