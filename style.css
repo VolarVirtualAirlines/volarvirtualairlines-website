@@ -6723,18 +6723,13 @@ body.menu-open {
     z-index: 1;
     max-width: 1400px;
     margin: 0 auto;
-    padding: 42px 40px 30px;
+    padding: 32px 40px 18px;
 }
 
 .footer-grid {
     display: grid;
-    grid-template-columns:
-        minmax(250px, 1.35fr)
-        minmax(145px, 0.75fr)
-        minmax(210px, 1fr)
-        minmax(210px, 1fr)
-        minmax(155px, 0.7fr);
-    gap: 45px;
+    grid-template-columns: minmax(0, 1.25fr) repeat(3, minmax(0, 1fr));
+    gap: 32px;
     align-items: start;
 }
 
@@ -6878,81 +6873,23 @@ body.menu-open {
 }
 
 /* =====================================
-   FLIGHT TIME
+   AVISO INSTITUCIONAL
 ===================================== */
 
-.footer-time-block {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-}
-
-.footer-time-item {
-    padding: 14px 15px;
-    background:
-        linear-gradient(
-            135deg,
-            rgba(0, 229, 255, 0.055),
-            rgba(255, 255, 255, 0.018)
-        );
-    border: 1px solid rgba(0, 229, 255, 0.12);
-    border-radius: 10px;
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.025);
-}
-
-.footer-time-label {
-    display: block;
-    margin-bottom: 5px;
+.site-footer .footer-disclaimer {
+    width: 100%;
+    margin: 24px 0 0;
+    padding: 14px 0 0;
+    border-top: 1px solid rgba(255, 255, 255, 0.055);
     color: var(--text-muted);
-    font-family: var(--font-headers);
-    font-size: 0.64rem;
-    font-weight: 700;
-    line-height: 1;
-    letter-spacing: 1.1px;
-    text-transform: uppercase;
+    font-size: 0.76rem;
+    font-weight: 400;
+    line-height: 1.55;
+    text-align: center;
+    overflow-wrap: break-word;
 }
 
-.footer-time-value {
-    display: block;
-    color: var(--text-main);
-    font-family: var(--font-headers);
-    font-size: 1.28rem;
-    font-weight: 700;
-    line-height: 1.15;
-    letter-spacing: 1.2px;
-    font-variant-numeric: tabular-nums;
-    transition:
-        opacity 0.2s ease,
-        color 0.3s ease;
-}
-
-.footer-time-item:nth-child(2) .footer-time-value {
-    color: var(--turquoise);
-    text-shadow: 0 0 14px rgba(0, 229, 255, 0.22);
-}
-
-.footer-time-offset {
-    display: flex;
-    justify-content: center;
-    padding-top: 2px;
-}
-
-.footer-time-offset span {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-width: 62px;
-    padding: 5px 10px;
-    color: var(--text-muted);
-    background: rgba(255, 255, 255, 0.025);
-    border: 1px solid rgba(255, 255, 255, 0.07);
-    border-radius: 999px;
-    font-family: var(--font-headers);
-    font-size: 0.64rem;
-    font-weight: 600;
-    line-height: 1;
-    letter-spacing: 0.6px;
-}
+/* O aviso pode quebrar naturalmente em telas estreitas, sem truncamento. */
 
 /* =====================================
    BARRA INFERIOR
@@ -6969,7 +6906,7 @@ body.menu-open {
     position: relative;
     max-width: 1400px;
     margin: 0 auto;
-    padding: 22px 40px;
+    padding: 15px 40px;
     display: flex;
     justify-content: space-between;
     align-items: center;
@@ -7078,32 +7015,14 @@ body.menu-open {
    RESPONSIVIDADE DO FOOTER
 ===================================== */
 
-@media (max-width: 1180px) {
-    .footer-grid {
-        grid-template-columns:
-            minmax(250px, 1.4fr)
-            repeat(2, minmax(170px, 1fr))
-            minmax(155px, 0.8fr);
-    }
-
-    .footer-brand {
-        grid-row: span 2;
-    }
-
-    .footer-time {
-        grid-column: 4;
-        grid-row: 1;
-    }
-}
-
 @media (max-width: 920px) {
     .footer-main {
-        padding: 60px 30px 45px;
+        padding: 32px 30px 18px;
     }
 
     .footer-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 45px 55px;
+        gap: 28px 40px;
     }
 
     .footer-brand {
@@ -7111,30 +7030,23 @@ body.menu-open {
         max-width: none;
     }
 
-    .footer-time {
-        grid-column: auto;
-        grid-row: auto;
-        max-width: 220px;
-    }
-
     .footer-bottom-content {
-        padding: 21px 30px;
+        padding: 15px 30px;
     }
 }
 
 @media (max-width: 640px) {
     .footer-main {
-        padding: 50px 22px 38px;
+        padding: 32px 22px 18px;
     }
 
     .footer-grid {
         grid-template-columns: 1fr;
-        gap: 38px;
+        gap: 26px;
     }
 
     .footer-brand,
-    .footer-column,
-    .footer-time {
+    .footer-column {
         width: 100%;
         max-width: none;
         text-align: center;
@@ -7169,14 +7081,9 @@ body.menu-open {
         transform: none;
     }
 
-    .footer-time-block {
-        max-width: 260px;
-        margin: 0 auto;
-    }
-
     .footer-bottom-content {
         flex-direction: column;
-        padding: 20px 22px;
+        padding: 15px 22px;
         text-align: center;
         gap: 8px;
     }
@@ -8525,8 +8432,8 @@ body.menu-open {
 
 
 /* ============================================================================
-   VOLAR V6.4 — ADAPTIVE FOOTER / RODAPÉ FLUIDO
-   Mantém o footer.js compartilhado e acompanha a largura do Live Operations V6.3.
+   VOLAR FOOTER V2.0 — RODAPÉ INSTITUCIONAL FLUIDO
+   Mantém o footer.js compartilhado, agora com quatro colunas e aviso institucional.
    Regras aplicadas depois dos estilos existentes; não afetam as seções do site.
    ============================================================================ */
 .site-footer .footer-main,
@@ -8538,24 +8445,23 @@ body.menu-open {
     padding-inline: clamp(15px, 2.1vw, 56px);
 }
 .site-footer .footer-main {
-    padding-block: clamp(38px, 2.8vw, 64px) clamp(30px, 2.4vw, 54px);
+    padding-block: clamp(28px, 2vw, 48px) clamp(16px, 1.2vw, 26px);
 }
 .site-footer .footer-bottom-content {
     min-width: 0;
-    padding-block: 21px;
+    padding-block: 15px;
     gap: clamp(16px, 2vw, 36px);
     flex-wrap: wrap;
 }
 .site-footer .footer-grid {
     display: grid;
-    grid-template-columns: minmax(230px, 1.25fr) repeat(3, minmax(145px, 1fr)) minmax(165px, .86fr);
-    gap: clamp(24px, 2.1vw, 64px);
+    grid-template-columns: minmax(0, 1.25fr) repeat(3, minmax(0, 1fr));
+    gap: clamp(24px, 2.5vw, 64px);
     align-items: start;
     min-width: 0;
 }
 .site-footer .footer-brand,
-.site-footer .footer-column,
-.site-footer .footer-time {
+.site-footer .footer-column {
     min-width: 0;
     max-width: none;
     grid-row: auto;
@@ -8565,54 +8471,30 @@ body.menu-open {
 .site-footer .footer-logo {height: clamp(48px, 2.4vw, 64px);}
 .site-footer .footer-title {font-size: clamp(.78rem, .62vw, .9rem);}
 .site-footer .footer-menu a {font-size: clamp(.88rem, .68vw, 1rem);}
-.site-footer .footer-time-value {font-size: clamp(1.28rem, 1.06vw, 1.65rem);}
 .site-footer .footer-copyright {overflow-wrap: anywhere;}
 .site-footer .footer-networks {flex-shrink: 0;}
 
-/* Telas intermediárias: três colunas sem espremer os links. */
-@media (max-width: 1300px) {
-    .site-footer .footer-grid {
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-        column-gap: clamp(24px, 3vw, 50px);
-        row-gap: 37px;
-    }
-    .site-footer .footer-brand,
-    .site-footer .footer-time {
-        grid-row: auto;
-        grid-column: auto;
-    }
-}
-
-/* Tablets: duas colunas e relógios lado a lado. */
-@media (max-width: 900px) {
+/* Tablets: duas colunas equilibradas, sem relógios. */
+@media (max-width: 920px) {
     .site-footer .footer-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
-        row-gap: 34px;
+        row-gap: 28px;
     }
-    .site-footer .footer-time {grid-column: 1 / -1;}
-    .site-footer .footer-time-block {
-        display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        max-width: 510px;
-        gap: 10px;
-    }
-    .site-footer .footer-time-offset {grid-column: 1 / -1;}
     .site-footer .footer-bottom-content {justify-content: center; text-align: center;}
 }
 
 /* Celulares: uma coluna, espaçamento confortável, ícones sem corte. */
 @media (max-width: 640px) {
     .site-footer .footer-main {
-        padding-block: 40px 34px;
+        padding-block: 30px 18px;
         padding-inline: clamp(16px, 5vw, 25px);
     }
     .site-footer .footer-grid {
         grid-template-columns: minmax(0, 1fr);
-        gap: 29px;
+        gap: 26px;
     }
     .site-footer .footer-brand,
-    .site-footer .footer-column,
-    .site-footer .footer-time {
+    .site-footer .footer-column {
         width: 100%;
         max-width: none;
         text-align: center;
@@ -8623,27 +8505,16 @@ body.menu-open {
     .site-footer .footer-socials {justify-content: center;}
     .site-footer .footer-brand-description {margin-inline: auto;}
     .site-footer .footer-logo {height: 50px; margin-inline: auto;}
-    .site-footer .footer-time-block {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        max-width: 460px;
-        width: 100%;
-        margin-inline: auto;
-        gap: 10px;
-    }
-    .site-footer .footer-time-item {min-width: 0; padding: 13px 11px;}
-    .site-footer .footer-time-value {font-size: clamp(1.1rem, 4.6vw, 1.4rem);}
-    .site-footer .footer-time-offset {grid-column: 1 / -1;}
+    .site-footer .footer-disclaimer {margin-top: 22px; padding-top: 14px;}
     .site-footer .footer-bottom-content {
         flex-direction: column;
         align-items: center;
-        padding: 19px clamp(16px, 5vw, 25px);
+        padding: 15px clamp(16px, 5vw, 25px);
         gap: 13px;
     }
     .site-footer .footer-copyright {width: 100%; text-align: center; line-height: 1.75;}
 }
 @media (max-width: 360px) {
-    .site-footer .footer-time-item {padding: 11px 7px;}
-    .site-footer .footer-time-value {font-size: 1.1rem; letter-spacing: .5px;}
     .site-footer .footer-menu a {font-size: .86rem;}
 }
 
