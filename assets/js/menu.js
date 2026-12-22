@@ -365,7 +365,7 @@ document.addEventListener("DOMContentLoaded", () => {
             event.preventDefault();
 
             const navbar = document.querySelector(".navbar");
-            const alturaMenu = navbar ? navbar.offsetHeight : 0;
+            const alturaMenu = navbar ? navbar.offsetHeight + Math.max(0, navbar.getBoundingClientRect().top) : 0;
 
             const posicaoAlvo =
                 alvo.getBoundingClientRect().top +
@@ -422,7 +422,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
         setTimeout(() => {
             const navbar = document.querySelector(".navbar");
-            const alturaMenu = navbar ? navbar.offsetHeight : 0;
+            const alturaMenu = navbar ? navbar.offsetHeight + Math.max(0, navbar.getBoundingClientRect().top) : 0;
 
             const posicaoAlvo =
                 alvo.getBoundingClientRect().top +
@@ -437,4 +437,241 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     ajustarAncoraAoCarregar();
+
+    // VOLAR LANGUAGE CENTER V1.0 — piloto institucional.
+    // A lista central evita carregar um tradutor de terceiros nas áreas operacionais
+    // ou autenticadas antes de homologar a preservação dos dados técnicos.
+    (() => {
+        const paginasInstitucionais = new Set([
+            "index", "news", "staff", "cargo", "executive", "vax",
+            "parceiros", "ferramentas", "privacy", "terms"
+        ]);
+        const pagina = window.location.pathname.replace(/\/+$/, "")
+            .split("/").pop().replace(/\.html$/i, "").toLowerCase() || "index";
+
+        if (!paginasInstitucionais.has(pagina)) return;
+        if (document.getElementById("volar-language-center")) return;
+        // Este centro usa o widget oficial, não o serviço de tradução nativo do navegador.
+        const crewRoom = menu.querySelector(".btn-va");
+        if (!crewRoom) return;
+
+        crewRoom.insertAdjacentHTML("beforebegin", `
+            <div id="volar-language-center" class="vlc-center notranslate" translate="no">
+                <button type="button" id="vlc-toggle" class="vlc-toggle"
+                    aria-expanded="false" aria-controls="vlc-panel"
+                    aria-label="Idioma / Language" title="Idioma / Language">
+                    <i class="fas fa-globe" aria-hidden="true"></i>
+                    <span class="vlc-toggle-label">Idioma</span>
+                    <i class="fas fa-chevron-down vlc-chevron" aria-hidden="true"></i>
+                </button>
+                <div id="vlc-panel" class="vlc-panel" hidden>
+                    <p class="vlc-heading">Idioma / Language</p>
+                    <p class="vlc-description">
+                        Tradução automática pelo Google.<br>
+                        Automatic translation by Google.
+                    </p>
+                    <button type="button" id="vlc-activate" class="vlc-activate">
+                        Ativar tradução / Enable translation
+                    </button>
+                    <p id="vlc-status" class="vlc-status" role="status" aria-live="polite"></p>
+                    <div id="google_translate_element"></div>
+                </div>
+            </div>
+        `);
+
+        const center = document.getElementById("volar-language-center");
+        const toggle = document.getElementById("vlc-toggle");
+        const panel = document.getElementById("vlc-panel");
+        const activate = document.getElementById("vlc-activate");
+        const status = document.getElementById("vlc-status");
+        const target = document.getElementById("google_translate_element");
+        const navbar = menuContainer.closest(".navbar");
+        const storageKey = "volar-language-google-enabled-v1";
+        const scriptId = "volar-google-translate-script";
+        let state = "idle";
+        let loadTimeout = null;
+        let widgetInitialized = false;
+
+        if (navbar) navbar.classList.add("vlc-enabled");
+
+        function marcarSemTraducao(node) {
+            if (!node) return;
+            node.setAttribute("translate", "no");
+            node.classList.add("notranslate");
+        }
+
+        // Marcas explícitas do menu e dados ao vivo conhecidos da home.
+        const marcas = new Set([
+            "Volar News", "Volar Live Operations", "Volar Performance Center",
+            "Volar Weather Center", "Volar Cargo", "Volar Executive",
+            "Volar Academy (VAX)"
+        ]);
+        menu.querySelectorAll(".vpm-item-copy strong").forEach(node => {
+            if (marcas.has(node.textContent.trim())) marcarSemTraducao(node);
+        });
+        marcarSemTraducao(menu.querySelector('[data-menu="volar"] > span'));
+        marcarSemTraducao(crewRoom);
+
+        function protegerDadosConhecidos() {
+            document.querySelectorAll(
+                "#pilotos-online, .volar-live-home-preview, .vax-live-operations .volar-live-home-preview, .site-footer .footer-copyright strong, .site-footer .footer-brand-description span"
+            ).forEach(marcarSemTraducao);
+        }
+
+        function traduzirPreferidoNaSessao() {
+            try { return sessionStorage.getItem(storageKey) === "1"; }
+            catch (_) { return false; }
+        }
+
+        function autorizarSessao() {
+            try { sessionStorage.setItem(storageKey, "1"); }
+            catch (_) { /* Navegação privada ou armazenamento bloqueado. */ }
+        }
+
+        // Quando o Google posiciona uma barra superior, acompanha o deslocamento
+        // informado ao body. Não ocultamos nem removemos a interface do Google.
+        function sincronizarBarraGoogle() {
+            if (!navbar) return;
+            const top = document.body ? document.body.style.top : "";
+            const numero = /^\s*\d+(?:\.\d+)?px\s*$/.test(top)
+                ? Math.max(0, parseFloat(top)) : 0;
+            navbar.style.setProperty("--vlc-google-top", Math.min(numero, 240) + "px");
+        }
+
+        function ajustarEstado(novoEstado, mensagem) {
+            state = novoEstado;
+            status.textContent = mensagem || "";
+            activate.hidden = (novoEstado === "loading" || novoEstado === "ready");
+            if (novoEstado === "error") {
+                activate.textContent = "Tentar novamente / Retry";
+            } else if (novoEstado === "idle") {
+                activate.textContent = "Ativar tradução / Enable translation";
+            }
+            target.setAttribute("aria-busy", novoEstado === "loading" ? "true" : "false");
+        }
+
+        function cancelarPrazo() {
+            if (loadTimeout !== null) {
+                window.clearTimeout(loadTimeout);
+                loadTimeout = null;
+            }
+        }
+
+        function falhaGoogle() {
+            if (widgetInitialized) return;
+            cancelarPrazo();
+            ajustarEstado("error", "Tradutor indisponível. / Translator unavailable.");
+        }
+
+        // Callback público exatamente como exigido pelo código oficial.
+        window.googleTranslateElementInit = function () {
+            if (widgetInitialized) return;
+            if (!window.google || !window.google.translate ||
+                typeof window.google.translate.TranslateElement !== "function") {
+                falhaGoogle();
+                return;
+            }
+            try {
+                protegerDadosConhecidos();
+                new window.google.translate.TranslateElement(
+                    { pageLanguage: "pt" },
+                    "google_translate_element"
+                );
+                widgetInitialized = true;
+                cancelarPrazo();
+                ajustarEstado("ready", "");
+                sincronizarBarraGoogle();
+            } catch (error) {
+                console.warn("[Volar Language Center] Widget indisponível.", error);
+                falhaGoogle();
+            }
+        };
+
+        function carregarGoogle() {
+            if (state === "loading" || widgetInitialized) return;
+            protegerDadosConhecidos();
+            ajustarEstado("loading", "Carregando... / Loading...");
+            if (window.google && window.google.translate &&
+                typeof window.google.translate.TranslateElement === "function") {
+                window.googleTranslateElementInit();
+                return;
+            }
+            const anterior = document.getElementById(scriptId);
+            if (anterior) anterior.remove();
+
+            const scriptExistente = Array.from(document.scripts).find(script =>
+                script.src && script.src.includes("translate.google.com/translate_a/element.js")
+            );
+            loadTimeout = window.setTimeout(falhaGoogle, 15000);
+
+            if (scriptExistente) {
+                scriptExistente.addEventListener("load", window.googleTranslateElementInit, { once: true });
+                scriptExistente.addEventListener("error", falhaGoogle, { once: true });
+                return;
+            }
+
+            const script = document.createElement("script");
+            script.id = scriptId;
+            script.type = "text/javascript";
+            script.async = true;
+            script.src = "https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit";
+            script.addEventListener("error", falhaGoogle, { once: true });
+            script.addEventListener("load", () => {
+                if (!widgetInitialized && window.google && window.google.translate &&
+                    typeof window.google.translate.TranslateElement === "function") {
+                    window.googleTranslateElementInit();
+                }
+            }, { once: true });
+            document.head.appendChild(script);
+        }
+
+        function fecharPainel() {
+            panel.hidden = true;
+            toggle.setAttribute("aria-expanded", "false");
+        }
+
+        toggle.addEventListener("click", () => {
+            if (!panel.hidden) {
+                fecharPainel();
+            } else {
+                panel.hidden = false;
+                toggle.setAttribute("aria-expanded", "true");
+            }
+        });
+
+        activate.addEventListener("click", () => {
+            autorizarSessao();
+            carregarGoogle();
+        });
+
+        document.addEventListener("click", event => {
+            if (!center.contains(event.target)) fecharPainel();
+        });
+        document.addEventListener("keydown", event => {
+            if (event.key === "Escape" && !panel.hidden) {
+                fecharPainel();
+                if (!mobileAtivo() || menu.classList.contains("menu-mobile-open")) toggle.focus();
+            }
+        });
+
+        if (typeof MutationObserver === "function") {
+            new MutationObserver(() => {
+                if (mobileAtivo() && !menu.classList.contains("menu-mobile-open")) fecharPainel();
+            }).observe(menu, { attributes: true, attributeFilter: ["class"] });
+            if (document.body) {
+                new MutationObserver(sincronizarBarraGoogle).observe(
+                    document.body, { attributes: true, attributeFilter: ["style"] }
+                );
+            }
+        }
+        window.addEventListener("resize", sincronizarBarraGoogle);
+
+        // Só faz chamadas ao Google após ativação explícita. A sessão recorda
+        // a ativação nas próximas páginas permitidas; o idioma é gerenciado
+        // pelo próprio widget, sem manipular os cookies internos do Google.
+        ajustarEstado("idle", "");
+        if (traduzirPreferidoNaSessao()) {
+            window.setTimeout(carregarGoogle, 0);
+        }
+    })();
 });
