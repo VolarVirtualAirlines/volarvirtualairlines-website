@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- V7.6.41 — Dynamic Language Intelligence: motor compartilhado e catálogo local do radar; base V7.6.40 preservada. -->
 <!-- V7.6.40 — METAR Visibility in KM: mesmo padrão do Weather Center V1.13.2; base V7.6.39 preservada. -->
 <!-- V7.6.39 — METAR Visual Intelligence: resumo animado e detalhes complementares da Weather Center V1.13.1. -->
 <!-- V7.6.38 — METAR Multi-Runway Intelligence: modal ICAO integrado aos motores compartilhados do Weather Center V1.12.5. -->
@@ -1578,7 +1579,7 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
           <p class="vlo-fs-filters-note">Os mesmos filtros da página principal. Ajustes aplicados imediatamente ao mapa.</p>
         </div>
       </div>
-      <div id="flight-map" aria-label="Mapa de posições atuais das aeronaves"></div>
+      <div id="flight-map" class="notranslate" translate="no" aria-label="Mapa de posições atuais das aeronaves"></div>
       <!-- V7.6.24 · Indicador discreto visível apenas em tela cheia. -->
       <div class="vlo-fs-refresh" id="vlo-fs-refresh" aria-live="off" aria-label="Status da atualização do radar">
         <i class="fas fa-sync-alt" aria-hidden="true"></i>
@@ -1608,15 +1609,15 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
         title="Expandir radar em tela cheia" aria-label="Expandir radar em tela cheia" aria-pressed="false">
         <i class="fas fa-expand" aria-hidden="true"></i>
       </button>
-      <div id="map-note" class="map-note"><strong>Inicializando mapa...</strong> Carregando os dados das duas companhias.</div>
+      <div id="map-note" class="map-note notranslate" translate="no"><strong>Inicializando mapa...</strong> Carregando os dados das duas companhias.</div>
       <div class="map-legend"><span><i class="legend-dot vvx-dot"></i> VVX</span><span><i class="legend-dot vax-dot"></i> VAX</span></div>
-      <div id="route-hint" class="route-hint" aria-live="polite">Passe o mouse: resumo do voo.<br>Clique: rota, fixos e telemetria.</div>
+      <div id="route-hint" class="route-hint notranslate" translate="no" aria-live="polite">Passe o mouse: resumo do voo.<br>Clique: rota, fixos e telemetria.</div>
     </div>
     <aside class="list-panel" aria-label="Voos em andamento">
       <div class="list-head"><h2>Voos em andamento</h2><small id="list-count">—</small></div>
       <div class="search-area"><input id="search" type="search" placeholder="Pesquisar piloto, callsign, origem..." aria-label="Pesquisar voos"></div>
       <div class="flights" id="flight-list"><div class="empty">Carregando operações da VVX e VAX...</div></div>
-      <div class="foot-row"><span>Atualização automática a cada 60 segundos</span><span id="map-count-message"></span></div>
+      <div class="foot-row"><span>Atualização automática a cada 60 segundos</span><span id="map-count-message" class="notranslate" translate="no"></span></div>
     </aside>
   </section>
   <section class="info-panel selected-panel" id="selected-panel" hidden aria-live="polite">
@@ -1762,6 +1763,8 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
 
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="assets/js/volar-dynamic-language.js?v=1.0.0"></script>
+<script src="assets/js/volar-live-operations-language.js?v=7.6.41"></script>
 <script>
 (function(){
   'use strict';
@@ -1771,6 +1774,14 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
   const REFRESH_MS = 60000;
   const el = id => document.getElementById(id);
   const safe = text => String(text ?? '').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
+  // V7.6.41: strings próprias do radar; fallback local caso o motor não carregue.
+  // As traduções são texto escapado, não alteram dados, eventos ou a geometria Leaflet.
+  const dynLabel=(key,fallback,params={})=>window.VolarDynamicLanguage
+    ?window.VolarDynamicLanguage.markup('liveOperations',key,fallback,params)
+    :safe(String(fallback).replace(/\{([a-zA-Z0-9_]+)\}/g,(match,name)=>
+      Object.prototype.hasOwnProperty.call(params,name)?String(params[name]):match));
+  const routeHintDefault=()=>dynLabel('hover','Passe o mouse: resumo do voo.')+'<br>'+dynLabel('click','Clique: rota, fixos e telemetria.');
+  const statusMessage=(titleKey,title,descKey,desc)=>'<strong>'+dynLabel(titleKey,title)+'</strong> '+dynLabel(descKey,desc);
   let flights = [];
   // V7.4.5 — Último snapshot NewSky válido por companhia (não confundir falha com "sem voo").
   const NEWSKY_SNAPSHOT_TTL_MS = 5*60*1000;
@@ -2021,7 +2032,7 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
   function routeLabel(pos,icao,title,color){
     L.circleMarker([pos.lat,pos.lon],{radius:5.5,weight:2,color:'#081e2e',fillColor:color,
       fillOpacity:1,interactive:false,bubblingMouseEvents:false}).addTo(routeLayer)
-      .bindTooltip(`${safe(icao)} · ${title}`,{permanent:true,direction:'top',offset:[0,-8],className:'airport-route-label'});
+      .bindTooltip(`${safe(icao)} · ${dynLabel(title==='Origem'?'origin':'destination',title)}`,{permanent:true,direction:'top',offset:[0,-8],className:'airport-route-label'});
   }
   // V7.6.23 — Marcadores padrão para origem e destino, acima das rotas e
   // visualmente distintos dos fixos comuns. Mantidos discretos: sem rótulo
@@ -2040,7 +2051,7 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
     L.circleMarker(latlng,{pane:'waypointPane',radius:6.6,color:outline,weight:2.1,opacity:1,
       fillColor:coreFill,fillOpacity:1,bubblingMouseEvents:false})
       .addTo(routeLayer)
-      .bindTooltip(`${safe(icao)} · ${title}`,{direction:'top',offset:[0,-8],className:'airport-route-label'});
+      .bindTooltip(`${safe(icao)} · ${dynLabel(title==='Origem'?'origin':'destination',title)}`,{direction:'top',offset:[0,-8],className:'airport-route-label'});
   }
   function detailCached(id){
     const cached=detailCache.get(id);
@@ -2305,7 +2316,7 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
     const selectedId=pinnedFlightId;
     const f=visibleFlights().find(item=>item.id===selectedId && item.position);
     const hint=el('route-hint');
-    if(!f){hint.innerHTML='Passe o mouse: resumo do voo.<br>Clique: rota, fixos e telemetria.';return;}
+    if(!f){hint.innerHTML=routeHintDefault();return;}
     const detail=detailCached(f.id),color=routeColor(f);
     const showPlanned=el('show-planned').checked,showActual=el('show-actual').checked,showFixes=el('show-fixes').checked;
     const fixes=pointsFromPlan(detail);
@@ -2316,7 +2327,7 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
     if(showPlanned && planAvailable){
       L.polyline(fixes.map(p=>[p.lat,p.lon]),{color,weight:3.5,opacity:.98,interactive:false,
         dashArray:'8 6',lineJoin:'round'}).addTo(routeLayer);
-      display=`Plano SimBrief: ${fixes.length} pontos`;
+      display=dynLabel('planned','Plano SimBrief: {count} pontos',{count:fixes.length});
       // V7.6.22: pontos fazem parte do traçado SimBrief e são exibidos sempre.
       // "Mostrar fixos" controla apenas os nomes (tooltips), não os nós da rota.
       for(let i=0;i<fixes.length;i++){
@@ -2341,18 +2352,18 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
       routeAirportMarker(destination,f.arr,'arr');
     }else if(showPlanned){
       drawSimplified(f,color);
-      display=detail?.error?'Rota simplificada (detalhes indisponíveis)':
-        detailPending.has(f.id)?'Rota simplificada · consultando plano...':
-        detail?'Rota simplificada · sem OFP disponível':'Rota simplificada · preparando OFP...';
-    }else{display='Plano oculto';}
+      display=detail?.error?dynLabel('simplified_unavailable','Rota simplificada (detalhes indisponíveis)'):
+        detailPending.has(f.id)?dynLabel('simplified_loading','Rota simplificada · consultando plano...'):
+        detail?dynLabel('simplified_no_ofp','Rota simplificada · sem OFP disponível'):dynLabel('simplified_preparing','Rota simplificada · preparando OFP...');
+    }else{display=dynLabel('plan_hidden','Plano oculto');}
     const actual=Array.isArray(detail?.path)?detail.path.filter(pointValid):[];
     if(showActual && actual.length>=2){
       L.polyline(actual.map(p=>[p.lat,p.lon]),{color:'#ffab67',weight:3,opacity:.9,
         lineJoin:'round',interactive:false}).addTo(routeLayer);
-      display+=` · Percorrido: ${actual.length} pontos`;
+      display+=' · '+dynLabel('actual','Percorrido: {count} pontos',{count:actual.length});
     }
     updateWaypointLabels();
-    hint.innerHTML=`<strong style="color:${color}">${safe(f.callsign)} · Rota selecionada</strong><br>${safe(f.dep)} → ${safe(f.arr)}<br>${safe(display)}`;
+    hint.innerHTML=`<strong style="color:${color}">${safe(f.callsign)} · ${dynLabel('selected_route','Rota selecionada')}</strong><br>${safe(f.dep)} → ${safe(f.arr)}<br>${display}`;
   }
   function textNumber(value,digits=0){
     const x=num(value);
@@ -2403,7 +2414,7 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
     // O tooltip abre no hover e fecha no mouseout sem buscar dados detalhados.
     return `<b>${safe(f.callsign)} · ${safe(f.airline)}</b><div>${safe(f.pilot)}</div>`+
       `<div>${safe(f.dep)} → ${safe(f.arr)} · ${safe(f.aircraft)}</div>`+
-      (f.sourceStale?'<div style="color:#ffcf82">NewSky · última posição conhecida (cache)</div>':'');
+      (f.sourceStale?'<div style="color:#ffcf82">'+dynLabel('cached_position','NewSky · última posição conhecida (cache)')+'</div>':'');
   }
   function pinFlight(f){
     if(!f?.position || !map)return;
@@ -2705,7 +2716,7 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
   function setStatus(airline,error,elapsedMs){recordHealth(airline,error,elapsedMs);}
   function initMap(){
     if(typeof L==='undefined'){
-      el('map-note').innerHTML='<strong>Mapa indisponível.</strong> Não foi possível carregar a biblioteca Leaflet. A lista de voos continuará disponível.';
+      el('map-note').innerHTML=statusMessage('map_unavailable','Mapa indisponível.','map_error','Não foi possível carregar a biblioteca Leaflet. A lista de voos continuará disponível.');
       return;
     }
     map=L.map('flight-map',{zoomControl:true,worldCopyJump:true}).setView([-14,-48],3);
@@ -2778,11 +2789,11 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
       const marker=L.marker([hub.lat,hub.lon],{
         icon:hubIcon(hub),keyboard:true,title:`${hub.icao} · ${hub.role}`,alt:`${hub.icao} · ${hub.role}`
       });
-      marker.bindTooltip(`<strong>${hub.icao} · ${safe(hub.role)}</strong><br>${safe(hub.city)}`,
+      marker.bindTooltip(`<strong>${hub.icao} · ${dynLabel('hub_'+hub.type,hub.role)}</strong><br>${safe(hub.city)}`,
         {direction:'top',offset:[0,-12],opacity:1,className:'hub-tooltip'});
-      marker.bindPopup(`<strong>${hub.icao} · ${safe(hub.role)}</strong><br>`+
+      marker.bindPopup(`<strong>${hub.icao} · ${dynLabel('hub_'+hub.type,hub.role)}</strong><br>`+
           `${safe(hub.name)}<br><span class="hub-popup-type">${safe(hub.city)}</span>`+
-          `<span class="hub-popup-desc">${safe(hub.description)}</span>`,
+          `<span class="hub-popup-desc">${dynLabel('desc_'+hub.type,hub.description)}</span>`,
           {className:'hub-popup',maxWidth:280,closeButton:true});
       marker.on('click',event=>{if(event.originalEvent)L.DomEvent.stopPropagation(event.originalEvent);});
       hubLayer.addLayer(marker);
@@ -2974,18 +2985,18 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
   }
 
   function ivaoPopupHtml(p){
-    const show=v=>safe(v===null||v===undefined||v===''?'N/D':String(v));
-    const alt=p.altitude===null?'N/D':textNumber(p.altitude)+' ft';
-    const speed=p.speed===null?'N/D':textNumber(p.speed)+' kt';
+    const show=v=>v===null||v===undefined||v===''?dynLabel('nd','N/D'):safe(String(v));
+    const alt=p.altitude===null?dynLabel('nd','N/D'):safe(textNumber(p.altitude)+' ft');
+    const speed=p.speed===null?dynLabel('nd','N/D'):safe(textNumber(p.speed)+' kt');
     const kind=ivaoFlightKind(p);
     const tag=kind==='ivao'?'IVAO':kind.toUpperCase()+' · IVAO';
     return `<div class="ivao-popup-title"><span>${show(p.callsign)}</span><span class="ivao-popup-network ${kind}">${safe(tag)}</span></div>`+
-      `<div class="ivao-popup-line"><strong>Aeronave:</strong> ${show(p.aircraft)}</div>`+
-      `<div class="ivao-popup-line"><strong>Rota:</strong> ${show(p.dep)} → ${show(p.arr)}</div>`+
-      `<div class="ivao-popup-line"><strong>Altitude:</strong> ${show(alt)}</div>`+
-      `<div class="ivao-popup-line"><strong>Velocidade:</strong> ${show(speed)}</div>`+
-      `<div class="ivao-popup-line"><strong>Heading:</strong> ${textNumber(p.heading)}°</div>`+
-      `<div class="ivao-popup-note">Rota simplificada no mapa · não representa histórico voado</div>`;
+      `<div class="ivao-popup-line"><strong>${dynLabel('aircraft','Aeronave')}:</strong> ${show(p.aircraft)}</div>`+
+      `<div class="ivao-popup-line"><strong>${dynLabel('route','Rota')}:</strong> ${show(p.dep)} → ${show(p.arr)}</div>`+
+      `<div class="ivao-popup-line"><strong>${dynLabel('altitude','Altitude')}:</strong> ${alt}</div>`+
+      `<div class="ivao-popup-line"><strong>${dynLabel('speed','Velocidade')}:</strong> ${speed}</div>`+
+      `<div class="ivao-popup-line"><strong>${dynLabel('heading','Heading')}:</strong> ${textNumber(p.heading)}°</div>`+
+      `<div class="ivao-popup-note">${dynLabel('ivao_note','Rota simplificada no mapa · não representa histórico voado')}</div>`;
   }
 
   function ivaoAirport(code){
@@ -3007,16 +3018,16 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
     if(dep){
       L.polyline([[dep.lat,dep.lon],here],{color:routeColor,weight:3,opacity:.95,dashArray:'7 5',interactive:false}).addTo(ivaoRouteLayer);
       L.circleMarker([dep.lat,dep.lon],{radius:5,color:'#07243c',fillColor:routeColor,fillOpacity:1,weight:2,interactive:false})
-        .bindTooltip(safe(p.dep)+' · Origem',{permanent:true,direction:'top',className:'airport-route-label'}).addTo(ivaoRouteLayer);
+        .bindTooltip(safe(p.dep)+' · '+dynLabel('origin','Origem'),{permanent:true,direction:'top',className:'airport-route-label'}).addTo(ivaoRouteLayer);
       routePts.push([dep.lat,dep.lon]);
     }
     if(arr){
       L.polyline([here,[arr.lat,arr.lon]],{color:routeColor,weight:3,opacity:.95,dashArray:'7 5',interactive:false}).addTo(ivaoRouteLayer);
       L.circleMarker([arr.lat,arr.lon],{radius:5,color:'#07243c',fillColor:routeColor,fillOpacity:1,weight:2,interactive:false})
-        .bindTooltip(safe(p.arr)+' · Destino',{permanent:true,direction:'top',className:'airport-route-label'}).addTo(ivaoRouteLayer);
+        .bindTooltip(safe(p.arr)+' · '+dynLabel('destination','Destino'),{permanent:true,direction:'top',className:'airport-route-label'}).addTo(ivaoRouteLayer);
       routePts.push([arr.lat,arr.lon]);
     }
-    el('route-hint').innerHTML=`<strong style="color:${routeColor}">${safe(p.callsign)} · IVAO</strong><br>${safe(p.dep)} → ${safe(p.arr)}<br>${(dep||arr)?'Rota esquemática: origem · posição · destino':'Posição atual · aguardando coordenadas dos aeroportos'}`;
+    el('route-hint').innerHTML=`<strong style="color:${routeColor}">${safe(p.callsign)} · IVAO</strong><br>${safe(p.dep)} → ${safe(p.arr)}<br>${(dep||arr)?dynLabel('ivao_schematic','Rota esquemática: origem · posição · destino'):dynLabel('ivao_awaiting','Posição atual · aguardando coordenadas dos aeroportos')}`;
     if(zoom){
       if(routePts.length>1)map.fitBounds(L.latLngBounds(routePts),fullscreenRouteOptions());
       else flyToVisiblePosition(here,7);
@@ -3316,18 +3327,18 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
   function atcPopupHtml(station){
     const names={DEL:'Autorização',GND:'Solo',TWR:'Torre',APP:'Aproximação',DEP:'Saída',CTR:'Centro',FSS:'Serviço de voo'};
     const positions=station.members.slice().sort((a,b)=>a.callsign.localeCompare(b.callsign));
-    const title=station.group?positions.length+' posições ATC online':positions.map(a=>a.callsign).join(' + ');
+    const title=station.group?dynLabel('atc_count','{count} posições ATC online',{count:positions.length}):safe(positions.map(a=>a.callsign).join(' + '));
     const cards=positions.map(item=>{
       const role=String(item.position||'ATC').toUpperCase();
-      const kind=names[role]||role;
+      const kind=Object.prototype.hasOwnProperty.call(names,role)?dynLabel('atc_'+role,names[role]):safe(role);
       const fullName=atcPositionFullName(item);
       const nameHtml=fullName?`<div class="ivao-atc-popup-name">${safe(fullName)}</div>`:'';
-      const freq=item.frequency?safe(item.frequency)+' MHz':'Frequência não informada';
-      return `<div class="ivao-atc-popup-item"><strong>${safe(item.callsign)}</strong>${nameHtml||'<br>'}<span>${safe(kind)} (${safe(role)}) · ${freq}</span></div>`;
+      const freq=item.frequency?safe(item.frequency)+' MHz':dynLabel('freq_unavailable','Frequência não informada');
+      return `<div class="ivao-atc-popup-item"><strong>${safe(item.callsign)}</strong>${nameHtml||'<br>'}<span>${kind} (${safe(role)}) · ${freq}</span></div>`;
     }).join('');
-    return `<div class="ivao-atc-popup-title">IVAO · ${safe(title)}</div>`+
+    return `<div class="ivao-atc-popup-title">IVAO · ${title}</div>`+
       `<div class="ivao-atc-popup-list">${cards}</div>`+
-      `<div class="ivao-atc-popup-note">${station.group?'Controles próximos agrupados conforme o zoom':'Posições online, sem agrupamento'} · localização aproximada</div>`;
+      `<div class="ivao-atc-popup-note">${station.group?dynLabel('atc_grouped','Controles próximos agrupados conforme o zoom'):dynLabel('atc_ungrouped','Posições online, sem agrupamento')} · ${dynLabel('approx_location','localização aproximada')}</div>`;
   }
 
   /* ============================================================
@@ -3403,10 +3414,10 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
     const name={CTR:'Centro',APP:'Aproximação',DEP:'Saída',TWR:'Torre',
       GND:'Solo',DEL:'Autorização',FSS:'Serviço de voo'}[atcSectorType(atc)]||'Controle';
     const fullName=atcPositionFullName(atc);
-    return `<div class="ivao-sector-title">${safe(atc.callsign)} · ${safe(name)}</div>`+
+    return `<div class="ivao-sector-title">${safe(atc.callsign)} · ${dynLabel('atc_'+atcSectorType(atc),name)}</div>`+
       (fullName?`<div class="ivao-atc-popup-name">${safe(fullName)}</div>`:'')+
-      `<div>${safe(atc.frequency||'Frequência não informada')}${atc.frequency?' MHz':''}</div>`+
-      `<div class="ivao-sector-desc">Base local IVAO/Little Navmap; limites horizontais indicativos.</div>`;
+      `<div>${atc.frequency?safe(atc.frequency)+' MHz':dynLabel('freq_unavailable','Frequência não informada')}</div>`+
+      `<div class="ivao-sector-desc">${dynLabel('sector_note','Base local IVAO/Little Navmap; limites horizontais indicativos.')}</div>`;
   }
   // V7.6.10: zoom detalhado exibe o contorno TWR vermelho e, quando DEL/GND
   // online, estrelas translúcidas amplas dentro do mesmo círculo do aeródromo.
@@ -4509,11 +4520,11 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
       if(recenter||!hasCenteredMap)fitMap();
     }else{
       msg.classList.remove('hidden');
-      if(shown.length===0){msg.innerHTML='<strong>Nenhum voo encontrado.</strong> Não há voos que correspondam ao filtro atual (ou as companhias estão sem operações).';}
-      else{msg.innerHTML='<strong>Posição temporariamente indisponível.</strong> Os voos continuam na lista, mas não foi possível exibir sua posição atual no mapa.';}
+      if(shown.length===0){msg.innerHTML=statusMessage('no_flights','Nenhum voo encontrado.','no_flights_desc','Não há voos que correspondam ao filtro atual (ou as companhias estão sem operações).');}
+      else{msg.innerHTML=statusMessage('position_unavailable','Posição temporariamente indisponível.','position_unavailable_desc','Os voos continuam na lista, mas não foi possível exibir sua posição atual no mapa.');}
     }
-    el('map-count-message').textContent='NewSky: '+plotted.length+' com posição · '+(shown.length-plotted.length)+' sem posição'+
-      (shown.some(f=>f.sourceStale)?' · inclui dados em cache':'');
+    el('map-count-message').innerHTML=dynLabel('map_count','NewSky: {mapped} com posição · {unmapped} sem posição',{mapped:plotted.length,unmapped:shown.length-plotted.length})+
+      (shown.some(f=>f.sourceStale)?' · '+dynLabel('cache_data','inclui dados em cache'):'');
     drawSelectedRoute();
     if(el('show-ivao').checked){
       renderIvaoTraffic();
@@ -4823,6 +4834,14 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
   el('show-ivao-atc').addEventListener('change',toggleIvaoAtc);
   el('fit-map').addEventListener('click',fitMap);
   el('refresh').addEventListener('click',refresh);
+  // Observa exclusivamente o radar e suas mensagens. Não redesenha nem refaz consultas.
+  el('map-note').innerHTML=statusMessage('initial_title','Inicializando mapa...','initial_desc','Carregando os dados das duas companhias.');
+  el('route-hint').innerHTML=routeHintDefault();
+  if(window.VolarDynamicLanguage){
+    for(const id of ['flight-map','map-note','route-hint','map-count-message']){
+      window.VolarDynamicLanguage.watch(el(id),{protect:true});
+    }
+  }
   initMap();syncIvaoLogoControl();setupMapFullscreen();
   updateRefreshCountdown();
   refresh();
