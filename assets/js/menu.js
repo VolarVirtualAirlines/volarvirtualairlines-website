@@ -438,7 +438,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     ajustarAncoraAoCarregar();
 
-    // VOLAR LANGUAGE CENTER V1.2 — sugestão de idioma pelo navegador.
+    // VOLAR LANGUAGE CENTER V1.2.1 — sugestão de idioma pelo navegador.
     // Os destinos internos públicos do menu estão habilitados. Rotas desconhecidas
     // e administrativas permanecem fora da integração. Os centros operacionais
     // exigem ativação explícita a cada entrada, sem carregar o serviço automaticamente.
@@ -526,9 +526,12 @@ document.addEventListener("DOMContentLoaded", () => {
         });
         marcarSemTraducao(menu.querySelector('[data-menu="volar"] > span'));
         marcarSemTraducao(crewRoom);
+        // A seta do botao de voltar ao topo nao deve ser traduzida.
+        marcarSemTraducao(document.getElementById("btn-voltar-topo"));
 
         function protegerDadosConhecidos() {
             const seletores = [
+                "#btn-voltar-topo",
                 "#pilotos-online", ".volar-live-home-preview",
                 ".vax-live-operations .volar-live-home-preview",
                 ".site-footer .footer-copyright strong", ".site-footer .footer-brand-description span"
