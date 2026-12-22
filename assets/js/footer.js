@@ -179,53 +179,13 @@ document.addEventListener("DOMContentLoaded", () => {
                         </ul>
                     </nav>
 
-                    <!-- HORÁRIO OPERACIONAL -->
-                    <section
-                        class="footer-column footer-time"
-                        aria-labelledby="footer-time-title"
-                    >
-                        <h2 class="footer-title" id="footer-time-title">
-                            Flight Time
-                        </h2>
-
-                        <div class="footer-time-block">
-                            <div class="footer-time-item">
-                                <span class="footer-time-label">
-                                    Local
-                                </span>
-
-                                <time
-                                    id="footer-local-time"
-                                    class="footer-time-value"
-                                    datetime=""
-                                >
-                                    --:--
-                                </time>
-                            </div>
-
-                            <div class="footer-time-item">
-                                <span class="footer-time-label">
-                                    Zulu
-                                </span>
-
-                                <time
-                                    id="footer-utc-time"
-                                    class="footer-time-value"
-                                    datetime=""
-                                >
-                                    --:--Z
-                                </time>
-                            </div>
-
-                            <div class="footer-time-offset">
-                                <span id="footer-utc-offset">
-                                    UTC
-                                </span>
-                            </div>
-                        </div>
-                    </section>
-
                 </div>
+
+                <p class="footer-disclaimer">
+                    A Volar Virtual Airlines é uma companhia aérea virtual sem fins lucrativos,
+                    dedicada exclusivamente à comunidade de simulação aérea e aos entusiastas da
+                    aviação, sem vínculo ou afiliação com companhias aéreas reais.
+                </p>
             </div>
             
             <!-- BARRA INFERIOR -->
@@ -299,70 +259,4 @@ document.addEventListener("DOMContentLoaded", () => {
 
         </footer>
     `;
-
-    const localTimeElement = document.getElementById("footer-local-time");
-    const utcTimeElement = document.getElementById("footer-utc-time");
-    const utcOffsetElement = document.getElementById("footer-utc-offset");
-
-    function formatTime(value) {
-        return String(value).padStart(2, "0");
-    }
-
-    // Mesmo fuso usado no cabeçalho do Volar Live Operations.
-    const saoPauloTime = new Intl.DateTimeFormat("pt-BR", {
-        timeZone: "America/Sao_Paulo",
-        hour: "2-digit",
-        minute: "2-digit",
-        hourCycle: "h23"
-    });
-
-    const saoPauloOffset = new Intl.DateTimeFormat("en-US", {
-        timeZone: "America/Sao_Paulo",
-        timeZoneName: "shortOffset"
-    });
-
-    function getUtcOffset(date) {
-        const part = saoPauloOffset.formatToParts(date).find(p => p.type === "timeZoneName");
-        return (part?.value || "GMT-3").replace("GMT", "UTC");
-    }
-
-    function updateFooterClock() {
-        const now = new Date();
-
-        const localTime = saoPauloTime.format(now);
-
-        const utcHours = formatTime(now.getUTCHours());
-        const utcMinutes = formatTime(now.getUTCMinutes());
-
-        if (localTimeElement) {
-            localTimeElement.textContent = localTime;
-            localTimeElement.title = "Horário de São Paulo";
-            localTimeElement.dateTime = now.toISOString();
-        }
-
-        if (utcTimeElement) {
-            utcTimeElement.textContent = `${utcHours}:${utcMinutes}Z`;
-            utcTimeElement.dateTime = now.toISOString();
-        }
-
-        if (utcOffsetElement) {
-            utcOffsetElement.textContent = getUtcOffset(now);
-        }
-    }
-
-    updateFooterClock();
-
-    /*
-     * Atualiza o relógio exatamente na troca do minuto.
-     * Depois disso, mantém a atualização a cada 60 segundos.
-     */
-    const millisecondsUntilNextMinute =
-        (60 - new Date().getSeconds()) * 1000 -
-        new Date().getMilliseconds();
-
-    setTimeout(() => {
-        updateFooterClock();
-
-        setInterval(updateFooterClock, 60000);
-    }, millisecondsUntilNextMinute);
 });
