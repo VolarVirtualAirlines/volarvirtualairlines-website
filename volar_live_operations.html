@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- V7.6.42 — Dynamic Language Performance: observação seletiva e popups IVAO sob demanda; base V7.6.41 preservada. -->
 <!-- V7.6.41 — Dynamic Language Intelligence: motor compartilhado e catálogo local do radar; base V7.6.40 preservada. -->
 <!-- V7.6.40 — METAR Visibility in KM: mesmo padrão do Weather Center V1.13.2; base V7.6.39 preservada. -->
 <!-- V7.6.39 — METAR Visual Intelligence: resumo animado e detalhes complementares da Weather Center V1.13.1. -->
@@ -1763,7 +1764,7 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
 
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script src="assets/js/volar-dynamic-language.js?v=1.0.0"></script>
+<script src="assets/js/volar-dynamic-language.js?v=1.0.1"></script>
 <script src="assets/js/volar-live-operations-language.js?v=7.6.41"></script>
 <script>
 (function(){
@@ -1840,6 +1841,8 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
   let ivaoAtcMarkersByKey = new Map();
   let ivaoAtcs = [];
   let ivaoMarkersById = new Map();
+  let ivaoTrafficRendering=false;
+  let ivaoTrafficRenderFrame=null;
   let ivaoPilots = [];
   let ivaoSelected = null;
   let ivaoLoading = false;
@@ -2720,6 +2723,20 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
       return;
     }
     map=L.map('flight-map',{zoomControl:true,worldCopyJump:true}).setView([-14,-48],3);
+    // V7.6.42: o mapa inteiro permanece protegido, mas não é observado.
+    // As panes pequenas são revisadas apenas na troca de idioma; ao abrir uma
+    // sobreposição já existente, atualiza somente a própria janela.
+    const languageEngine=window.VolarDynamicLanguage;
+    if(languageEngine){
+      for(const name of ['popupPane','tooltipPane']){
+        languageEngine.watch(map.getPane(name),{protect:true,observe:false});
+      }
+      map.on('popupopen tooltipopen',event=>{
+        const overlay=event.popup||event.tooltip;
+        const node=overlay?.getElement();
+        if(node)languageEngine.refresh(node);
+      });
+    }
     // CARTO exige chave desde 2026. Tiles padrão OSM para a página oficial,
     // sem chave; manter atribuição visível e usar apenas tiles exibidos ao usuário.
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{
@@ -3051,8 +3068,26 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
     }
   }
 
+  // Campos que efetivamente aparecem no popup; posição geográfica não altera
+  // seu conteúdo. O conteúdo é produzido apenas ao abrir ou mudar esses dados.
+  function ivaoPopupSignature(p,kind){
+    return JSON.stringify([p.callsign,p.aircraft,p.dep,p.arr,p.altitude,p.speed,p.heading,kind]);
+  }
   function renderIvaoTraffic(){
     if(!map||!ivaoMarkerLayer||!el('show-ivao').checked)return;
+    // Um autoPan do Leaflet pode disparar moveend durante a própria atualização.
+    // Adia a reentrada para o próximo quadro, sem perder o estado atual.
+    if(ivaoTrafficRendering){
+      if(ivaoTrafficRenderFrame===null){
+        ivaoTrafficRenderFrame=requestAnimationFrame(()=>{
+          ivaoTrafficRenderFrame=null;
+          renderIvaoTraffic();
+        });
+      }
+      return;
+    }
+    ivaoTrafficRendering=true;
+    try{
     // Atualiza os marcadores existentes sem destruí-los: preserva popups abertos.
     const bounds=map.getBounds().pad(.12),seen=new Set();
     const newskyCallsigns=new Set(flights.map(f=>flightCallsignKey(f.callsign)).filter(Boolean));
@@ -3071,22 +3106,39 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
       const tooltip=`<strong>${safe(p.callsign)} · ${kind==='ivao'?'IVAO':kind.toUpperCase()+' / IVAO'}</strong><br>${safe(p.dep)} → ${safe(p.arr)} · ${safe(p.aircraft)}`;
       let marker=ivaoMarkersById.get(p.id);
       if(marker){
-        marker.setLatLng([p.lat,p.lon]);
+        marker._vloIvaoPilot=p;
+        // Evita reposicionamento/autoPan e reconstrução do DOM sem alterações.
+        const previous=marker.getLatLng();
+        if(previous.lat!==p.lat||previous.lng!==p.lon)marker.setLatLng([p.lat,p.lon]);
         if(marker._vloIvaoKind!==kind){
-          marker.setIcon(ivaoIcon(p));
           marker._vloIvaoKind=kind;
+          marker.setIcon(ivaoIcon(p));
         }
+        const heading=String(Number(p.heading)||0)+'deg';
         const planeSvg=marker.getElement()?.querySelector('svg');
-        if(planeSvg)planeSvg.style.setProperty('--heading',String(Number(p.heading)||0)+'deg');
-        marker.setPopupContent(ivaoPopupHtml(p));
-        marker.setTooltipContent(tooltip);
+        if(planeSvg&&planeSvg.style.getPropertyValue('--heading')!==heading)planeSvg.style.setProperty('--heading',heading);
+        if(marker.isPopupOpen()){
+          const signature=ivaoPopupSignature(p,kind);
+          if(marker._vloIvaoPopupSignature!==signature){
+            // Registra antes de update(), pois o autoPan pode provocar moveend.
+            marker._vloIvaoPopupSignature=signature;
+            marker.getPopup()?.update();
+          }
+        }
+        if(marker.getTooltip()?.getContent()!==tooltip)marker.setTooltipContent(tooltip);
         continue;
       }
       marker=L.marker([p.lat,p.lon],{icon:ivaoIcon(p),pane:'ivaoPane',keyboard:true,
         title:p.callsign+' · IVAO'});
       marker._vloIvaoKind=kind;
+      marker._vloIvaoPilot=p;
       marker.bindTooltip(tooltip,{direction:'top',offset:[0,-11],className:'ivao-tooltip'});
-      marker.bindPopup(ivaoPopupHtml(p),{className:'ivao-popup',maxWidth:300});
+      // Leaflet resolve a função quando realmente exibe/atualiza o popup.
+      marker.bindPopup(()=>{
+        const latest=marker._vloIvaoPilot;
+        marker._vloIvaoPopupSignature=ivaoPopupSignature(latest,ivaoFlightKind(latest));
+        return ivaoPopupHtml(latest);
+      },{className:'ivao-popup',maxWidth:300});
       marker.on('click',e=>{
         if(e.originalEvent)L.DomEvent.stopPropagation(e.originalEvent);
         // Usa a posição mais recente, mesmo quando o marcador foi atualizado.
@@ -3101,6 +3153,9 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
         ivaoMarkerLayer.removeLayer(marker);
         ivaoMarkersById.delete(id);
       }
+    }
+    }finally{
+      ivaoTrafficRendering=false;
     }
   }
 
@@ -4834,12 +4889,13 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
   el('show-ivao-atc').addEventListener('change',toggleIvaoAtc);
   el('fit-map').addEventListener('click',fitMap);
   el('refresh').addEventListener('click',refresh);
-  // Observa exclusivamente o radar e suas mensagens. Não redesenha nem refaz consultas.
+  // Mensagens já são geradas no idioma corrente. Sem observar mutações
+  // contínuas do DOM: atualiza somente quando o idioma efetivo muda.
   el('map-note').innerHTML=statusMessage('initial_title','Inicializando mapa...','initial_desc','Carregando os dados das duas companhias.');
   el('route-hint').innerHTML=routeHintDefault();
   if(window.VolarDynamicLanguage){
-    for(const id of ['flight-map','map-note','route-hint','map-count-message']){
-      window.VolarDynamicLanguage.watch(el(id),{protect:true});
+    for(const id of ['map-note','route-hint','map-count-message']){
+      window.VolarDynamicLanguage.watch(el(id),{protect:true,observe:false});
     }
   }
   initMap();syncIvaoLogoControl();setupMapFullscreen();
