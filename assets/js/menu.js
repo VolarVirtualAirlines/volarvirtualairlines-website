@@ -438,18 +438,27 @@ document.addEventListener("DOMContentLoaded", () => {
 
     ajustarAncoraAoCarregar();
 
-    // VOLAR LANGUAGE CENTER V1.0 — piloto institucional.
-    // A lista central evita carregar um tradutor de terceiros nas áreas operacionais
-    // ou autenticadas antes de homologar a preservação dos dados técnicos.
+    // VOLAR LANGUAGE CENTER V1.2 — sugestão de idioma pelo navegador.
+    // Os destinos internos públicos do menu estão habilitados. Rotas desconhecidas
+    // e administrativas permanecem fora da integração. Os centros operacionais
+    // exigem ativação explícita a cada entrada, sem carregar o serviço automaticamente.
     (() => {
-        const paginasInstitucionais = new Set([
+        const paginasPublicas = new Set([
             "index", "news", "staff", "cargo", "executive", "vax",
-            "parceiros", "ferramentas", "privacy", "terms"
+            "parceiros", "ferramentas", "privacy", "terms", "rotas",
+            "frota", "frota_vax", "liveries", "pilotos"
         ]);
-        const pagina = window.location.pathname.replace(/\/+$/, "")
-            .split("/").pop().replace(/\.html$/i, "").toLowerCase() || "index";
+        const centrosOperacionais = new Set([
+            "volar_live_operations", "volar_performance_center_v2",
+            "volar_weather_center", "volar_pilot_center"
+        ]);
+        const pagina = window.location.pathname.replace(/^\/+|\/+$/g, "")
+            .replace(/\.html$/i, "").toLowerCase() || "index";
+        const centroOperacional = centrosOperacionais.has(pagina);
+        const paginaTecnica = centroOperacional ||
+            ["rotas", "frota", "frota_vax", "liveries", "pilotos"].includes(pagina);
 
-        if (!paginasInstitucionais.has(pagina)) return;
+        if (!paginasPublicas.has(pagina) && !centroOperacional) return;
         if (document.getElementById("volar-language-center")) return;
         // Este centro usa o widget oficial, não o serviço de tradução nativo do navegador.
         const crewRoom = menu.querySelector(".btn-va");
@@ -459,9 +468,9 @@ document.addEventListener("DOMContentLoaded", () => {
             <div id="volar-language-center" class="vlc-center notranslate" translate="no">
                 <button type="button" id="vlc-toggle" class="vlc-toggle"
                     aria-expanded="false" aria-controls="vlc-panel"
-                    aria-label="Idioma / Language" title="Idioma / Language">
+                    aria-label="Idioma / Language: PT-BR" title="Idioma / Language: PT-BR">
                     <i class="fas fa-globe" aria-hidden="true"></i>
-                    <span class="vlc-toggle-label">Idioma</span>
+                    <span id="vlc-language-label" class="vlc-toggle-label">PT-BR</span>
                     <i class="fas fa-chevron-down vlc-chevron" aria-hidden="true"></i>
                 </button>
                 <div id="vlc-panel" class="vlc-panel" hidden>
@@ -469,7 +478,9 @@ document.addEventListener("DOMContentLoaded", () => {
                     <p class="vlc-description">
                         Tradução automática pelo Google.<br>
                         Automatic translation by Google.
+                        ${centroOperacional ? '<br><br>Compare os dados técnicos com o original. Não ative com informações privadas visíveis.<br>Check technical data against the original. Do not enable with private information visible.' : ''}
                     </p>
+                    <p id="vlc-suggested-language" class="vlc-description vlc-suggested-language" hidden></p>
                     <button type="button" id="vlc-activate" class="vlc-activate">
                         Ativar tradução / Enable translation
                     </button>
@@ -481,16 +492,20 @@ document.addEventListener("DOMContentLoaded", () => {
 
         const center = document.getElementById("volar-language-center");
         const toggle = document.getElementById("vlc-toggle");
+        const languageLabel = document.getElementById("vlc-language-label");
         const panel = document.getElementById("vlc-panel");
         const activate = document.getElementById("vlc-activate");
         const status = document.getElementById("vlc-status");
         const target = document.getElementById("google_translate_element");
         const navbar = menuContainer.closest(".navbar");
         const storageKey = "volar-language-google-enabled-v1";
+        const suggestionKey = "volar-language-suggestion-seen-v1";
+        let suggestion = null;
         const scriptId = "volar-google-translate-script";
         let state = "idle";
         let loadTimeout = null;
         let widgetInitialized = false;
+        let languageRefreshTimeout = null;
 
         if (navbar) navbar.classList.add("vlc-enabled");
 
@@ -513,14 +528,135 @@ document.addEventListener("DOMContentLoaded", () => {
         marcarSemTraducao(crewRoom);
 
         function protegerDadosConhecidos() {
-            document.querySelectorAll(
-                "#pilotos-online, .volar-live-home-preview, .vax-live-operations .volar-live-home-preview, .site-footer .footer-copyright strong, .site-footer .footer-brand-description span"
-            ).forEach(marcarSemTraducao);
+            const seletores = [
+                "#pilotos-online", ".volar-live-home-preview",
+                ".vax-live-operations .volar-live-home-preview",
+                ".site-footer .footer-copyright strong", ".site-footer .footer-brand-description span"
+            ];
+
+            // Proteção conservadora de campos técnicos semanticamente identificados.
+            // Não substitui a homologação de cada painel; evita heurísticas em textos.
+            if (paginaTecnica) {
+                seletores.push(
+                    "time", "code", "pre", ".flight-number", ".icao-code", ".airport-code",
+                    ".callsign", ".metar-raw", ".taf-raw",
+                    "span[data-icao]", "td[data-icao]", "span[data-callsign]", "td[data-callsign]"
+                );
+            }
+            document.querySelectorAll(seletores.join(", ")).forEach(marcarSemTraducao);
         }
 
         function traduzirPreferidoNaSessao() {
             try { return sessionStorage.getItem(storageKey) === "1"; }
             catch (_) { return false; }
+        }
+
+        // navigator.language(s) apenas informa a preferência local do visitante.
+        // Não inicia a tradução, não envia a preferência a serviços externos
+        // e não modifica cookies, URLs ou o idioma de origem.
+        function sugerirIdiomaDoNavegador() {
+            if (!navbar || traduzirPreferidoNaSessao()) return;
+            try {
+                if (sessionStorage.getItem(suggestionKey) === "1") return;
+            } catch (_) { /* Sem armazenamento: sugestão limitada à página atual. */ }
+
+            const original = normalizarCodigoIdioma(document.documentElement.lang);
+            if (original && !/^PT(?:-|$)/.test(original)) return;
+
+            const locale = String((navigator.languages && navigator.languages[0]) ||
+                navigator.language || "").trim().replace(/_/g, "-");
+            if (!/^[a-z]{2,3}(?:-[a-z0-9]{1,8})*$/i.test(locale)) return;
+            const primary = locale.split("-")[0].toLowerCase();
+            if (primary === "pt") return;
+
+            const copies = {
+                en: ["Prefer English?", "Choose your preferred language in Google Translate.", "Choose language", "Keep Portuguese", "Suggested language: "],
+                es: ["¿Prefieres español?", "Elige tu idioma en el Traductor de Google.", "Elegir idioma", "Mantener portugués", "Idioma sugerido: "],
+                fr: ["Vous préférez le français ?", "Choisissez votre langue dans Google Traduction.", "Choisir la langue", "Garder le portugais", "Langue suggérée : "],
+                de: ["Lieber auf Deutsch?", "Wählen Sie Ihre Sprache in Google Übersetzer.", "Sprache wählen", "Portugiesisch behalten", "Empfohlene Sprache: "],
+                it: ["Preferisci l’italiano?", "Scegli la tua lingua in Google Traduttore.", "Scegli lingua", "Mantieni il portoghese", "Lingua suggerita: "],
+                nl: ["Liever Nederlands?", "Kies je taal in Google Translate.", "Kies taal", "Portugees behouden", "Voorgestelde taal: "],
+                ja: ["日本語で表示しますか？", "Google 翻訳で言語を選択してください。", "言語を選択", "ポルトガル語のまま", "おすすめの言語："],
+                ko: ["한국어로 보시겠어요?", "Google 번역에서 언어를 선택하세요.", "언어 선택", "포르투갈어 유지", "추천 언어: "],
+                zh: ["使用中文？", "在 Google 翻译中选择您的语言。", "选择语言", "保留葡萄牙语", "建议语言："],
+                ru: ["Предпочитаете русский?", "Выберите язык в Google Переводчике.", "Выбрать язык", "Оставить португальский", "Рекомендуемый язык: "],
+                ar: ["هل تفضل العربية؟", "اختر لغتك في ترجمة Google.", "اختر اللغة", "الإبقاء على البرتغالية", "اللغة المقترحة: "]
+            };
+            let name = primary.toUpperCase();
+            try {
+                if (typeof Intl.DisplayNames === "function") {
+                    // Mantém a variante de chinês quando identificável.
+                    const language = primary === "zh"
+                        ? (/hant|tw|hk|mo/i.test(locale) ? "zh-Hant" : "zh-Hans")
+                        : primary;
+                    name = new Intl.DisplayNames([locale], { type: "language" }).of(language) || name;
+                }
+            } catch (_) { /* Código de idioma como fallback. */ }
+
+            const copy = Object.prototype.hasOwnProperty.call(copies, primary) ? copies[primary] :
+                ["Prefer " + name + "?", copies.en[1], copies.en[2], copies.en[3], copies.en[4]];
+
+            suggestion = document.createElement("aside");
+            suggestion.id = "vlc-browser-suggestion";
+            suggestion.className = "vlc-browser-suggestion notranslate";
+            suggestion.setAttribute("translate", "no");
+            suggestion.setAttribute("lang", Object.prototype.hasOwnProperty.call(copies, primary) ? locale : "en");
+            suggestion.setAttribute("dir", "auto");
+            suggestion.setAttribute("aria-labelledby", "vlc-suggestion-title");
+            suggestion.innerHTML = `
+                <i class="fas fa-globe vlc-suggestion-globe" aria-hidden="true"></i>
+                <div class="vlc-suggestion-copy">
+                    <p id="vlc-suggestion-title"></p>
+                    <p id="vlc-suggestion-text"></p>
+                    <div class="vlc-suggestion-actions">
+                        <button type="button" id="vlc-suggestion-choose"></button>
+                        <button type="button" id="vlc-suggestion-dismiss"></button>
+                    </div>
+                </div>`;
+            // Os valores de idioma são texto, nunca HTML.
+            suggestion.querySelector("#vlc-suggestion-title").textContent = copy[0];
+            suggestion.querySelector("#vlc-suggestion-text").textContent = copy[1];
+            const choose = suggestion.querySelector("#vlc-suggestion-choose");
+            const dismiss = suggestion.querySelector("#vlc-suggestion-dismiss");
+            choose.textContent = copy[2];
+            dismiss.textContent = copy[3];
+            const hint = document.getElementById("vlc-suggested-language");
+
+            choose.addEventListener("click", event => {
+                event.stopPropagation();
+                fecharSugestao();
+                if (hint) {
+                    hint.textContent = copy[4] + name;
+                    hint.hidden = false;
+                }
+                if (mobileAtivo() && !menu.classList.contains("menu-mobile-open")) abrirMenu();
+                fecharDropdowns();
+                panel.hidden = false;
+                toggle.setAttribute("aria-expanded", "true");
+                toggle.focus();
+                // A ativação do widget e a seleção do idioma continuam manuais.
+            });
+            dismiss.addEventListener("click", fecharSugestao);
+            suggestion.addEventListener("keydown", event => {
+                if (event.key === "Escape") {
+                    event.stopPropagation();
+                    fecharSugestao();
+                    if (mobileAtivo()) botaoAbrir.focus();
+                    else toggle.focus();
+                }
+            });
+            navbar.appendChild(suggestion);
+            try { sessionStorage.setItem(suggestionKey, "1"); }
+            catch (_) { /* A preferência não é necessária para usar o seletor. */ }
+
+            // Evita sobreposição com dropdowns ou o drawer do menu.
+            menuContainer.addEventListener("click", fecharSugestao);
+        }
+
+        function fecharSugestao() {
+            if (!suggestion) return;
+            suggestion.remove();
+            suggestion = null;
         }
 
         function autorizarSessao() {
@@ -537,6 +673,50 @@ document.addEventListener("DOMContentLoaded", () => {
                 ? Math.max(0, parseFloat(top)) : 0;
             navbar.style.setProperty("--vlc-google-top", Math.min(numero, 240) + "px");
         }
+
+        // O widget oficial altera o atributo lang do documento ao traduzir
+        // e o restaura ao usar Mostrar o original / Fechar. O valor do select
+        // complementa o indicador enquanto o Google processa a seleção.
+        function normalizarCodigoIdioma(codigo) {
+            const valor = String(codigo || "").trim().replace(/_/g, "-");
+            if (!/^[a-z]{2,8}(?:-[a-z0-9]{1,8})*$/i.test(valor)) return "";
+            if (/^pt(?:-br)?$/i.test(valor)) return "PT-BR";
+            return valor.toUpperCase();
+        }
+
+        function exibirCodigoIdioma(codigo) {
+            const valor = normalizarCodigoIdioma(codigo) || "PT-BR";
+            if (languageLabel.textContent !== valor) languageLabel.textContent = valor;
+            const descricao = "Idioma / Language: " + valor;
+            toggle.setAttribute("aria-label", descricao);
+            toggle.title = descricao;
+        }
+
+        function sincronizarIdiomaAtivo() {
+            const raiz = document.documentElement;
+            const idioma = normalizarCodigoIdioma(raiz && raiz.lang);
+            // Prioriza o estado efetivo da página, não o idioma de preferência
+            // do navegador. Validação no site: original pt, tradução es/en.
+            if (idioma) {
+                if (!/^PT(?:-|$)/.test(idioma)) fecharSugestao();
+                exibirCodigoIdioma(idioma);
+                return;
+            }
+            const seletor = target.querySelector("select");
+            exibirCodigoIdioma(seletor ? seletor.value : "PT-BR");
+        }
+
+        target.addEventListener("change", event => {
+            const seletor = event.target;
+            if (!seletor || seletor.tagName !== "SELECT") return;
+            exibirCodigoIdioma(seletor.value || document.documentElement.lang);
+            // Se a tradução for interrompida, volta a refletir o idioma real.
+            if (languageRefreshTimeout !== null) window.clearTimeout(languageRefreshTimeout);
+            languageRefreshTimeout = window.setTimeout(() => {
+                languageRefreshTimeout = null;
+                sincronizarIdiomaAtivo();
+            }, 7000);
+        });
 
         function ajustarEstado(novoEstado, mensagem) {
             state = novoEstado;
@@ -581,6 +761,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 cancelarPrazo();
                 ajustarEstado("ready", "");
                 sincronizarBarraGoogle();
+                sincronizarIdiomaAtivo();
             } catch (error) {
                 console.warn("[Volar Language Center] Widget indisponível.", error);
                 falhaGoogle();
@@ -640,6 +821,7 @@ document.addEventListener("DOMContentLoaded", () => {
         });
 
         activate.addEventListener("click", () => {
+            fecharSugestao();
             autorizarSessao();
             carregarGoogle();
         });
@@ -658,6 +840,11 @@ document.addEventListener("DOMContentLoaded", () => {
             new MutationObserver(() => {
                 if (mobileAtivo() && !menu.classList.contains("menu-mobile-open")) fecharPainel();
             }).observe(menu, { attributes: true, attributeFilter: ["class"] });
+            if (document.documentElement) {
+                new MutationObserver(sincronizarIdiomaAtivo).observe(
+                    document.documentElement, { attributes: true, attributeFilter: ["lang", "class"] }
+                );
+            }
             if (document.body) {
                 new MutationObserver(sincronizarBarraGoogle).observe(
                     document.body, { attributes: true, attributeFilter: ["style"] }
@@ -665,12 +852,15 @@ document.addEventListener("DOMContentLoaded", () => {
             }
         }
         window.addEventListener("resize", sincronizarBarraGoogle);
+        window.addEventListener("pageshow", sincronizarIdiomaAtivo);
 
-        // Só faz chamadas ao Google após ativação explícita. A sessão recorda
-        // a ativação nas próximas páginas permitidas; o idioma é gerenciado
-        // pelo próprio widget, sem manipular os cookies internos do Google.
+        // A sessão recorda a ativação nas páginas públicas. Nos centros
+        // operacionais, o visitante deve confirmar em cada entrada. O idioma
+        // continua sendo gerenciado pelo widget, sem manipular cookies do Google.
         ajustarEstado("idle", "");
-        if (traduzirPreferidoNaSessao()) {
+        sincronizarIdiomaAtivo();
+        sugerirIdiomaDoNavegador();
+        if (!centroOperacional && traduzirPreferidoNaSessao()) {
             window.setTimeout(carregarGoogle, 0);
         }
     })();
