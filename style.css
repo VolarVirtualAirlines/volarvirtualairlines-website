@@ -6723,7 +6723,7 @@ body.menu-open {
     z-index: 1;
     max-width: 1400px;
     margin: 0 auto;
-    padding: 32px 40px 18px;
+    padding: 22px 40px 10px;
 }
 
 .footer-grid {
@@ -6744,7 +6744,7 @@ body.menu-open {
 .footer-logo-link {
     display: inline-block;
     text-decoration: none;
-    margin-bottom: 20px;
+    margin-bottom: 9px;
 }
 
 .footer-logo {
@@ -6773,11 +6773,11 @@ body.menu-open {
 
 .footer-brand-description {
     max-width: 280px;
-    margin: 0 0 14px;
+    margin: 0 0 7px;
     color: var(--text-muted);
     font-size: 0.93rem;
     font-weight: 400;
-    line-height: 1.45;
+    line-height: 1.35;
     letter-spacing: 0.2px;
 }
 
@@ -6800,8 +6800,8 @@ body.menu-open {
 
 .footer-title {
     position: relative;
-    margin: 0 0 14px;
-    padding-bottom: 8px;
+    margin: 0 0 8px;
+    padding-bottom: 6px;
     color: var(--text-main);
     font-family: var(--font-headers);
     font-size: 0.78rem;
@@ -6826,26 +6826,32 @@ body.menu-open {
 .footer-menu {
     display: flex;
     flex-direction: column;
-    gap: 5px;
+    gap: 2px;
     margin: 0;
     padding: 0;
     list-style: none;
 }
 
 .footer-menu li {
+    display: block;
+    min-width: 0;
     margin: 0;
     padding: 0;
+    line-height: 1.25;
 }
 
 .footer-menu a {
     position: relative;
-    display: inline-flex;
+    display: flex;
     align-items: center;
+    width: fit-content;
+    max-width: 100%;
+    padding-block: 2px;
     color: var(--text-muted);
     text-decoration: none;
     font-size: 0.88rem;
     font-weight: 400;
-    line-height: 1.4;
+    line-height: 1.25;
     transition:
         color 0.3s ease,
         transform 0.3s ease;
@@ -6878,13 +6884,13 @@ body.menu-open {
 
 .site-footer .footer-disclaimer {
     width: 100%;
-    margin: 24px 0 0;
-    padding: 14px 0 0;
+    margin: 12px 0 0;
+    padding: 9px 0 0;
     border-top: 1px solid rgba(255, 255, 255, 0.055);
     color: var(--text-muted);
     font-size: 0.76rem;
     font-weight: 400;
-    line-height: 1.55;
+    line-height: 1.4;
     text-align: center;
     overflow-wrap: break-word;
 }
@@ -6906,7 +6912,7 @@ body.menu-open {
     position: relative;
     max-width: 1400px;
     margin: 0 auto;
-    padding: 15px 40px;
+    padding: 10px 40px;
     display: flex;
     justify-content: space-between;
     align-items: center;
@@ -7017,12 +7023,12 @@ body.menu-open {
 
 @media (max-width: 920px) {
     .footer-main {
-        padding: 32px 30px 18px;
+        padding: 22px 30px 12px;
     }
 
     .footer-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 28px 40px;
+        gap: 20px 40px;
     }
 
     .footer-brand {
@@ -7031,18 +7037,18 @@ body.menu-open {
     }
 
     .footer-bottom-content {
-        padding: 15px 30px;
+        padding: 10px 30px;
     }
 }
 
 @media (max-width: 640px) {
     .footer-main {
-        padding: 32px 22px 18px;
+        padding: 22px 22px 12px;
     }
 
     .footer-grid {
         grid-template-columns: 1fr;
-        gap: 26px;
+        gap: 20px;
     }
 
     .footer-brand,
@@ -7083,7 +7089,7 @@ body.menu-open {
 
     .footer-bottom-content {
         flex-direction: column;
-        padding: 15px 22px;
+        padding: 12px 22px;
         text-align: center;
         gap: 8px;
     }
@@ -8432,7 +8438,7 @@ body.menu-open {
 
 
 /* ============================================================================
-   VOLAR FOOTER V2.0 — RODAPÉ INSTITUCIONAL FLUIDO
+   VOLAR FOOTER V2.1 — RODAPÉ INSTITUCIONAL COMPACTO
    Mantém o footer.js compartilhado, agora com quatro colunas e aviso institucional.
    Regras aplicadas depois dos estilos existentes; não afetam as seções do site.
    ============================================================================ */
@@ -8445,11 +8451,11 @@ body.menu-open {
     padding-inline: clamp(15px, 2.1vw, 56px);
 }
 .site-footer .footer-main {
-    padding-block: clamp(28px, 2vw, 48px) clamp(16px, 1.2vw, 26px);
+    padding-block: clamp(18px, 1.4vw, 32px) clamp(10px, .75vw, 16px);
 }
 .site-footer .footer-bottom-content {
     min-width: 0;
-    padding-block: 15px;
+    padding-block: 10px;
     gap: clamp(16px, 2vw, 36px);
     flex-wrap: wrap;
 }
@@ -8478,7 +8484,7 @@ body.menu-open {
 @media (max-width: 920px) {
     .site-footer .footer-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
-        row-gap: 28px;
+        row-gap: 20px;
     }
     .site-footer .footer-bottom-content {justify-content: center; text-align: center;}
 }
@@ -8486,12 +8492,12 @@ body.menu-open {
 /* Celulares: uma coluna, espaçamento confortável, ícones sem corte. */
 @media (max-width: 640px) {
     .site-footer .footer-main {
-        padding-block: 30px 18px;
+        padding-block: 22px 12px;
         padding-inline: clamp(16px, 5vw, 25px);
     }
     .site-footer .footer-grid {
         grid-template-columns: minmax(0, 1fr);
-        gap: 26px;
+        gap: 20px;
     }
     .site-footer .footer-brand,
     .site-footer .footer-column {
@@ -8501,16 +8507,17 @@ body.menu-open {
         grid-column: auto;
     }
     .site-footer .footer-title::after {left: 50%; transform: translateX(-50%);}
-    .site-footer .footer-menu {align-items: center;}
+    .site-footer .footer-menu {align-items: center; gap: 2px;}
+    .site-footer .footer-menu a {min-height: 32px; padding-block: 4px;}
     .site-footer .footer-socials {justify-content: center;}
     .site-footer .footer-brand-description {margin-inline: auto;}
     .site-footer .footer-logo {height: 50px; margin-inline: auto;}
-    .site-footer .footer-disclaimer {margin-top: 22px; padding-top: 14px;}
+    .site-footer .footer-disclaimer {margin-top: 14px; padding-top: 10px;}
     .site-footer .footer-bottom-content {
         flex-direction: column;
         align-items: center;
-        padding: 15px clamp(16px, 5vw, 25px);
-        gap: 13px;
+        padding: 12px clamp(16px, 5vw, 25px);
+        gap: 8px;
     }
     .site-footer .footer-copyright {width: 100%; text-align: center; line-height: 1.75;}
 }
