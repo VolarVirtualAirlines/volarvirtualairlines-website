@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- V7.6.44 — Map Height Fit: corrige a área vazia inferior do radar normal; meteorologia e fullscreen V7.6.43 preservados. -->
 <!-- V7.6.43 — Weather Intelligence: radar meteorológico observado, normal e fullscreen sincronizados. Base V7.6.42 preservada. -->
 <!-- V7.6.42 — Dynamic Language Performance: observação seletiva e popups IVAO sob demanda; base V7.6.41 preservada. -->
 <!-- V7.6.41 — Dynamic Language Intelligence: motor compartilhado e catálogo local do radar; base V7.6.40 preservada. -->
@@ -306,6 +307,9 @@ main.vlo{
   align-items:stretch;
 }
 .vlo .map-wrap,.vlo .list-panel{min-width:0;min-height:0}
+/* V7.6.44 — o mapa ocupa toda a altura da célula, inclusive quando a lista expande a linha do Grid. */
+.vlo .map-wrap{display:flex;flex-direction:column}
+.vlo .map-wrap > #flight-map{flex:1 1 auto;min-height:0}
 .vlo #flight-map{
   width:100%;
   height:clamp(540px,67dvh,1080px);
