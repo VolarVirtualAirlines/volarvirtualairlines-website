@@ -454,6 +454,7 @@
   async function loadPilotDetails(d){
     const body=$('vpf2-individual-body');
     if(individual!==d||!body)return;
+    d.distanceController?.abort();d.distanceStatus='idle';d.distanceError='';d.distanceCoverage=null;
     d.data=null;d.controller?.abort();const controller=new AbortController();d.controller=controller;
     if(dedicated){state.loading=true;renderLoadingBar();body.setAttribute('aria-busy','true');}
     body.innerHTML='<div class="vpf2-pilot-state" role="status"><span class="vpf2-pilot-spinner"></span> Consultando o desempenho individual no D1…</div>';
@@ -481,11 +482,11 @@
   }
   function loadDedicatedPilot(){
     if(!dedicatedPilot)return;
-    individual?.controller?.abort();
+    individual?.controller?.abort();individual?.distanceController?.abort();
     const body=$('vpf2-individual-body'),share=$('vpf2-pilot-share');
     $('vpf2-pilot-share-status').hidden=true;
     const pending=state.period==='custom'&&!state.customApplied;
-    individual={p:dedicatedPilot,context:detailContext(),data:null,chartMode:'hours',year:'all',bucket:null,allRoutes:false,allAircraft:false,controller:null};
+    individual={p:dedicatedPilot,context:detailContext(),data:null,chartMode:'hours',year:'all',bucket:null,allRoutes:false,allAircraft:false,controller:null,distanceController:null,distanceStatus:'idle',distanceError:'',distanceCoverage:null};
     renderFilters();
     if(pending){
       state.loading=false;renderLoadingBar();body.setAttribute('aria-busy','false');share.disabled=true;
@@ -543,9 +544,145 @@
     if(granularity==='week')return {short:shortDate(item.start),full:range};
     return {short:shortDate(item.start),full:range};
   }
-  // V2.12.1 — O gráfico individual utiliza exclusivamente a resposta existente
-  // /performance-v2/pilot. A distância é lida dos intervalos quando fornecida;
-  // o total summary.distance_nm nunca é distribuído artificialmente pelos dias.
+  // V2.12.3 — Distâncias reais por bucket via API JÁ PUBLICADA /pilot/aircraft.
+  // Operação somente leitura, sob demanda; preserva os gráficos de horas/voos.
+  const INDIVIDUAL_AIRCRAFT_API=API+'/pilot/aircraft';
+  const distanceDetailCache=new Map();
+  const pilotBrazilTime=new Intl.DateTimeFormat('en-US',{
+    timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',hourCycle:'h23'
+  });
+  function pilotFlightBrazilTime(value){
+    let input=String(value||'').trim();
+    if(!input)return null;
+    // Campo UTC do D1: normalize também strings sem designador explícito.
+    if(/^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?$/.test(input))input=input.replace(' ','T')+'Z';
+    const stamp=Date.parse(input);
+    if(!Number.isFinite(stamp))return null;
+    const parts=pilotBrazilTime.formatToParts(new Date(stamp));
+    const part=k=>parts.find(x=>x.type===k)?.value;
+    const year=part('year'),month=part('month'),day=part('day'),hour=Number(part('hour'));
+    if(!year||!month||!day||!Number.isInteger(hour))return null;
+    return {date:`${year}-${month}-${day}`,month:`${year}-${month}`,hour};
+  }
+  function pilotBucketForFlight(buckets,granularity,when){
+    if(!when)return null;
+    if(granularity==='hour')return buckets.find(b=>b.start===when.date&&Number(b.hour)===when.hour)||null;
+    if(granularity==='day')return buckets.find(b=>String(b.key)===when.date)||null;
+    if(granularity==='month')return buckets.find(b=>String(b.key)===when.month)||null;
+    if(granularity==='week')return buckets.find(b=>when.date>=b.start&&when.date<=b.end)||null;
+    return null;
+  }
+  function pilotKnownDistance(value){
+    if(value===null||value===undefined||value===''||!Number.isFinite(Number(value))||Number(value)<0)return null;
+    return Number(value);
+  }
+  function pilotAircraftFilters(d,model,page){
+    const p=filterParams(d.context);
+    p.set('pilot_id',String(d.p.id));p.set('model',model);
+    p.set('view','rows');p.set('page_size','100');p.set('page',String(page));
+    return p;
+  }
+  async function pilotFetchAircraftModel(d,model,signal){
+    const flights=[];
+    for(let page=1;page<=1000;page++){
+      const url=INDIVIDUAL_AIRCRAFT_API+'?'+pilotAircraftFilters(d,model,page);
+      const timeout=AbortSignal.timeout(28000);
+      const r=await fetch(url,{signal:AbortSignal.any([signal,timeout]),cache:'no-store',headers:{accept:'application/json'}});
+      if(!r.ok)throw Error(`Consulta de voos de ${model} indisponível (HTTP ${r.status}).`);
+      const data=await r.json();
+      if(data.pilot_id!==String(d.p.id)||data.model!==model||data.scope!==d.context.scope||data.range?.period!==d.context.period||!Array.isArray(data.rows))
+        throw Error(`Resposta do histórico de ${model} incompatível.`);
+      flights.push(...data.rows);
+      const total=Number(data.total),pages=Number(data.pages);
+      if(!Number.isInteger(total)||total<0||!Number.isInteger(pages)||pages<1)
+        throw Error('Paginação do histórico de aeronaves incompleta.');
+      if(page>=pages||flights.length>=total)return flights;
+      if(data.rows.length===0)throw Error('Uma página de voos veio vazia antes do fim do histórico.');
+    }
+    throw Error('O histórico excedeu o limite de páginas por consulta.');
+  }
+  function pilotAggregateDistances(d,flights){
+    const series=d.data.series,byBucket=new Map(series.map(b=>[String(b.key),{count:0,known:0,missing:0,total:0}]));
+    let unassigned=0,duplicate=0;
+    const seen=new Set();
+    for(const row of flights){
+      // Não deduplicar com dados de voo incompletos: só IDs de fato únicos.
+      const rawId=row.id??row.flight_id;
+      if(rawId!==null&&rawId!==undefined&&String(rawId)!==''){
+        const ident=String(rawId);
+        if(seen.has(ident)){duplicate++;continue;}
+        seen.add(ident);
+      }
+      const b=pilotBucketForFlight(series,d.data.granularity,pilotFlightBrazilTime(row.departure_at));
+      if(!b){unassigned++;continue;}
+      const slot=byBucket.get(String(b.key));
+      slot.count++;
+      const value=pilotKnownDistance(row.distance_nm);
+      if(value===null)slot.missing++;
+      else{slot.known++;slot.total+=value;}
+    }
+    let partial=unassigned>0;
+    for(const b of series){
+      const slot=byBucket.get(String(b.key));
+      if(slot.known>0||n(b.flights)===0)b.distance_nm=slot.total;
+      else delete b.distance_nm;
+      b.distance_partial=slot.missing>0||slot.count!==n(b.flights);
+      if(b.distance_partial)partial=true;
+    }
+    const summary=pilotKnownDistance(d.data.summary?.distance_nm);
+    const known=series.reduce((sum,b)=>sum+(pilotKnownDistance(b.distance_nm)??0),0);
+    if(summary!==null&&Math.abs(known-summary)>Math.max(.5,summary*.00001))partial=true;
+    return {partial,known,summary,unassigned,duplicate,rows:flights.length};
+  }
+  function ensureIndividualDistance(d){
+    if(!d?.data||d.distanceStatus==='loading'||d.distanceStatus==='ready')return;
+    if(d.data.series.every(b=>n(b.flights)===0||pilotBucketDistance(b)!==null)){
+      d.distanceStatus='ready';d.distanceCoverage={partial:false};return;
+    }
+    const cacheKey=individualURL(d.p.id,d.context);
+    const memo=distanceDetailCache.get(cacheKey);
+    if(memo&&Date.now()-memo.time<120000){
+      const byKey=new Map(memo.buckets.map(b=>[b.key,b]));
+      for(const bucket of d.data.series){
+        const item=byKey.get(String(bucket.key));if(!item)continue;
+        if(item.distance_nm===null)delete bucket.distance_nm;
+        else bucket.distance_nm=item.distance_nm;
+        bucket.distance_partial=item.partial;
+      }
+      d.distanceStatus='ready';d.distanceCoverage=memo.coverage;
+      return;
+    }
+    d.distanceStatus='loading';d.distanceError='';
+    const ctl=new AbortController();d.distanceController=ctl;
+    const models=[...new Set((d.data.aircraft||[]).map(x=>String(x.model||'').toUpperCase()).filter(x=>/^[A-Z0-9]{1,8}$/.test(x)))];
+    (async()=>{
+      if(!models.length&&n(d.data.summary?.flights)>0)throw Error('Não há código de aeronave no histórico para consultar distâncias.');
+      const rows=[];
+      let cursor=0;
+      async function worker(){
+        while(cursor<models.length){
+          const model=models[cursor++];
+          const result=await pilotFetchAircraftModel(d,model,ctl.signal);
+          rows.push(...result);
+        }
+      }
+      await Promise.all(Array.from({length:Math.min(3,models.length)},worker));
+      if(ctl.signal.aborted||individual!==d)return;
+      const coverage=pilotAggregateDistances(d,rows);
+      const buckets=d.data.series.map(b=>({key:String(b.key),distance_nm:pilotBucketDistance(b),partial:!!b.distance_partial}));
+      distanceDetailCache.set(cacheKey,{time:Date.now(),buckets,coverage});
+      if(distanceDetailCache.size>15)distanceDetailCache.delete(distanceDetailCache.keys().next().value);
+      d.distanceCoverage=coverage;d.distanceStatus='ready';
+      refreshIndividualChart();
+    })().catch(error=>{
+      if(ctl.signal.aborted||individual!==d)return;
+      d.distanceStatus='error';d.distanceError=error?.message||'Consulta detalhada indisponível.';
+      refreshIndividualChart();
+    });
+  }
+  // V2.12.3 — Gráficos de horas/voos continuam na série da API individual.
+  // Distância por intervalo vem dos voos já fornecidos pela /pilot/aircraft.
+  // Não distribuir artificialmente summary.distance_nm entre datas.
   function pilotBucketDistance(b){
     for(const key of ['distance_nm','distance']){
       const value=b?.[key];
@@ -573,7 +710,7 @@
     const totalFlights=visible.reduce((a,b)=>a+n(b.flights),0);
     const totalMinutes=visible.reduce((a,b)=>a+n(b.minutes),0);
     const distanceBuckets=visible.filter(b=>pilotBucketDistance(b)!==null);
-    const distanceComplete=visible.every(b=>n(b.flights)===0||pilotBucketDistance(b)!==null);
+    const distanceComplete=visible.every(b=>n(b.flights)===0||(pilotBucketDistance(b)!==null&&!b.distance_partial))&&!d.distanceCoverage?.partial;
     const knownDistance=distanceBuckets.reduce((sum,b)=>sum+pilotBucketDistance(b),0);
     const overviewDistance=d.year==='all'&&d.data?.summary?.distance_nm!=null?n(d.data.summary.distance_nm):null;
     const distanceTotal=distanceComplete?`${num(knownDistance,1)} NM`:overviewDistance!==null?`${num(overviewDistance,1)} NM`:'—';
@@ -609,18 +746,20 @@
       return `<button type="button" data-pilot-bucket="${esc(b.key)}" class="vpf2-pilot-bar ${flights===0?'is-zero':''} ${future?'is-future':''}" aria-pressed="${d.bucket===b.key}" aria-label="${esc(description)}" title="${esc(description)}"><span class="vpf2-pilot-bar-track"><span class="vpf2-pilot-bar-fill" style="--bar-height:${(flights/scales.flights*100).toFixed(3)}%"></span>${points}</span><span class="vpf2-pilot-bar-label">${esc(labels.short)}</span></button>`;
     }).join('');
     const years=groups.some(g=>g.title)?`<div class="vpf2-ops-combo-years">${groups.map(g=>`<span style="grid-column:span ${g.items.length}">${esc(g.title)}</span>`).join('')}</div>`:'';
-    const noteText=distanceComplete?'Linhas de horas e distância em escalas independentes.':
-      'A distância total consta nos indicadores, mas a API não informou distância em todos os intervalos; a linha não inventa valores ausentes.';
+    const noteText=d.distanceStatus==='loading'?'Carregando as distâncias reais para completar a linha amarela…':
+      d.distanceStatus==='error'?`Distâncias temporariamente indisponíveis: ${d.distanceError}`:
+      distanceComplete?'Linhas de horas e distância em escalas independentes.':
+      'Alguns voos estão sem distância detalhada; a linha mostra apenas valores reais identificados.';
     const caption=`<div class="vpf2-ops-combo-caption"><span>Escalas independentes por unidade. Compare a evolução, não a altura entre séries.</span><span>${esc(noteText)}</span></div>`;
     const chart=visible.length?`<div class="vpf2-pilot-barplot vpf2-ops-barplot vpf2-ops-combo-plot is-flights" aria-label="Gráfico combinado de voos, horas e distância"><div class="vpf2-ops-combo-left">${opsComboAxis('flights',scales.flights)}</div><div class="vpf2-pilot-chart-scroll vpf2-ops-combo-scroll"><div class="vpf2-ops-combo-inner" style="--bucket-count:${visible.length};min-width:${Math.max(240,visible.length*(granularity==='week'?58:36))}px"><div class="vpf2-ops-combo-columns">${bars}<svg class="vpf2-ops-combo-lines" viewBox="0 0 ${visible.length*100} 1000" preserveAspectRatio="none" aria-hidden="true" focusable="false">${lineSvg}</svg></div>${years}</div></div><div class="vpf2-ops-combo-right">${opsComboAxis('hours',scales.hours)}${opsComboAxis('distance',scales.distance)}</div></div>`:'<p class="vpf2-pilot-empty">Nenhum intervalo disponível.</p>';
-    return totals+chart+caption;
+    return `<div class="vpf2-ops-combo-totals">${totals}</div>`+chart+caption;
   }
   function individualChart(d){
     const data=d.data,monthly=data.granularity==='month',allYears=d.context.period==='all';
     const years=[...new Set(data.series.map(b=>b.year).filter(Boolean))];
     const visible=data.series.filter(b=>!allYears||d.year==='all'||b.year===d.year);
     const totalFlights=visible.reduce((a,b)=>a+n(b.flights),0),totalMinutes=visible.reduce((a,b)=>a+n(b.minutes),0);
-    const distanceComplete=visible.every(b=>n(b.flights)===0||pilotBucketDistance(b)!==null);
+    const distanceComplete=visible.every(b=>n(b.flights)===0||(pilotBucketDistance(b)!==null&&!b.distance_partial))&&!d.distanceCoverage?.partial;
     const knownDistance=visible.reduce((a,b)=>a+n(pilotBucketDistance(b)),0);
     const overviewDistance=d.year==='all'&&data.summary?.distance_nm!=null?n(data.summary.distance_nm):null;
     const mode=['hours','flights','distance','combined'].includes(d.chartMode)?d.chartMode:'hours';
@@ -641,9 +780,12 @@
     let chart;
     if(mode==='combined'){
       chart=pilotCombinedChart(d,visible,groups);
-    }else if(mode==='distance'&&!distanceComplete){
-      // Exibe o total verdadeiro sem criar distância diária/mensal inexistente.
-      chart=`<p class="vpf2-pilot-empty">A distância total está disponível, mas o retorno ainda não informa a distância de todos os intervalos deste gráfico. Não é possível desenhar barras por data sem esses valores.</p>`;
+    }else if(mode==='distance'&&d.distanceStatus==='loading'){
+      chart='<div class="vpf2-pilot-state" role="status"><span class="vpf2-pilot-spinner" aria-hidden="true"></span> Consultando as distâncias reais dos voos…</div>';
+    }else if(mode==='distance'&&d.distanceStatus==='error'){
+      chart=`<p class="vpf2-pilot-empty">Não foi possível consultar as distâncias individuais: ${esc(d.distanceError)}. As métricas de horas e voos continuam disponíveis.</p>`;
+    }else if(mode==='distance'&&!visible.some(b=>pilotBucketDistance(b)!==null)){
+      chart='<p class="vpf2-pilot-empty">Não há distâncias individuais disponíveis para estes filtros.</p>';
     }else{
       chart=visible.length?`<div class="vpf2-pilot-barplot ${mode==='flights'?'is-flights':mode==='distance'?'vpf2-ops-barplot is-distance':''}" aria-label="Gráfico de ${mode==='hours'?'horas':mode==='distance'?'distância percorrida':'voos'}"><div class="vpf2-pilot-bar-axis" aria-hidden="true"><span>${esc(scaleLabel)}</span><span>0</span></div><div class="vpf2-pilot-chart-scroll"><div class="vpf2-pilot-chart-groups">${groups.map(group=>`<div class="vpf2-pilot-chart-group" style="flex-basis:${Math.max(42,group.items.length*(data.granularity==='week'?56:38))}px;flex-grow:${group.items.length}"><div class="vpf2-pilot-chart-columns">${group.items.map(b=>{
         const v=value(b),pct=peak>0?Math.max(0,v)/peak*100:0,labels=pilotBucketLabels(b,data.granularity,monthly&&!group.title&&allYears);
@@ -651,8 +793,8 @@
         return `<button type="button" data-pilot-bucket="${esc(b.key)}" class="vpf2-pilot-bar ${v===0?'is-zero':''}" aria-pressed="${selected?.key===b.key}" aria-label="${esc(description)}" title="${esc(description)}"><span class="vpf2-pilot-bar-track"><span class="vpf2-pilot-bar-fill" style="--bar-height:${pct.toFixed(3)}%"></span></span><span class="vpf2-pilot-bar-label">${esc(labels.short)}</span></button>`;
       }).join('')}</div>${group.title?`<div class="vpf2-pilot-chart-group-year">${esc(group.title)}</div>`:''}</div>`).join('')}</div></div></div>`:'<p class="vpf2-pilot-empty">Nenhum intervalo disponível.</p>';
     }
-    const detail=selected?`<strong>${esc(pilotBucketLabels(selected,data.granularity,false).full)}</strong><span>${esc(fmtInt.format(n(selected.flights)))} voos</span><span>${esc(pilotDuration(selected.minutes))}</span><span>${esc(pilotDistanceLabel(selected))}</span>`:'<span>Selecione um intervalo para consultar voos, horas e distância percorrida.</span>';
-    const total=mode==='combined'?'':`<div class="vpf2-pilot-chart-total"><strong>${esc(totalLabel)}</strong><span>${esc(d.year==='all'?'No intervalo exibido':d.year)}${mode==='distance'&&!distanceComplete?' · Total geral, sem detalhamento por intervalo':''}</span></div>`;
+    const detail=selected?`<strong>${esc(pilotBucketLabels(selected,data.granularity,false).full)}</strong><span>${esc(fmtInt.format(n(selected.flights)))} voos</span><span>${esc(pilotDuration(selected.minutes))}</span><span>${esc(pilotDistanceLabel(selected))}${selected.distance_partial?' (parcial)':''}</span>`:'<span>Selecione um intervalo para consultar voos, horas e distância percorrida.</span>';
+    const total=mode==='combined'?'':`<div class="vpf2-pilot-chart-total"><strong>${esc(totalLabel)}</strong><span>${esc(d.year==='all'?'No intervalo exibido':d.year)}${mode==='distance'&&!distanceComplete?' · Total do período; detalhamento em carregamento ou parcial':''}</span></div>`;
     return `<div class="vpf2-pilot-section-head"><div><h3>${ico('chart-column')} Evolução operacional</h3><p>${esc(unit)}${allYears&&d.year!=='all'?' · '+esc(d.year):''}</p></div>${controls}</div>${total}${chart}<div class="vpf2-pilot-bucket-info" role="status">${detail}</div>`;
   }
   // V2.11.5 — CTA visível por modelo, com links nativos e filtros preservados.
@@ -1238,7 +1380,7 @@
     if(b.id==='vpf2-landing-dialog-close'){$('vpf2-landing-dialog')?.close();return;}
     if(b.hasAttribute('data-pilot-retry')){if(individual)loadPilotDetails(individual);return;}
     if(b.dataset.rankPage){state.rankPage=Number(b.dataset.rankPage);refreshRankList(true);return;}
-    if(b.dataset.pilotChartMode&&individual?.data){individual.chartMode=b.dataset.pilotChartMode;refreshIndividualChart('data-pilot-chart-mode',b.dataset.pilotChartMode);return;}
+    if(b.dataset.pilotChartMode&&individual?.data){individual.chartMode=b.dataset.pilotChartMode;if(['distance','combined'].includes(individual.chartMode))ensureIndividualDistance(individual);refreshIndividualChart('data-pilot-chart-mode',b.dataset.pilotChartMode);return;}
     if(b.dataset.pilotBucket&&individual?.data){individual.bucket=b.dataset.pilotBucket;refreshIndividualChart('data-pilot-bucket',b.dataset.pilotBucket);return;}
     if(b.dataset.pilotExpand){toggleIndividualList(b.dataset.pilotExpand);return;}
     if(b.dataset.scope){state.scope=b.dataset.scope;load();return;}
