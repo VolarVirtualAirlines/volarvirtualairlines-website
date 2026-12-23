@@ -267,6 +267,8 @@ document.addEventListener("DOMContentLoaded", () => {
         "rotas.html": "operacoes",
         "volar_live_operations.html": "operacoes",
         "volar_performance_center_v2.html": "operacoes",
+        "volar_individual_performance.html": "operacoes",
+        "volar_pilot_aircraft_intelligence.html": "operacoes",
         "volar_weather_center.html": "operacoes",
         "ferramentas.html": "operacoes",
         "cargo.html": "divisoes",
@@ -450,6 +452,7 @@ document.addEventListener("DOMContentLoaded", () => {
         ]);
         const centrosOperacionais = new Set([
             "volar_live_operations", "volar_performance_center_v2",
+            "volar_individual_performance", "volar_pilot_aircraft_intelligence",
             "volar_weather_center", "volar_pilot_center"
         ]);
         const pagina = window.location.pathname.replace(/^\/+|\/+$/g, "")
