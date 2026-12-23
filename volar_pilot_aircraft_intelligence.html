@@ -10,7 +10,7 @@
   <link rel="icon" type="image/png" href="assets/LOGO_VOLAR_64x64_FAFICON_WEB.png">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
   <link rel="stylesheet" href="assets/css/volar_performance_center_v2.css?v=2.11.3-combined-operations">
-  <link rel="stylesheet" href="assets/css/volar_pilot_aircraft_intelligence.css?v=1.0.0">
+  <link rel="stylesheet" href="assets/css/volar_pilot_aircraft_intelligence.css?v=1.0.1">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 </head>
 <body>
@@ -64,7 +64,7 @@
             <div id="vpai-map" class="notranslate" translate="no" role="region" aria-label="Mapa das ligações entre aeroportos"></div>
             <div id="vpai-map-notice" class="vpai-map-notice" hidden></div>
           </div>
-          <div class="vpai-legend"><span><i class="vpai-line"></i> Ligação entre aeroportos</span><span><i class="vpai-line thick"></i> Maior frequência</span><span><i class="vpai-dot"></i> Aeroporto</span><span><i class="vpai-line selected"></i> Rota em destaque</span></div>
+          <div class="vpai-legend"><span><i class="vpai-line"></i> Ligação entre aeroportos</span><span><i class="vpai-line thick"></i> Maior frequência</span><span><i class="vpai-dot"></i> Aeroporto</span><span><i class="vpai-line selected"></i> Rota em destaque</span><span><i class="vpai-dot origin"></i> Origem</span><span><i class="vpai-dot destination"></i> Destino</span></div>
           <p class="vpai-muted vpai-map-note">Linhas esquemáticas entre origem e destino; não representam a trajetória GPS voada. Clique em uma rota para consultar seus voos.</p>
         </section>
         <section id="vpai-flights" class="vpai-panel vpai-flights" aria-labelledby="vpai-flights-title">
@@ -101,8 +101,8 @@
   <script src="assets/js/footer.js"></script>
   <script src="assets/js/support.js"></script>
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-  <script src="assets/js/volar-route-map.js?v=1.0.0"></script>
-  <script src="assets/js/volar_pilot_aircraft_intelligence.js?v=1.0.0"></script>
+  <script src="assets/js/volar-route-map.js?v=1.0.1"></script>
+  <script src="assets/js/volar_pilot_aircraft_intelligence.js?v=1.0.1"></script>
   <script>
     document.addEventListener('DOMContentLoaded', () => {
       const b = document.getElementById('btn-voltar-topo');
