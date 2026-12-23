@@ -1,4 +1,4 @@
-/* Volar Pilot Aircraft Intelligence V1.0.1 — histórico D1, somente leitura. */
+/* Volar Pilot Aircraft Intelligence V1.0.4 — histórico D1, somente leitura. */
 (() => {
   'use strict';
   if(!document.querySelector('#vpf2[data-mode="aircraft"]'))return;
@@ -113,6 +113,7 @@
       country.querySelector('small').textContent=status.error?'Base indisponível':fmt.format(num(status.countryAirports??status.knownAirports))+' de '+fmt.format(num(s.airports_visited))+' aeroportos identificados';
     }
     const notices=[];
+    $('vpai-legend-unknown').hidden=!status.unknownCorridors;
     if(!status.mapAvailable)notices.push('Mapa indisponível; o histórico continua acessível.');
     if(status.error)notices.push('A base de coordenadas não pôde ser carregada.');
     if(!status.error&&status.missingRoutes)notices.push(fmt.format(status.missingRoutes)+' rota(s) sem coordenadas na base.');
@@ -188,7 +189,7 @@
       $('vpai-map-summary').textContent='Carregando coordenadas das rotas…';
       renderRows();updateURL();
       ensureMap();
-      if(routeMap)routeMap.setData(data.routes,data.airports).catch(()=>{if(token===wholeToken)mapStatus({error:'Não foi possível desenhar o mapa',mapAvailable:!!routeMap?.map});});
+      if(routeMap)routeMap.setData(data.routes,data.airports,{scope:state.scope}).catch(()=>{if(token===wholeToken)mapStatus({error:'Não foi possível desenhar o mapa',mapAvailable:!!routeMap?.map});});
     }catch(error){
       if(token!==wholeToken)return;
       showError(error.name==='AbortError'?'A consulta excedeu o tempo limite. Tente novamente.':error.message||'Não foi possível consultar os voos.');

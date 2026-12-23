@@ -1,4 +1,4 @@
-/* Volar Route Map 1.0.1 — componente independente do Performance Center.
+/* Volar Route Map 1.0.4 — componente independente do Performance Center.
    Recebe agregações origem/destino, não consulta voos nem simula trajetórias GPS. */
 (() => {
   'use strict';
@@ -69,6 +69,23 @@
   }
   const number=v=>Number(v)||0;
   const fmt=new Intl.NumberFormat('pt-BR',{maximumFractionDigits:0});
+  // Uma ligação física por par de aeroportos, sem perder os sentidos para o filtro.
+  const corridorKey=r=>[String(r.origin||''),String(r.destination||'')].sort().join('|');
+  const colors={vvx:'#50dce3',vax:'#b18aff',shared:'#4e91ff',unknown:'#9eb0bf'};
+  function companyCounts(route,scope){
+    const flights=number(route.flights);
+    // Em um escopo único, a companhia já é determinada pelo filtro do Worker.
+    if(scope==='vvx')return {vvx:flights,vax:0};
+    if(scope==='vax')return {vvx:0,vax:flights};
+    const vvx=Number(route.vvx_flights),vax=Number(route.vax_flights);
+    if(!numeric(route.vvx_flights)||!numeric(route.vax_flights)||!Number.isInteger(vvx)||!Number.isInteger(vax)||vvx<0||vax<0||vvx+vax!==flights)return null;
+    return {vvx,vax};
+  }
+  function describeCounts(counts){
+    if(!counts)return 'Companhia não discriminada';
+    return [['VVX',counts.vvx],['VAX',counts.vax]].filter(([,n])=>n>0).map(([label,n])=>label+': '+fmt.format(n)).join(' · ');
+  }
+  const flightLabel=n=>fmt.format(n)+(n===1?' voo':' voos');
   class VolarRouteMap{
     constructor(el,{onSelect=()=>{},onStatus=()=>{}}={}){
       this.el=el;this.onSelect=onSelect;this.onStatus=onStatus;this.revision=0;
@@ -104,7 +121,7 @@
       this.revision++;this.layers.clear();this.routes.clear();this.bounds=[];this.selected='';
       if(this.map){this.map.closePopup();this.lines.clearLayers();this.points.clearLayers();this.endpoints.clearLayers();}
     }
-    async setData(routes=[],airports=[]){
+    async setData(routes=[],airports=[],{scope='all'}={}){
       this.clear();const rev=this.revision;
       if(this.map){this.map.invalidateSize({pan:false});this.world();}
       if(!routes.length&&!airports.length){
@@ -121,37 +138,55 @@
         const a=get(airport.icao);if(!a)continue;
         knownAirports++;if(a.country){countries.add(a.country);countryAirports++;}
       }
-      const max=routes.reduce((p,r)=>Math.max(p,number(r.flights)),1);
-      // Prepara ambos os sentidos antes de criar os eventos de clique.
-      for(const r of routes)this.routes.set(key(r),r);
+      const corridors=new Map();
       for(const r of routes){
+        this.routes.set(key(r),r);
+        const k=corridorKey(r);
+        if(!corridors.has(k))corridors.set(k,{directions:[],flights:0,vvx:0,vax:0,complete:true});
+        const group=corridors.get(k),counts=companyCounts(r,scope);
+        group.directions.push({route:r,counts});group.flights+=number(r.flights);
+        if(counts){group.vvx+=counts.vvx;group.vax+=counts.vax;}
+        else group.complete=false;
+      }
+      let max=1;for(const group of corridors.values())max=Math.max(max,group.flights);
+      let unknownCorridors=0;
+      for(const group of corridors.values()){
+        const entries=group.directions,r=entries[0].route;
         const a=get(r.origin),b=get(r.destination);if(!a||!b)continue;
-        const segments=greatCircle(a,b),bounds=segments.flat(),routeKey=key(r);
-        mappedRoutes++;mappedFlights+=number(r.flights);this.bounds.push(...bounds);
+        const segments=greatCircle(a,b),bounds=segments.flat();
+        // As métricas continuam por sentido, enquanto o desenho é único.
+        mappedRoutes+=entries.length;mappedFlights+=group.flights;this.bounds.push(...bounds);
         if(!this.map)continue;
-        const style={color:'#50dce3',weight:1.8+4.4*Math.sqrt(number(r.flights)/max),opacity:.8};
+        const kind=!group.complete?'unknown':group.vvx>0&&group.vax>0?'shared':group.vax>0?'vax':group.vvx>0?'vvx':'unknown';
+        if(kind==='unknown')unknownCorridors++;
+        const style={color:colors[kind],weight:1.8+4.4*Math.sqrt(group.flights/max),opacity:.8};
         const isLoop=Math.abs(a.lat-b.lat)<1e-6&&Math.abs(a.lon-b.lon)<1e-6;
         const layer=isLoop?L.circleMarker([a.lat,a.lon],{...style,radius:12,fill:false,bubblingMouseEvents:false}):
           L.polyline(segments,{...style,smoothFactor:.75,bubblingMouseEvents:false});
         layer.addTo(this.lines);
-        const reverse=this.routes.get(key({origin:r.destination,destination:r.origin}));
         const tooltip=document.createElement('span');
-        tooltip.textContent=r.origin+' → '+r.destination+' · '+fmt.format(number(r.flights))+' voos'+(reverse&&reverse!==r?' / '+fmt.format(number(reverse.flights))+' no sentido inverso':'');
+        tooltip.textContent=r.origin+' → '+r.destination+' · '+flightLabel(number(r.flights))+
+          (entries.length>1?' / '+flightLabel(group.flights-number(r.flights))+' no sentido inverso':'')+
+          ' · '+describeCounts(group.complete?group:null);
         layer.bindTooltip(tooltip,{sticky:true,direction:'top'});
         layer.on('click',event=>{
-          if(reverse&&reverse!==r){
+          if(entries.length>1){
             const box=document.createElement('div'),label=document.createElement('strong');
             label.textContent='Escolha o sentido da rota';box.append(label);
-            for(const route of [r,reverse]){
+            for(const {route,counts} of entries){
               const button=document.createElement('button');button.type='button';button.className='vpai-button';
-              button.textContent=route.origin+' → '+route.destination+' · '+fmt.format(number(route.flights));
+              button.textContent=route.origin+' → '+route.destination+' · '+flightLabel(number(route.flights))+' · '+describeCounts(counts);
               button.addEventListener('click',()=>{this.map.closePopup();this.onSelect(key(route));});
               box.append(button);
             }
             L.popup({autoPan:false}).setLatLng(event.latlng).setContent(box).openOn(this.map);
-          }else this.onSelect(routeKey);
+          }else this.onSelect(key(r));
         });
-        this.layers.set(routeKey,{layer,style,bounds,origin:{code:r.origin,...a},destination:{code:r.destination,...b},isLoop});
+        // Cada sentido referencia o mesmo layer, mas tem origem/destino próprios.
+        for(const {route} of entries){
+          const origin=get(route.origin),destination=get(route.destination);
+          this.layers.set(key(route),{layer,style,bounds,origin:{code:route.origin,...origin},destination:{code:route.destination,...destination},isLoop});
+        }
       }
       if(this.map){
         // Inclui aeroportos de rotas incompletas, sem inventar ligações.
@@ -168,7 +203,7 @@
         }
         if(this.bounds.length)this.fit();
       }
-      this.onStatus({mappedRoutes,missingRoutes:routes.length-mappedRoutes,mappedFlights,countries:countries.size,knownAirports,countryAirports,airportCount:airports.length,mapAvailable:!!this.map});
+      this.onStatus({mappedRoutes,missingRoutes:routes.length-mappedRoutes,mappedFlights,countries:countries.size,knownAirports,countryAirports,airportCount:airports.length,unknownCorridors,mapAvailable:!!this.map});
     }
     has(routeKey){return this.layers.has(routeKey);}
     endpointMarker(point,role,label,code=point.code){
@@ -198,8 +233,11 @@
       const chosen=this.layers.get(routeKey);
       if(this.selected===routeKey&&!fit)return !!chosen;
       this.selected=chosen?routeKey:'';
-      for(const [k,x] of this.layers){
-        const active=k===this.selected;
+      const updated=new Set();
+      for(const x of this.layers.values()){
+        if(updated.has(x.layer))continue;
+        updated.add(x.layer);
+        const active=chosen?.layer===x.layer;
         x.layer.setStyle(active?{...x.style,color:'#efbd6c',weight:x.style.weight+2,opacity:1}:{...x.style,opacity:chosen?0.24:x.style.opacity});
       }
       if(chosen){chosen.layer.bringToFront();if(fit)this.fit(chosen.bounds,{selected:true});}
