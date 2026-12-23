@@ -569,7 +569,7 @@
     const detail=selected?`<strong>${esc(pilotBucketLabels(selected,data.granularity,false).full)}</strong><span>${esc(fmtInt.format(n(selected.flights)))} voos</span><span>${esc(pilotDuration(selected.minutes))}</span>`:'<span>Selecione uma barra para consultar os voos e as horas daquele intervalo.</span>';
     return `<div class="vpf2-pilot-section-head"><div><h3>${ico('chart-column')} Evolução operacional</h3><p>${esc(unit)}${allYears&&d.year!=='all'?' · '+esc(d.year):''}</p></div>${controls}</div><div class="vpf2-pilot-chart-total"><strong>${esc(totalLabel)}</strong><span>${esc(d.year==='all'?'No intervalo exibido':d.year)}</span></div>${chart}<div class="vpf2-pilot-bucket-info" role="status">${detail}</div>`;
   }
-  // V2.11.4 — links nativos por modelo, somente na análise individual.
+  // V2.11.5 — CTA visível por modelo, com links nativos e filtros preservados.
   function individualBars(items,kind,expanded){
     const list=expanded?items:items.slice(0,10);
     const route=kind==='routes',heading=route?'Rotas mais voadas':'Aeronaves mais utilizadas';
@@ -581,11 +581,11 @@
       const title=esc(name(x)+' · '+pilotDuration(x.minutes));
       if(canDrill&&/^[A-Z0-9]{1,8}$/.test(String(x.model||''))){
         const q=filterParams(individual.context);q.set('pilot_id',individual.p.id);q.set('model',x.model);
-        return `<a class="vpf2-pilot-rail-row vpf2-aircraft-drilldown" href="volar_pilot_aircraft_intelligence.html?${esc(q.toString())}" title="Explorar voos de ${esc(x.model)}" aria-label="Explorar aeronave ${esc(x.model)}, ${fmtInt.format(n(x.flights))} voos">${content}<i class="fa-solid fa-chevron-right" aria-hidden="true"></i></a>`;
+        return `<a class="vpf2-pilot-rail-row vpf2-aircraft-drilldown" href="volar_pilot_aircraft_intelligence.html?${esc(q.toString())}" title="Explorar voos de ${esc(x.model)}" aria-label="Ver rotas e histórico de ${esc(x.model)}, ${fmtInt.format(n(x.flights))} ${n(x.flights)===1?'voo':'voos'}">${content}<span class="vpf2-aircraft-cta" aria-hidden="true"><i class="fa-solid fa-map-location-dot" aria-hidden="true"></i><span>Ver rotas</span><i class="fa-solid fa-chevron-right vpf2-aircraft-cta-arrow" aria-hidden="true"></i></span></a>`;
       }
       return `<div class="vpf2-pilot-rail-row" title="${title}">${content}</div>`;
     }).join('');
-    return `<div class="vpf2-pilot-section-head"><div><h3>${ico(route?'route':'plane')} ${heading}</h3><p>${route?'Por sentido da rota (origem → destino)':'Por modelo ICAO'} · ordenado por voos${canDrill?' · Clique em um modelo para explorar seus voos':''}</p></div>${items.length>10?`<button type="button" class="vpf2-pilot-action" data-pilot-expand="${kind}" aria-expanded="${expanded}">${expanded?'Mostrar top 10':`Ver todas (${items.length})`}</button>`:''}</div>${list.length?`<div class="vpf2-pilot-rail">${rows}</div>`:'<p class="vpf2-pilot-empty">Nenhum registro disponível para este indicador.</p>'}`;
+    return `<div class="vpf2-pilot-section-head"><div><h3>${ico(route?'route':'plane')} ${heading}</h3><p>${route?'Por sentido da rota (origem → destino)':'Por modelo ICAO'} · ordenado por voos${canDrill?' · Explore as rotas e o histórico de cada aeronave':''}</p></div>${items.length>10?`<button type="button" class="vpf2-pilot-action" data-pilot-expand="${kind}" aria-expanded="${expanded}">${expanded?'Mostrar top 10':`Ver todas (${items.length})`}</button>`:''}</div>${list.length?`<div class="vpf2-pilot-rail">${rows}</div>`:'<p class="vpf2-pilot-empty">Nenhum registro disponível para este indicador.</p>'}`;
   }
   function individualAirports(data){
     const rows=Array.isArray(data.airports)?data.airports:null;
