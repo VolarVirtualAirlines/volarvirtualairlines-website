@@ -88,3 +88,20 @@
 @media(max-width:1350px){#vpf2.vpai .vpai-kpis{grid-template-columns:repeat(4,minmax(0,1fr))}#vpf2.vpai .vpai-filters,#vpf2.vpai .vpai-filters:has(#vpai-reference[hidden]){grid-template-columns:minmax(0,1fr) minmax(0,1.5fr)}}
 @media(max-width:780px){#vpf2.vpai .vpai-filters,#vpf2.vpai .vpai-filters:has(#vpai-reference[hidden]){grid-template-columns:1fr}#vpf2.vpai .vpai-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}#vpf2.vpai .vpai-custom{grid-template-columns:repeat(2,minmax(0,1fr))}#vpf2.vpai .vpai-custom .vpai-primary,#vpf2.vpai .vpai-custom .vpai-muted{grid-column:1/-1}#vpf2.vpai .vpai-model{min-width:85px;padding:10px}#vpf2.vpai .vpai-model small{font-size:8px}#vpf2.vpai .vpai-hero{gap:12px}#vpf2.vpai .vpai-model i{font-size:16px}#vpf2.vpai .vpai-model strong{font-size:20px}#vpf2.vpai #vpai-map{height:420px}#vpf2.vpai .vpai-list-controls{width:100%}#vpf2.vpai .vpai-list-controls label{flex-wrap:wrap}#vpf2.vpai .vpai-list-controls select{max-width:100%}}
 @media(max-width:400px){#vpf2.vpai .vpai-filters{padding:10px}#vpf2.vpai .vpf2-segments button{font-size:11px;padding:9px 3px}#vpf2.vpai .vpai-kpi{padding:10px}#vpf2.vpai #vpai-map{height:340px}#vpf2.vpai .vpai-model{min-width:66px}#vpf2.vpai .vpai-model strong{font-size:17px}#vpf2 .vpf2-aircraft-drilldown{gap:6px;margin:0;padding:5px 3px}}
+
+
+/* V1.0.1 — extremos da rota ativa. Marcadores não interceptam cliques no mapa. */
+#vpf2.vpai .vpai-endpoint{background:none;border:0;pointer-events:none;--vpai-endpoint-color:#68e9ae}
+#vpf2.vpai .vpai-endpoint-destination{--vpai-endpoint-color:#ff8891}
+#vpf2.vpai .vpai-endpoint-loop{--vpai-endpoint-color:#f2c778}
+#vpf2.vpai .vpai-endpoint-content{position:relative;width:20px;height:20px;overflow:visible;pointer-events:none}
+#vpf2.vpai .vpai-endpoint-dot{position:absolute;inset:2px;width:16px;height:16px;box-sizing:border-box;border-radius:50%;border:2px solid #f4fbff;background:var(--vpai-endpoint-color);box-shadow:0 0 0 4px #081723,0 0 0 7px #ffffff26,0 0 16px var(--vpai-endpoint-color)}
+#vpf2.vpai .vpai-endpoint-tag{position:absolute;left:50%;bottom:29px;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:3px;min-width:78px;white-space:nowrap;padding:7px 10px;background:#0b1d2ced;border:1px solid var(--vpai-endpoint-color);border-radius:7px;box-shadow:0 3px 12px #000b;font:600 10px/1.2 Inter,sans-serif;color:#ecf8ff;text-align:center}
+#vpf2.vpai .vpai-endpoint-tag::after{content:"";position:absolute;left:50%;top:100%;height:10px;width:1px;background:var(--vpai-endpoint-color)}
+#vpf2.vpai .vpai-endpoint-destination .vpai-endpoint-tag{bottom:auto;top:29px}
+#vpf2.vpai .vpai-endpoint-destination .vpai-endpoint-tag::after{top:auto;bottom:100%}
+#vpf2.vpai .vpai-endpoint-role{color:var(--vpai-endpoint-color);font-size:10px;font-weight:800;letter-spacing:.08em}
+#vpf2.vpai .vpai-endpoint-icao{font:800 15px/1.1 Montserrat,Inter,sans-serif;letter-spacing:.04em;color:#f2f8ff}
+#vpf2.vpai .vpai-dot.origin{background:#68e9ae;border-color:#eafbf0;box-shadow:0 0 0 2px #28594b}
+#vpf2.vpai .vpai-dot.destination{background:#ff8891;border-color:#fff0f1;box-shadow:0 0 0 2px #633b48}
+@media(max-width:600px){#vpf2.vpai .vpai-endpoint-tag{min-width:66px;padding:5px 7px;gap:2px}#vpf2.vpai .vpai-endpoint-role{font-size:9px}#vpf2.vpai .vpai-endpoint-icao{font-size:13px}}
