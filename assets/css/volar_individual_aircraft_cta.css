@@ -1,0 +1,57 @@
+/* Volar Pilot Aircraft Intelligence V1.0.2 — CTA exclusivo da performance individual.
+   Não altera style.css, os demais cards nem a página do mapa. */
+#vpf2.vpf2-pilot-page #vpf2-pilot-aircraft{min-width:0}
+#vpf2.vpf2-pilot-page #vpf2-pilot-aircraft .vpf2-pilot-rail{gap:5px}
+#vpf2.vpf2-pilot-page #vpf2-pilot-aircraft .vpf2-aircraft-drilldown{
+  display:grid;
+  grid-template-columns:minmax(48px,auto) minmax(18px,1fr) max-content max-content;
+  align-items:center;
+  gap:8px;
+  min-height:40px;
+  padding:4px 7px;
+  margin:0 -7px;
+  border:1px solid transparent;
+  border-radius:8px;
+  text-decoration:none;
+  color:inherit;
+  cursor:pointer;
+  transition:background-color .15s,border-color .15s;
+}
+#vpf2.vpf2-pilot-page #vpf2-pilot-aircraft .vpf2-aircraft-cta{
+  display:inline-flex;
+  justify-content:center;
+  align-items:center;
+  gap:6px;
+  padding:7px 9px;
+  min-height:30px;
+  max-width:128px;
+  border:1px solid #307889;
+  border-radius:6px;
+  background:#153c4d;
+  color:#7fe6f0;
+  font-size:11px;
+  font-weight:700;
+  line-height:1.2;
+  text-align:center;
+  white-space:normal;
+  transition:background-color .15s,color .15s,border-color .15s;
+}
+#vpf2.vpf2-pilot-page #vpf2-pilot-aircraft .vpf2-aircraft-cta>i{flex:none;font-size:11px;color:inherit}
+#vpf2.vpf2-pilot-page #vpf2-pilot-aircraft .vpf2-aircraft-cta>span{min-width:0;overflow-wrap:anywhere}
+#vpf2.vpf2-pilot-page #vpf2-pilot-aircraft .vpf2-aircraft-cta>.vpf2-aircraft-cta-arrow{font-size:9px;opacity:.75}
+#vpf2.vpf2-pilot-page #vpf2-pilot-aircraft .vpf2-aircraft-drilldown:hover,
+#vpf2.vpf2-pilot-page #vpf2-pilot-aircraft .vpf2-aircraft-drilldown:focus-visible{background:#19384c;border-color:#327d91}
+#vpf2.vpf2-pilot-page #vpf2-pilot-aircraft .vpf2-aircraft-drilldown:hover>strong,
+#vpf2.vpf2-pilot-page #vpf2-pilot-aircraft .vpf2-aircraft-drilldown:focus-visible>strong{color:#7fe6f0}
+#vpf2.vpf2-pilot-page #vpf2-pilot-aircraft .vpf2-aircraft-drilldown:hover .vpf2-aircraft-cta,
+#vpf2.vpf2-pilot-page #vpf2-pilot-aircraft .vpf2-aircraft-drilldown:focus-visible .vpf2-aircraft-cta{background:#48d9e9;border-color:#48d9e9;color:#082531}
+#vpf2.vpf2-pilot-page #vpf2-pilot-aircraft .vpf2-aircraft-drilldown:focus-visible{outline:2px solid #75ebf4;outline-offset:2px}
+@media(max-width:550px){
+  #vpf2.vpf2-pilot-page #vpf2-pilot-aircraft .vpf2-aircraft-drilldown{gap:5px;padding:4px 3px;margin:0 -3px;min-height:44px}
+  #vpf2.vpf2-pilot-page #vpf2-pilot-aircraft .vpf2-aircraft-cta{gap:4px;padding:7px 6px;font-size:11px;max-width:108px}
+  #vpf2.vpf2-pilot-page #vpf2-pilot-aircraft .vpf2-aircraft-cta>.vpf2-aircraft-cta-arrow{display:none}
+}
+@media(prefers-reduced-motion:reduce){
+  #vpf2.vpf2-pilot-page #vpf2-pilot-aircraft .vpf2-aircraft-drilldown,
+  #vpf2.vpf2-pilot-page #vpf2-pilot-aircraft .vpf2-aircraft-cta{transition:none}
+}
