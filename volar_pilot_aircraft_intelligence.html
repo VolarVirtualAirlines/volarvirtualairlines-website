@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Volar Pilot Aircraft Intelligence | Volar Virtual Airlines</title>
+  <meta name="description" content="Histórico operacional por piloto e aeronave, mapa de rotas, aeroportos e voos VVX/VAX.">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Montserrat:wght@600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <link rel="icon" type="image/png" href="assets/LOGO_VOLAR_64x64_FAFICON_WEB.png">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
+  <link rel="stylesheet" href="assets/css/volar_performance_center_v2.css?v=2.11.3-combined-operations">
+  <link rel="stylesheet" href="assets/css/volar_pilot_aircraft_intelligence.css?v=1.0.0">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+</head>
+<body>
+  <header class="navbar">
+    <div class="logo-container"><a href="index.html"><img src="assets/LOGO_WEBSITE.png" alt="Volar Virtual Airlines" class="logo"></a></div>
+    <div id="menu-container"></div>
+  </header>
+
+  <main id="vpf2" class="vpf2-pilot-page vpai" data-mode="aircraft">
+    <div class="vpf2-ambient" aria-hidden="true"></div>
+    <div class="vpf2-shell">
+      <div class="vpf2-pilot-page-nav">
+        <a id="vpai-back" class="vpf2-pilot-back-link" href="volar_performance_center_v2.html?topic=pilots"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Voltar à performance individual</a>
+        <button id="vpai-share" type="button" class="vpf2-pilot-action" disabled><i class="fa-solid fa-link" aria-hidden="true"></i> Copiar link</button>
+      </div>
+      <p id="vpai-share-status" class="vpai-message" role="status" hidden></p>
+      <section class="vpf2-pilot-page-hero vpai-hero" aria-labelledby="vpai-title">
+        <div><h1 id="vpai-title">Volar <span>Pilot Aircraft Intelligence</span></h1>
+          <p id="vpai-pilot" class="vpai-pilot">Consultando piloto…</p>
+          <p id="vpai-context" class="vpai-subtitle"></p>
+        </div>
+        <div class="vpai-model"><i class="fa-solid fa-plane" aria-hidden="true"></i><strong id="vpai-model" translate="no">—</strong><small>MODELO ICAO</small></div>
+      </section>
+      <section class="vpai-panel vpai-filters" aria-label="Filtros do histórico">
+        <div class="vpf2-filterblock"><span class="vpf2-field-caption">COMPANHIA</span>
+          <div class="vpf2-segments" id="vpai-scopes" role="group" aria-label="Companhia"><button type="button" data-scope="all">Geral</button><button type="button" data-scope="vvx" translate="no">VVX</button><button type="button" data-scope="vax" translate="no">VAX</button></div>
+        </div>
+        <div class="vpf2-filterblock"><span class="vpf2-field-caption">PERÍODO</span>
+          <div class="vpf2-segments" id="vpai-periods" role="group" aria-label="Período"><button type="button" data-period="all">Geral</button><button type="button" data-period="day">Dia</button><button type="button" data-period="month">Mês</button><button type="button" data-period="year">Ano</button><button type="button" data-period="custom">Personalizado</button></div>
+        </div>
+        <div class="vpf2-filterblock" id="vpai-reference"><label for="vpai-month" id="vpai-reference-caption" class="vpf2-field-caption">DATA DE REFERÊNCIA</label><input type="month" id="vpai-month" min="2020-01"><input type="date" id="vpai-day" min="2020-01-01" hidden><select id="vpai-year" hidden></select></div>
+        <div class="vpf2-filterblock"><label for="vpai-registration" class="vpf2-field-caption">MATRÍCULA</label><select id="vpai-registration"><option value="">Todas as matrículas</option></select></div>
+        <div id="vpai-custom" class="vpai-custom" hidden>
+          <div class="vpf2-filterblock"><label for="vpai-start" class="vpf2-field-caption">DATA INICIAL</label><input id="vpai-start" type="date" min="2020-01-01"></div>
+          <div class="vpf2-filterblock"><label for="vpai-end" class="vpf2-field-caption">DATA FINAL</label><input id="vpai-end" type="date" min="2020-01-01"></div>
+          <button id="vpai-apply" type="button" class="vpai-button vpai-primary"><i class="fa-solid fa-filter" aria-hidden="true"></i> Aplicar período</button>
+          <p class="vpai-muted">As duas datas são incluídas no resultado.</p>
+          <p id="vpai-date-error" role="alert" class="vpai-error" hidden></p>
+        </div>
+      </section>
+      <div id="vpai-state" class="vpai-panel vpai-state" role="status"><span class="vpf2-pilot-spinner" aria-hidden="true"></span> Consultando histórico operacional…</div>
+      <div id="vpai-error" class="vpai-panel vpai-error" role="alert" hidden><p id="vpai-error-text"></p><button id="vpai-retry" type="button" class="vpai-button">Tentar novamente</button></div>
+      <div id="vpai-content" hidden>
+        <section id="vpai-kpis" class="vpai-kpis" aria-label="Resumo operacional"></section>
+        <section class="vpai-panel vpai-map-panel" aria-labelledby="vpai-map-title">
+          <div class="vpai-panel-head">
+            <div><h2 id="vpai-map-title"><i class="fa-solid fa-earth-americas" aria-hidden="true"></i> Mapa de rotas</h2><p id="vpai-map-summary" class="vpai-muted" role="status">Localizando aeroportos…</p></div>
+            <div class="vpai-actions"><button type="button" id="vpai-fit" class="vpai-button"><i class="fa-solid fa-crosshairs" aria-hidden="true"></i> Enquadrar rotas</button><button type="button" id="vpai-world" class="vpai-button"><i class="fa-solid fa-globe" aria-hidden="true"></i> Visão mundial</button></div>
+          </div>
+          <div class="vpai-map-wrap">
+            <div id="vpai-map" class="notranslate" translate="no" role="region" aria-label="Mapa das ligações entre aeroportos"></div>
+            <div id="vpai-map-notice" class="vpai-map-notice" hidden></div>
+          </div>
+          <div class="vpai-legend"><span><i class="vpai-line"></i> Ligação entre aeroportos</span><span><i class="vpai-line thick"></i> Maior frequência</span><span><i class="vpai-dot"></i> Aeroporto</span><span><i class="vpai-line selected"></i> Rota em destaque</span></div>
+          <p class="vpai-muted vpai-map-note">Linhas esquemáticas entre origem e destino; não representam a trajetória GPS voada. Clique em uma rota para consultar seus voos.</p>
+        </section>
+        <section id="vpai-flights" class="vpai-panel vpai-flights" aria-labelledby="vpai-flights-title">
+          <div class="vpai-panel-head"><div><h2 id="vpai-flights-title"><i class="fa-solid fa-list" aria-hidden="true"></i> Histórico de voos</h2><p id="vpai-list-count" class="vpai-muted" role="status"></p></div>
+            <div class="vpai-list-controls"><label>Rota <select id="vpai-route"><option value="">Todas as rotas</option></select></label><button id="vpai-clear" type="button" class="vpai-button" disabled>Limpar destaque</button></div>
+          </div>
+          <p id="vpai-row-error" class="vpai-error" role="alert" hidden></p>
+          <div class="vpai-table-wrap" id="vpai-table-wrap" tabindex="0" aria-label="Tabela de voos">
+           <table class="vpai-table"><thead><tr><th>Voo / data</th><th>Aeronave</th><th>Rota</th><th>Duração</th><th>Distância</th><th>Rating</th><th>Mapa</th></tr></thead><tbody id="vpai-rows"></tbody></table>
+          </div>
+          <div class="vpai-pagination"><label>Voos por página <select id="vpai-size"><option>10</option><option selected>20</option><option>50</option><option>100</option></select></label><div class="vpai-actions"><button type="button" id="vpai-prev" class="vpai-button" aria-label="Página anterior"><i class="fa-solid fa-angle-left" aria-hidden="true"></i></button><span id="vpai-page" role="status" class="notranslate" translate="no">1 / 1</span><button type="button" id="vpai-next" class="vpai-button" aria-label="Próxima página"><i class="fa-solid fa-angle-right" aria-hidden="true"></i></button></div></div>
+        </section>
+        <p class="vpai-muted vpai-footnote">Fonte: Volar Historical Data (D1). Voos encerrados, não excluídos e com decolagem registrada. Datas em horário de Brasília.</p>
+      </div>
+    </div>
+  </main>
+
+  <div id="footer-container"></div>
+  <button type="button" id="btn-voltar-topo" class="notranslate" translate="no" title="Voltar ao topo" aria-label="Voltar ao topo">↑</button>
+  <button type="button" id="btn-suporte" title="Precisa de ajuda?"><img src="assets/support/support_icon.png" alt="Suporte"><span class="label-suporte">Precisa de ajuda?</span></button>
+  <div id="modal-suporte" class="modal-suporte-container"><div class="modal-suporte-content">
+    <button type="button" class="btn-fechar-modal" id="fechar-suporte" aria-label="Fechar central de atendimento">&times;</button>
+    <div class="modal-header"><h3>Central de Atendimento</h3><p>Volar Virtual Airlines</p></div>
+    <form action="https://api.staticforms.dev/submit" method="POST" id="form-suporte">
+      <input type="hidden" name="apiKey" value="sf_1f0637f6ba466017621733fb"><input type="text" name="honeypot" style="display:none"><input type="hidden" name="subject" value="Volar Virtual Airlines Suporte submission">
+      <div class="input-group"><label for="sup-nome">Nome Completo</label><input type="text" id="sup-nome" name="name" placeholder="Digite seu nome" required></div>
+      <div class="input-group"><label for="sup-email">E-mail de Contato</label><input type="email" id="sup-email" name="email" placeholder="seu-email@exemplo.com" required></div>
+      <div class="input-group"><label for="sup-mensagem">Mensagem</label><textarea id="sup-mensagem" name="message" rows="4" placeholder="Como podemos ajudar você hoje, piloto?" required></textarea></div>
+      <button type="submit" class="btn-enviar-suporte">Enviar Mensagem</button>
+    </form>
+  </div></div>
+
+  <script src="assets/js/menu.js"></script>
+  <script src="assets/js/footer.js"></script>
+  <script src="assets/js/support.js"></script>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="assets/js/volar-route-map.js?v=1.0.0"></script>
+  <script src="assets/js/volar_pilot_aircraft_intelligence.js?v=1.0.0"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      const b = document.getElementById('btn-voltar-topo');
+      if (!b) return;
+      const refresh = () => { b.style.display = window.scrollY > 400 ? 'flex' : 'none'; };
+      window.addEventListener('scroll', refresh, { passive: true }); refresh();
+      b.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
+    });
+  </script>
+</body>
+</html>
