@@ -543,15 +543,92 @@
     if(granularity==='week')return {short:shortDate(item.start),full:range};
     return {short:shortDate(item.start),full:range};
   }
+  // V2.12.1 — O gráfico individual utiliza exclusivamente a resposta existente
+  // /performance-v2/pilot. A distância é lida dos intervalos quando fornecida;
+  // o total summary.distance_nm nunca é distribuído artificialmente pelos dias.
+  function pilotBucketDistance(b){
+    for(const key of ['distance_nm','distance']){
+      const value=b?.[key];
+      if(value!==null&&value!==undefined&&value!==''&&Number.isFinite(Number(value))&&Number(value)>=0)
+        return Number(value);
+    }
+    return null;
+  }
+  const pilotDistanceLabel=b=>{
+    const d=pilotBucketDistance(b);
+    return d===null?'Distância não informada neste intervalo':`${num(d,1)} NM`;
+  };
+  function pilotChartScales(visible){
+    const max=fn=>Math.max(0,...visible.map(b=>Math.max(0,n(fn(b)))));
+    const distance=max(b=>pilotBucketDistance(b));
+    const step=distance>=400?100:distance>=40?10:distance>=4?1:.25;
+    return {
+      flights:Math.max(4,Math.ceil(max(b=>b.flights)/4)*4),
+      hours:Math.max(60,Math.ceil(max(b=>b.minutes)/60)*60),
+      distance:Math.max(step*4,Math.ceil(distance/(step*4))*step*4)
+    };
+  }
+  function pilotCombinedChart(d,visible,groups){
+    const scales=pilotChartScales(visible),granularity=d.data.granularity;
+    const totalFlights=visible.reduce((a,b)=>a+n(b.flights),0);
+    const totalMinutes=visible.reduce((a,b)=>a+n(b.minutes),0);
+    const distanceBuckets=visible.filter(b=>pilotBucketDistance(b)!==null);
+    const distanceComplete=visible.every(b=>n(b.flights)===0||pilotBucketDistance(b)!==null);
+    const knownDistance=distanceBuckets.reduce((sum,b)=>sum+pilotBucketDistance(b),0);
+    const overviewDistance=d.year==='all'&&d.data?.summary?.distance_nm!=null?n(d.data.summary.distance_nm):null;
+    const distanceTotal=distanceComplete?`${num(knownDistance,1)} NM`:overviewDistance!==null?`${num(overviewDistance,1)} NM`:'—';
+    const totals=[
+      ['flights','Voos',fmtInt.format(totalFlights)+' voos',fmtInt.format(scales.flights)+' voos',''],
+      ['hours','Horas',pilotDuration(totalMinutes),pilotDuration(scales.hours),''],
+      ['distance','Distância',distanceTotal,`${num(scales.distance,1)} NM`,distanceComplete?'':overviewDistance!==null?'Total geral da consulta; detalhe por intervalo indisponível.':'Detalhe por intervalo indisponível.']
+    ].map(([key,label,total,scale,hint])=>`<div class="vpf2-ops-combo-total is-${key}"><div><i aria-hidden="true"></i><span>${label}</span></div><strong>${esc(total)}</strong><small class="vpf2-ops-combo-mobile-scale">Escala: 0–${esc(scale)}</small>${hint?`<small>${esc(hint)}</small>`:''}</div>`).join('');
+
+    // Posições alinhadas com as barras já existentes; cada unidade tem escala própria.
+    function pathFor(kind){
+      let linked=false;
+      return visible.map((b,i)=>{
+        if(b.start>now&&n(b.flights)===0){linked=false;return '';}
+        const v=kind==='hours'?Math.max(0,n(b.minutes)):pilotBucketDistance(b);
+        if(v===null){linked=false;return '';}
+        const command=linked?'L':'M';linked=true;
+        return command+((i+.5)*100).toFixed(2)+' '+(1000*(1-Math.min(1,v/scales[kind]))).toFixed(2);
+      }).filter(Boolean).join(' ');
+    }
+    const paths=['hours','distance'].map(key=>({key,path:pathFor(key)})).filter(x=>x.path);
+    const lineSvg=paths.map(({key,path})=>`<path class="vpf2-ops-combo-path-shadow is-${key}" d="${path}" vector-effect="non-scaling-stroke"/>`).join('')+
+      paths.map(({key,path})=>`<path class="vpf2-ops-combo-path is-${key}" d="${path}" vector-effect="non-scaling-stroke"/>`).join('');
+    const bars=visible.map(b=>{
+      const flights=Math.max(0,n(b.flights)),labels=pilotBucketLabels(b,granularity,false);
+      const future=b.start>now&&flights===0;
+      const description=`${labels.full} · ${fmtInt.format(flights)} voos · ${pilotDuration(b.minutes)} · ${pilotDistanceLabel(b)}`;
+      const points=['hours','distance'].map(key=>{
+        const v=key==='hours'?Math.max(0,n(b.minutes)):pilotBucketDistance(b);
+        if(v===null||future)return '';
+        return `<span aria-hidden="true" class="vpf2-ops-combo-point is-${key}" style="--point-y:${(Math.min(1,v/scales[key])*100).toFixed(3)}%"></span>`;
+      }).join('');
+      return `<button type="button" data-pilot-bucket="${esc(b.key)}" class="vpf2-pilot-bar ${flights===0?'is-zero':''} ${future?'is-future':''}" aria-pressed="${d.bucket===b.key}" aria-label="${esc(description)}" title="${esc(description)}"><span class="vpf2-pilot-bar-track"><span class="vpf2-pilot-bar-fill" style="--bar-height:${(flights/scales.flights*100).toFixed(3)}%"></span>${points}</span><span class="vpf2-pilot-bar-label">${esc(labels.short)}</span></button>`;
+    }).join('');
+    const years=groups.some(g=>g.title)?`<div class="vpf2-ops-combo-years">${groups.map(g=>`<span style="grid-column:span ${g.items.length}">${esc(g.title)}</span>`).join('')}</div>`:'';
+    const noteText=distanceComplete?'Linhas de horas e distância em escalas independentes.':
+      'A distância total consta nos indicadores, mas a API não informou distância em todos os intervalos; a linha não inventa valores ausentes.';
+    const caption=`<div class="vpf2-ops-combo-caption"><span>Escalas independentes por unidade. Compare a evolução, não a altura entre séries.</span><span>${esc(noteText)}</span></div>`;
+    const chart=visible.length?`<div class="vpf2-pilot-barplot vpf2-ops-barplot vpf2-ops-combo-plot is-flights" aria-label="Gráfico combinado de voos, horas e distância"><div class="vpf2-ops-combo-left">${opsComboAxis('flights',scales.flights)}</div><div class="vpf2-pilot-chart-scroll vpf2-ops-combo-scroll"><div class="vpf2-ops-combo-inner" style="--bucket-count:${visible.length};min-width:${Math.max(240,visible.length*(granularity==='week'?58:36))}px"><div class="vpf2-ops-combo-columns">${bars}<svg class="vpf2-ops-combo-lines" viewBox="0 0 ${visible.length*100} 1000" preserveAspectRatio="none" aria-hidden="true" focusable="false">${lineSvg}</svg></div>${years}</div></div><div class="vpf2-ops-combo-right">${opsComboAxis('hours',scales.hours)}${opsComboAxis('distance',scales.distance)}</div></div>`:'<p class="vpf2-pilot-empty">Nenhum intervalo disponível.</p>';
+    return totals+chart+caption;
+  }
   function individualChart(d){
     const data=d.data,monthly=data.granularity==='month',allYears=d.context.period==='all';
     const years=[...new Set(data.series.map(b=>b.year).filter(Boolean))];
     const visible=data.series.filter(b=>!allYears||d.year==='all'||b.year===d.year);
     const totalFlights=visible.reduce((a,b)=>a+n(b.flights),0),totalMinutes=visible.reduce((a,b)=>a+n(b.minutes),0);
-    const value=b=>d.chartMode==='hours'?n(b.minutes):n(b.flights);
+    const distanceComplete=visible.every(b=>n(b.flights)===0||pilotBucketDistance(b)!==null);
+    const knownDistance=visible.reduce((a,b)=>a+n(pilotBucketDistance(b)),0);
+    const overviewDistance=d.year==='all'&&data.summary?.distance_nm!=null?n(data.summary.distance_nm):null;
+    const mode=['hours','flights','distance','combined'].includes(d.chartMode)?d.chartMode:'hours';
+    const value=b=>mode==='hours'?n(b.minutes):mode==='distance'?pilotBucketDistance(b)??0:n(b.flights);
     const peak=Math.max(0,...visible.map(value));
-    const totalLabel=d.chartMode==='hours'?pilotDuration(totalMinutes):fmtInt.format(totalFlights)+' voos';
-    const scaleLabel=d.chartMode==='hours'?pilotDuration(peak):fmtInt.format(peak)+' voos';
+    const totalLabel=mode==='hours'?pilotDuration(totalMinutes):mode==='flights'?fmtInt.format(totalFlights)+' voos':
+      mode==='distance'?(distanceComplete?`${num(knownDistance,1)} NM`:overviewDistance!==null?`${num(overviewDistance,1)} NM`:'—'):'';
+    const scaleLabel=mode==='hours'?pilotDuration(peak):mode==='distance'?`${num(peak,1)} NM`:fmtInt.format(peak)+' voos';
     const selected=visible.find(b=>b.key===d.bucket)||null;
     const groups=[];
     for(const b of visible){
@@ -560,14 +637,23 @@
       groups.at(-1).items.push(b);
     }
     const unit={hour:'Por hora · horário de Brasília',day:'Por dia · horário de Brasília',week:'Semanas de 7 dias a partir da data inicial',month:'Por mês · horário de Brasília'}[data.granularity]||'Período selecionado';
-    const controls=`<div class="vpf2-pilot-chart-controls"><div class="vpf2-pilot-toggle" role="group" aria-label="Métrica do gráfico">${[['hours','Horas voadas'],['flights','Voos realizados']].map(([k,label])=>`<button type="button" data-pilot-chart-mode="${k}" aria-pressed="${d.chartMode===k}" class="${d.chartMode===k?'is-active':''}">${label}</button>`).join('')}</div>${allYears&&years.length>1?`<label>Ano <select id="vpf2-pilot-year"><option value="all"${d.year==='all'?' selected':''}>Todos os anos</option>${years.map(y=>`<option value="${esc(y)}"${d.year===y?' selected':''}>${esc(y)}</option>`).join('')}</select></label>`:''}</div>`;
-    const chart=visible.length?`<div class="vpf2-pilot-barplot ${d.chartMode==='flights'?'is-flights':''}" aria-label="Gráfico de ${d.chartMode==='hours'?'horas':'voos'}"><div class="vpf2-pilot-bar-axis" aria-hidden="true"><span>${esc(scaleLabel)}</span><span>0</span></div><div class="vpf2-pilot-chart-scroll"><div class="vpf2-pilot-chart-groups">${groups.map(group=>`<div class="vpf2-pilot-chart-group" style="flex-basis:${Math.max(42,group.items.length*(data.granularity==='week'?56:38))}px;flex-grow:${group.items.length}"><div class="vpf2-pilot-chart-columns">${group.items.map(b=>{
-      const v=value(b),pct=peak>0?Math.max(0,v)/peak*100:0,labels=pilotBucketLabels(b,data.granularity,monthly&&!group.title&&allYears);
-      const description=`${labels.full} · ${fmtInt.format(n(b.flights))} voos · ${pilotDuration(b.minutes)}`;
-      return `<button type="button" data-pilot-bucket="${esc(b.key)}" class="vpf2-pilot-bar ${v===0?'is-zero':''}" aria-pressed="${selected?.key===b.key}" aria-label="${esc(description)}" title="${esc(description)}"><span class="vpf2-pilot-bar-track"><span class="vpf2-pilot-bar-fill" style="--bar-height:${pct.toFixed(3)}%"></span></span><span class="vpf2-pilot-bar-label">${esc(labels.short)}</span></button>`;
-    }).join('')}</div>${group.title?`<div class="vpf2-pilot-chart-group-year">${esc(group.title)}</div>`:''}</div>`).join('')}</div></div></div>`:'<p class="vpf2-pilot-empty">Nenhum intervalo disponível.</p>';
-    const detail=selected?`<strong>${esc(pilotBucketLabels(selected,data.granularity,false).full)}</strong><span>${esc(fmtInt.format(n(selected.flights)))} voos</span><span>${esc(pilotDuration(selected.minutes))}</span>`:'<span>Selecione uma barra para consultar os voos e as horas daquele intervalo.</span>';
-    return `<div class="vpf2-pilot-section-head"><div><h3>${ico('chart-column')} Evolução operacional</h3><p>${esc(unit)}${allYears&&d.year!=='all'?' · '+esc(d.year):''}</p></div>${controls}</div><div class="vpf2-pilot-chart-total"><strong>${esc(totalLabel)}</strong><span>${esc(d.year==='all'?'No intervalo exibido':d.year)}</span></div>${chart}<div class="vpf2-pilot-bucket-info" role="status">${detail}</div>`;
+    const controls=`<div class="vpf2-pilot-chart-controls"><div class="vpf2-pilot-toggle" role="group" aria-label="Métrica do gráfico">${[['hours','Horas voadas'],['flights','Voos realizados'],['distance','Distância percorrida'],['combined','Mesclar gráficos']].map(([k,label])=>`<button type="button" data-pilot-chart-mode="${k}" aria-pressed="${mode===k}" class="${mode===k?'is-active':''}">${label}</button>`).join('')}</div>${allYears&&years.length>1?`<label>Ano <select id="vpf2-pilot-year"><option value="all"${d.year==='all'?' selected':''}>Todos os anos</option>${years.map(y=>`<option value="${esc(y)}"${d.year===y?' selected':''}>${esc(y)}</option>`).join('')}</select></label>`:''}</div>`;
+    let chart;
+    if(mode==='combined'){
+      chart=pilotCombinedChart(d,visible,groups);
+    }else if(mode==='distance'&&!distanceComplete){
+      // Exibe o total verdadeiro sem criar distância diária/mensal inexistente.
+      chart=`<p class="vpf2-pilot-empty">A distância total está disponível, mas o retorno ainda não informa a distância de todos os intervalos deste gráfico. Não é possível desenhar barras por data sem esses valores.</p>`;
+    }else{
+      chart=visible.length?`<div class="vpf2-pilot-barplot ${mode==='flights'?'is-flights':mode==='distance'?'vpf2-ops-barplot is-distance':''}" aria-label="Gráfico de ${mode==='hours'?'horas':mode==='distance'?'distância percorrida':'voos'}"><div class="vpf2-pilot-bar-axis" aria-hidden="true"><span>${esc(scaleLabel)}</span><span>0</span></div><div class="vpf2-pilot-chart-scroll"><div class="vpf2-pilot-chart-groups">${groups.map(group=>`<div class="vpf2-pilot-chart-group" style="flex-basis:${Math.max(42,group.items.length*(data.granularity==='week'?56:38))}px;flex-grow:${group.items.length}"><div class="vpf2-pilot-chart-columns">${group.items.map(b=>{
+        const v=value(b),pct=peak>0?Math.max(0,v)/peak*100:0,labels=pilotBucketLabels(b,data.granularity,monthly&&!group.title&&allYears);
+        const description=`${labels.full} · ${fmtInt.format(n(b.flights))} voos · ${pilotDuration(b.minutes)}${pilotBucketDistance(b)!==null?' · '+pilotDistanceLabel(b):''}`;
+        return `<button type="button" data-pilot-bucket="${esc(b.key)}" class="vpf2-pilot-bar ${v===0?'is-zero':''}" aria-pressed="${selected?.key===b.key}" aria-label="${esc(description)}" title="${esc(description)}"><span class="vpf2-pilot-bar-track"><span class="vpf2-pilot-bar-fill" style="--bar-height:${pct.toFixed(3)}%"></span></span><span class="vpf2-pilot-bar-label">${esc(labels.short)}</span></button>`;
+      }).join('')}</div>${group.title?`<div class="vpf2-pilot-chart-group-year">${esc(group.title)}</div>`:''}</div>`).join('')}</div></div></div>`:'<p class="vpf2-pilot-empty">Nenhum intervalo disponível.</p>';
+    }
+    const detail=selected?`<strong>${esc(pilotBucketLabels(selected,data.granularity,false).full)}</strong><span>${esc(fmtInt.format(n(selected.flights)))} voos</span><span>${esc(pilotDuration(selected.minutes))}</span><span>${esc(pilotDistanceLabel(selected))}</span>`:'<span>Selecione um intervalo para consultar voos, horas e distância percorrida.</span>';
+    const total=mode==='combined'?'':`<div class="vpf2-pilot-chart-total"><strong>${esc(totalLabel)}</strong><span>${esc(d.year==='all'?'No intervalo exibido':d.year)}${mode==='distance'&&!distanceComplete?' · Total geral, sem detalhamento por intervalo':''}</span></div>`;
+    return `<div class="vpf2-pilot-section-head"><div><h3>${ico('chart-column')} Evolução operacional</h3><p>${esc(unit)}${allYears&&d.year!=='all'?' · '+esc(d.year):''}</p></div>${controls}</div>${total}${chart}<div class="vpf2-pilot-bucket-info" role="status">${detail}</div>`;
   }
   // V2.11.5 — CTA visível por modelo, com links nativos e filtros preservados.
   function individualBars(items,kind,expanded){
