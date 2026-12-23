@@ -11,8 +11,8 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
   <link rel="stylesheet" href="assets/css/volar_performance_center_v2.css?v=2.11.3-combined-operations">
   <link rel="stylesheet" href="assets/css/volar_individual_aircraft_cta.css?v=1.0.2">
-  <!-- Volar V2.11.6: alinhamento do topo das páginas de detalhe do piloto. -->
-  <style id="volar-pilot-header-layout-v2-11-6">
+  <!-- Volar V2.11.7: alinhamento do topo das páginas de detalhe do piloto e remoção visual do botão de compartilhamento. -->
+  <style id="volar-pilot-header-layout-v2-11-7">
     /* Mantém o botão de retorno afastado da navbar global, que fica sobre o conteúdo. */
     #vpf2.vpf2-pilot-page .vpf2-pilot-page-nav {
       display: flex !important;
@@ -47,6 +47,20 @@
         margin-bottom: 14px !important;
       }
       #vpf2.vpf2-pilot-page .vpf2-pilot-back-link { max-width: 100%; }
+    }
+  
+    #vpf2 .vpf2-pilot-action,
+    #vpf2 #vpf2-pilot-share,
+    #vpf2 #vpf2-pilot-share-status {
+      display: none !important;
+      visibility: hidden !important;
+      width: 0 !important;
+      min-width: 0 !important;
+      max-width: 0 !important;
+      padding: 0 !important;
+      margin: 0 !important;
+      border: 0 !important;
+      overflow: hidden !important;
     }
   </style>
 </head>

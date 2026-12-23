@@ -12,9 +12,9 @@
   <link rel="stylesheet" href="assets/css/volar_performance_center_v2.css?v=2.11.3-combined-operations">
   <link rel="stylesheet" href="assets/css/volar_pilot_aircraft_intelligence.css?v=1.0.4">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-  <!-- Volar V2.11.6: alinhamento do topo das páginas de detalhe do piloto. -->
-  <style id="volar-pilot-header-layout-v2-11-6">
-    /* Mantém o botão de retorno afastado da navbar global, que fica sobre o conteúdo. */
+
+  <!-- Volar V2.11.8: avatar NewSky igual ao Individual Performance Center. -->
+  <style id="volar-pilot-header-layout-v2-11-8">
     #vpf2.vpf2-pilot-page .vpf2-pilot-page-nav {
       display: flex !important;
       justify-content: flex-start !important;
@@ -35,21 +35,151 @@
       min-height: 42px;
       box-sizing: border-box;
     }
-    /* Preserva os IDs para compatibilidade com os scripts atuais, mas retira da interface. */
-    #vpf2 #vpf2-pilot-share,
+    #vpf2 .vpf2-pilot-action,
     #vpf2 #vpai-share,
-    #vpf2 #vpf2-pilot-share-status,
     #vpf2 #vpai-share-status {
       display: none !important;
+      visibility: hidden !important;
+      width: 0 !important;
+      min-width: 0 !important;
+      max-width: 0 !important;
+      padding: 0 !important;
+      margin: 0 !important;
+      border: 0 !important;
+      overflow: hidden !important;
+    }
+    #vpf2.vpai .vpai-hero {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 24px;
+      align-items: center;
+    }
+    #vpf2.vpai .vpai-hero-main {
+      display: flex;
+      align-items: center;
+      gap: 24px;
+      min-width: 0;
+    }
+    #vpf2.vpai .vpai-avatar-wrap {
+      width: 112px;
+      flex: 0 0 112px;
+    }
+    #vpf2.vpai .vpai-avatar {
+      width: 112px;
+      height: 112px;
+      border-radius: 50%;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at 30% 30%, rgba(58, 231, 255, 0.22), rgba(8, 15, 42, 0.92));
+      border: 2px solid rgba(67, 233, 255, 0.35);
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.24), inset 0 0 0 1px rgba(255,255,255,0.06);
+    }
+    #vpf2.vpai .vpai-avatar img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    #vpf2.vpai .vpai-avatar-fallback {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      height: 100%;
+      padding: 12px;
+      text-align: center;
+      font-size: 1.8rem;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      color: #ffffff;
+      text-transform: uppercase;
+    }
+    #vpf2.vpai .vpai-hero-text {
+      min-width: 0;
+    }
+    #vpf2.vpai .vpai-hero-text .vpai-pilot,
+    #vpf2.vpai .vpai-hero-text .vpai-subtitle {
+      overflow-wrap: anywhere;
+    }
+    @media (max-width: 900px) {
+      #vpf2.vpai .vpai-hero {
+        grid-template-columns: 1fr;
+      }
+      #vpf2.vpai .vpai-model {
+        justify-self: start;
+      }
     }
     @media (max-width: 768px) {
       #vpf2.vpf2-pilot-page .vpf2-pilot-page-nav {
         margin-top: 30px !important;
         margin-bottom: 14px !important;
       }
-      #vpf2.vpf2-pilot-page .vpf2-pilot-back-link { max-width: 100%; }
+      #vpf2.vpf2-pilot-page .vpf2-pilot-back-link {
+        max-width: 100%;
+      }
+      #vpf2.vpai .vpai-hero-main {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+      #vpf2.vpai .vpai-avatar-wrap {
+        width: 88px;
+        flex-basis: 88px;
+      }
+      #vpf2.vpai .vpai-avatar {
+        width: 88px;
+        height: 88px;
+      }
+      #vpf2.vpai .vpai-avatar-fallback {
+        font-size: 1.35rem;
+      }
+    }
+
+    /* Mesmo alinhamento do cabeçalho Individual: título acima, avatar ao lado do nome. */
+    #vpf2.vpai .vpai-hero-main {
+      display: block;
+      min-width: 0;
+    }
+    #vpf2.vpai .vpai-pilot-identity {
+      display: flex;
+      align-items: center;
+      gap: 24px;
+      margin-top: 25px;
+      min-width: 0;
+    }
+    #vpf2.vpai .vpai-pilot-identity .vpai-hero-text {
+      flex: 1 1 auto;
+      min-width: 0;
+    }
+    #vpf2.vpai .vpai-avatar-wrap {
+      width: 108px;
+      flex: 0 0 108px;
+    }
+    #vpf2.vpai .vpai-avatar {
+      width: 108px;
+      height: 108px;
+    }
+    #vpf2.vpai .vpai-avatar img[hidden],
+    #vpf2.vpai .vpai-avatar .vpai-avatar-fallback[hidden] {
+      display: none !important;
+    }
+    @media (max-width: 768px) {
+      #vpf2.vpai .vpai-pilot-identity {
+        gap: 16px;
+        margin-top: 20px;
+      }
+      #vpf2.vpai .vpai-avatar-wrap {
+        width: 82px;
+        flex: 0 0 82px;
+      }
+      #vpf2.vpai .vpai-avatar {
+        width: 82px;
+        height: 82px;
+      }
     }
   </style>
+
 </head>
 <body>
   <header class="navbar">
@@ -66,9 +196,20 @@
       </div>
       <p id="vpai-share-status" class="vpai-message" role="status" hidden></p>
       <section class="vpf2-pilot-page-hero vpai-hero" aria-labelledby="vpai-title">
-        <div><h1 id="vpai-title">Volar <span>Pilot Aircraft Intelligence</span></h1>
-          <p id="vpai-pilot" class="vpai-pilot">Consultando piloto…</p>
-          <p id="vpai-context" class="vpai-subtitle"></p>
+        <div class="vpai-hero-main">
+          <h1 id="vpai-title">Volar <span>Pilot Aircraft Intelligence</span></h1>
+          <div class="vpai-pilot-identity">
+            <div class="vpai-avatar-wrap">
+              <div id="vpai-avatar" class="vpai-avatar">
+                <img id="vpai-avatar-img" alt="Avatar do piloto" hidden>
+                <span id="vpai-avatar-fallback" class="vpai-avatar-fallback" aria-hidden="true">--</span>
+              </div>
+            </div>
+            <div class="vpai-hero-text">
+              <p id="vpai-pilot" class="vpai-pilot">Consultando piloto…</p>
+              <p id="vpai-context" class="vpai-subtitle"></p>
+            </div>
+          </div>
         </div>
         <div class="vpai-model"><i class="fa-solid fa-plane" aria-hidden="true"></i><strong id="vpai-model" translate="no">—</strong><small>MODELO ICAO</small></div>
       </section>
@@ -150,5 +291,66 @@
       b.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
     });
   </script>
+
+  <script>
+    // V2.11.8: mesma fonte de avatar usada no Volar Individual Performance Center.
+    document.addEventListener('DOMContentLoaded', () => {
+      const nameEl = document.getElementById('vpai-pilot');
+      const img = document.getElementById('vpai-avatar-img');
+      const fallback = document.getElementById('vpai-avatar-fallback');
+      if (!nameEl || !img || !fallback) return;
+
+      const params = new URLSearchParams(location.search);
+      const pilotId = ['pilot_id', 'pilotId', 'pilot', 'id']
+        .map(key => params.get(key)).find(value => value && /^[\w-]{1,100}$/.test(value)) || '';
+      let pilots = [];
+      let activeAvatar = '';
+
+      function initials(value) {
+        const name = String(value || '').replace(/\s+/g, ' ').trim();
+        if (!name || /^consultando piloto/i.test(name)) return '--';
+        const parts = name.split(' ');
+        return (parts.length > 1 ? parts[0][0] + parts[parts.length - 1][0] : parts[0].slice(0, 2)).toUpperCase();
+      }
+      function normalizeName(value) {
+        return String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+          .replace(/\s+/g, ' ').trim().toLocaleLowerCase('pt-BR');
+      }
+      function applyImage(token) {
+        if (!token || token === 'default' || token === activeAvatar) return;
+        activeAvatar = token;
+        img.onload = () => { img.hidden = false; fallback.hidden = true; };
+        img.onerror = () => { img.hidden = true; fallback.hidden = false; };
+        img.src = 'https://newsky.app/api/pilot/avatar/' + encodeURIComponent(token);
+      }
+      function refresh() {
+        const displayedName = nameEl.textContent || '';
+        fallback.textContent = initials(displayedName);
+        if (!pilots.length) return;
+        let match = pilotId ? pilots.find(p => String(p._id) === pilotId) : null;
+        if (!match && displayedName && !/^consultando piloto/i.test(displayedName)) {
+          const candidates = pilots.filter(p => normalizeName(p.fullname || p.nome || p.name) === normalizeName(displayedName));
+          if (candidates.length === 1) match = candidates[0];
+        }
+        if (match && typeof match.avatar === 'string' && match.avatar && match.avatar !== 'default') {
+          applyImage(match.avatar);
+        }
+      }
+      new MutationObserver(refresh).observe(nameEl, { childList: true, subtree: true, characterData: true });
+      refresh();
+      // Usados pela própria página de performance: cadastro VVX e de cadetes VAX.
+      Promise.allSettled(['/dados_pilotos', '/dados_cadetes'].map(path =>
+        fetch(path, { cache: 'no-store', signal: AbortSignal.timeout(12000) })
+          .then(response => response.ok ? response.json() : null)
+      )).then(results => {
+        for (const result of results) {
+          if (result.status !== 'fulfilled' || !Array.isArray(result.value?.dados)) continue;
+          pilots.push(...result.value.dados.filter(p => p && p._id));
+        }
+        refresh();
+      }).catch(() => {});
+    });
+  </script>
+
 </body>
 </html>
