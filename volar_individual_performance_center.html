@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Volar Individual Performance Center | Volar Virtual Airlines</title>
+  <meta name="description" content="Análise individual do piloto, evolução de voos, horas, rotas, aeronaves e aeroportos VVX/VAX.">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Montserrat:wght@600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <link rel="icon" type="image/png" href="assets/LOGO_VOLAR_64x64_FAFICON_WEB.png">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
+  <link rel="stylesheet" href="assets/css/volar_performance_center_v2.css?v=2.11.3-combined-operations">
+  <link rel="stylesheet" href="assets/css/volar_individual_aircraft_cta.css?v=1.0.2">
+  <!-- Volar V2.11.6: alinhamento do topo das páginas de detalhe do piloto. -->
+  <style id="volar-pilot-header-layout-v2-11-6">
+    /* Mantém o botão de retorno afastado da navbar global, que fica sobre o conteúdo. */
+    #vpf2.vpf2-pilot-page .vpf2-pilot-page-nav {
+      display: flex !important;
+      justify-content: flex-start !important;
+      align-items: center !important;
+      position: relative !important;
+      top: auto !important;
+      z-index: 2 !important;
+      margin-top: 44px !important;
+      margin-bottom: 18px !important;
+      padding: 0 !important;
+      width: 100%;
+      box-sizing: border-box;
+    }
+    #vpf2.vpf2-pilot-page .vpf2-pilot-back-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      min-height: 42px;
+      box-sizing: border-box;
+    }
+    /* Preserva os IDs para compatibilidade com os scripts atuais, mas retira da interface. */
+    #vpf2 #vpf2-pilot-share,
+    #vpf2 #vpai-share,
+    #vpf2 #vpf2-pilot-share-status,
+    #vpf2 #vpai-share-status {
+      display: none !important;
+    }
+    @media (max-width: 768px) {
+      #vpf2.vpf2-pilot-page .vpf2-pilot-page-nav {
+        margin-top: 30px !important;
+        margin-bottom: 14px !important;
+      }
+      #vpf2.vpf2-pilot-page .vpf2-pilot-back-link { max-width: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <header class="navbar">
+    <div class="logo-container"><a href="index.html"><img src="assets/LOGO_WEBSITE.png" alt="Volar Virtual Airlines" class="logo"></a></div>
+    <div id="menu-container"></div>
+  </header>
+
+  <main id="vpf2" class="vpf2-pilot-page" data-mode="individual">
+    <div class="vpf2-ambient" aria-hidden="true"></div>
+    <div class="vpf2-shell">
+      <div class="vpf2-pilot-page-nav">
+        <a class="vpf2-pilot-back-link" id="vpf2-pilot-back" href="volar_performance_center_v2.html?topic=pilots"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Voltar ao ranking</a>
+        <button type="button" id="vpf2-pilot-share" hidden tabindex="-1" aria-hidden="true" class="vpf2-pilot-action" aria-label="Copiar link da análise individual" disabled><i class="fa-solid fa-link" aria-hidden="true"></i> Copiar link</button>
+      </div>
+      <p id="vpf2-pilot-share-status" class="vpf2-pilot-share-status" role="status" hidden></p>
+      <section class="vpf2-pilot-page-hero" aria-labelledby="vpf2-title">
+        <h1 id="vpf2-title">Volar <span>Individual Performance Center</span></h1>
+        <div id="vpf2-individual-heading" class="vpf2-individual-heading"><span class="vpf2-pilot-spinner" aria-hidden="true"></span><div><h2>Carregando piloto...</h2></div></div>
+      </section>
+      <section class="vpf2-filterbar" id="vpf2-filterbar" aria-label="Filtros da performance individual">
+        <div class="vpf2-filterblock"><span class="vpf2-field-caption">COMPANHIA</span><div class="vpf2-segments" id="vpf2-scopes" role="group" aria-label="Companhia"><button class="is-active" type="button" data-scope="all" aria-pressed="true">Geral</button><button type="button" data-scope="vvx" aria-pressed="false">VVX</button><button type="button" data-scope="vax" aria-pressed="false">VAX</button></div></div>
+        <span class="vpf2-filter-divider" aria-hidden="true"></span>
+        <div class="vpf2-filterblock"><span class="vpf2-field-caption">PERÍODO</span><div class="vpf2-segments" id="vpf2-periods" role="group" aria-label="Período"><button type="button" data-period="all" aria-pressed="false" title="Todo o histórico disponível">Geral</button><button type="button" data-period="day" aria-pressed="false">Dia</button><button class="is-active" type="button" data-period="month" aria-pressed="true">Mês</button><button type="button" data-period="year" aria-pressed="false">Ano</button><button type="button" data-period="custom" aria-pressed="false" title="Escolher um intervalo de datas">Personalizado</button></div></div>
+        <div class="vpf2-filterblock vpf2-dateblock" id="vpf2-dateblock"><label class="vpf2-field-caption" id="vpf2-reference-caption" for="vpf2-month">DATA DE REFERÊNCIA</label><input id="vpf2-month" type="month" min="2020-01"><input id="vpf2-day" type="date" min="2020-01-01" hidden><select id="vpf2-year" hidden aria-label="Ano"></select></div>
+        <div class="vpf2-filterblock vpf2-custom-range" id="vpf2-custom-range" hidden>
+          <div class="vpf2-custom-date">
+            <label class="vpf2-field-caption" for="vpf2-custom-start">DATA INICIAL</label>
+            <input id="vpf2-custom-start" type="date" min="2020-01-01" required aria-describedby="vpf2-custom-hint">
+          </div>
+          <div class="vpf2-custom-date">
+            <label class="vpf2-field-caption" for="vpf2-custom-end">DATA FINAL</label>
+            <input id="vpf2-custom-end" type="date" min="2020-01-01" required aria-describedby="vpf2-custom-hint">
+          </div>
+          <button id="vpf2-custom-apply" class="vpf2-custom-apply" type="button"><i class="fa-solid fa-filter" aria-hidden="true"></i> Aplicar período</button>
+          <p class="vpf2-custom-hint" id="vpf2-custom-hint">As duas datas são incluídas no resultado.</p>
+          <p class="vpf2-custom-error" id="vpf2-custom-error" role="alert" hidden></p>
+        </div>
+        <div id="vpf2-loading-bar" class="vpf2-loading-bar" role="progressbar"
+             aria-label="Carregando indicadores" aria-valuetext="Consultando informações do banco de dados" hidden>
+          <span class="vpf2-loading-bar-shimmer" aria-hidden="true"></span>
+        </div>
+      </section>
+
+      <section class="vpf2-individual-body" id="vpf2-individual-body" aria-label="Indicadores de performance individual">
+        <div class="vpf2-pilot-state" role="status"><span class="vpf2-pilot-spinner" aria-hidden="true"></span> Consultando histórico operacional…</div>
+      </section>
+    </div>
+  </main>
+
+  <div id="footer-container"></div>
+  <button type="button" id="btn-voltar-topo" class="notranslate" translate="no" title="Voltar ao topo" aria-label="Voltar ao topo">↑</button>
+  <button type="button" id="btn-suporte" title="Precisa de ajuda?"><img src="assets/support/support_icon.png" alt="Suporte"><span class="label-suporte">Precisa de ajuda?</span></button>
+  <div id="modal-suporte" class="modal-suporte-container"><div class="modal-suporte-content">
+    <button type="button" class="btn-fechar-modal" id="fechar-suporte" aria-label="Fechar central de atendimento">&times;</button>
+    <div class="modal-header"><h3>Central de Atendimento</h3><p>Volar Virtual Airlines</p></div>
+    <form action="https://api.staticforms.dev/submit" method="POST" id="form-suporte">
+      <input type="hidden" name="apiKey" value="sf_1f0637f6ba466017621733fb"><input type="text" name="honeypot" style="display:none"><input type="hidden" name="subject" value="Volar Virtual Airlines Suporte submission">
+      <div class="input-group"><label for="sup-nome">Nome Completo</label><input type="text" id="sup-nome" name="name" placeholder="Digite seu nome" required></div>
+      <div class="input-group"><label for="sup-email">E-mail de Contato</label><input type="email" id="sup-email" name="email" placeholder="seu-email@exemplo.com" required></div>
+      <div class="input-group"><label for="sup-mensagem">Mensagem</label><textarea id="sup-mensagem" name="message" rows="4" placeholder="Como podemos ajudar você hoje, piloto?" required></textarea></div>
+      <button type="submit" class="btn-enviar-suporte">Enviar Mensagem</button>
+    </form>
+  </div></div>
+
+  <script src="assets/js/menu.js"></script>
+  <script src="assets/js/footer.js"></script>
+  <script src="assets/js/support.js"></script>
+  <script src="assets/js/volar_performance_center_v2.js?v=2.11.5-aircraft-cta"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      const b = document.getElementById('btn-voltar-topo');
+      if (!b) return;
+      const refresh = () => { b.style.display = window.scrollY > 400 ? 'flex' : 'none'; };
+      window.addEventListener('scroll', refresh, { passive: true }); refresh();
+      b.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
+    });
+  </script>
+</body>
+</html>

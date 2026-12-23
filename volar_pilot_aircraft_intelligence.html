@@ -12,6 +12,44 @@
   <link rel="stylesheet" href="assets/css/volar_performance_center_v2.css?v=2.11.3-combined-operations">
   <link rel="stylesheet" href="assets/css/volar_pilot_aircraft_intelligence.css?v=1.0.4">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <!-- Volar V2.11.6: alinhamento do topo das páginas de detalhe do piloto. -->
+  <style id="volar-pilot-header-layout-v2-11-6">
+    /* Mantém o botão de retorno afastado da navbar global, que fica sobre o conteúdo. */
+    #vpf2.vpf2-pilot-page .vpf2-pilot-page-nav {
+      display: flex !important;
+      justify-content: flex-start !important;
+      align-items: center !important;
+      position: relative !important;
+      top: auto !important;
+      z-index: 2 !important;
+      margin-top: 44px !important;
+      margin-bottom: 18px !important;
+      padding: 0 !important;
+      width: 100%;
+      box-sizing: border-box;
+    }
+    #vpf2.vpf2-pilot-page .vpf2-pilot-back-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      min-height: 42px;
+      box-sizing: border-box;
+    }
+    /* Preserva os IDs para compatibilidade com os scripts atuais, mas retira da interface. */
+    #vpf2 #vpf2-pilot-share,
+    #vpf2 #vpai-share,
+    #vpf2 #vpf2-pilot-share-status,
+    #vpf2 #vpai-share-status {
+      display: none !important;
+    }
+    @media (max-width: 768px) {
+      #vpf2.vpf2-pilot-page .vpf2-pilot-page-nav {
+        margin-top: 30px !important;
+        margin-bottom: 14px !important;
+      }
+      #vpf2.vpf2-pilot-page .vpf2-pilot-back-link { max-width: 100%; }
+    }
+  </style>
 </head>
 <body>
   <header class="navbar">
@@ -24,7 +62,7 @@
     <div class="vpf2-shell">
       <div class="vpf2-pilot-page-nav">
         <a id="vpai-back" class="vpf2-pilot-back-link" href="volar_performance_center_v2.html?topic=pilots"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Voltar à performance individual</a>
-        <button id="vpai-share" type="button" class="vpf2-pilot-action" disabled><i class="fa-solid fa-link" aria-hidden="true"></i> Copiar link</button>
+        <button id="vpai-share" hidden tabindex="-1" aria-hidden="true" type="button" class="vpf2-pilot-action" disabled><i class="fa-solid fa-link" aria-hidden="true"></i> Copiar link</button>
       </div>
       <p id="vpai-share-status" class="vpai-message" role="status" hidden></p>
       <section class="vpf2-pilot-page-hero vpai-hero" aria-labelledby="vpai-title">
