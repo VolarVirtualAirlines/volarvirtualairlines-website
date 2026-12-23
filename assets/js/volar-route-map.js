@@ -1,4 +1,4 @@
-/* Volar Route Map 1.0.0 — componente independente do Performance Center.
+/* Volar Route Map 1.0.1 — componente independente do Performance Center.
    Recebe agregações origem/destino, não consulta voos nem simula trajetórias GPS. */
 (() => {
   'use strict';
@@ -81,6 +81,7 @@
         }).addTo(this.map);
         this.lines=L.layerGroup().addTo(this.map);
         this.points=L.layerGroup().addTo(this.map);
+        this.endpoints=L.layerGroup().addTo(this.map);
         this.world();
         if(window.ResizeObserver){
           this.resize=new ResizeObserver(()=>{if(this.el.clientWidth&&this.el.clientHeight)this.map.invalidateSize({pan:false});});
@@ -89,17 +90,19 @@
       }
     }
     world(){if(this.map){this.map.invalidateSize({pan:false});this.map.setView([15,0],2,{animate:false});}}
-    fit(bounds=this.bounds){
+    fit(bounds=this.bounds,{selected=false}={}){
       if(!this.map||!bounds?.length)return false;
       this.map.invalidateSize({pan:false});
       const b=L.latLngBounds(bounds);
       if(!b.isValid())return false;
       if(b.getEast()-b.getWest()>300){this.world();return true;}
-      this.map.fitBounds(b,{padding:[28,28],maxZoom:8,animate:false});return true;
+      // Reserva espaço para as etiquetas nos dois extremos, inclusive em telas estreitas.
+      const padding=selected?[Math.min(100,Math.max(36,Math.floor(this.el.clientWidth*.21))),84]:[28,28];
+      this.map.fitBounds(b,{padding,maxZoom:8,animate:false});return true;
     }
     clear(){
       this.revision++;this.layers.clear();this.routes.clear();this.bounds=[];this.selected='';
-      if(this.map){this.map.closePopup();this.lines.clearLayers();this.points.clearLayers();}
+      if(this.map){this.map.closePopup();this.lines.clearLayers();this.points.clearLayers();this.endpoints.clearLayers();}
     }
     async setData(routes=[],airports=[]){
       this.clear();const rev=this.revision;
@@ -148,7 +151,7 @@
             L.popup({autoPan:false}).setLatLng(event.latlng).setContent(box).openOn(this.map);
           }else this.onSelect(routeKey);
         });
-        this.layers.set(routeKey,{layer,style,bounds});
+        this.layers.set(routeKey,{layer,style,bounds,origin:{code:r.origin,...a},destination:{code:r.destination,...b},isLoop});
       }
       if(this.map){
         // Inclui aeroportos de rotas incompletas, sem inventar ligações.
@@ -168,6 +171,28 @@
       this.onStatus({mappedRoutes,missingRoutes:routes.length-mappedRoutes,mappedFlights,countries:countries.size,knownAirports,countryAirports,airportCount:airports.length,mapAvailable:!!this.map});
     }
     has(routeKey){return this.layers.has(routeKey);}
+    endpointMarker(point,role,label,code=point.code){
+      const holder=document.createElement('div');
+      holder.className='vpai-endpoint-content';
+      const dot=document.createElement('span');dot.className='vpai-endpoint-dot';
+      const tag=document.createElement('span');tag.className='vpai-endpoint-tag';
+      const title=document.createElement('span');title.className='vpai-endpoint-role';title.textContent=label;
+      const icaoLabel=document.createElement('strong');icaoLabel.className='vpai-endpoint-icao';icaoLabel.textContent=code;
+      tag.append(title,icaoLabel);holder.append(dot,tag);
+      const icon=L.divIcon({className:'vpai-endpoint vpai-endpoint-'+role,html:holder,iconSize:[20,20],iconAnchor:[10,10]});
+      L.marker([point.lat,point.lon],{icon,interactive:false,keyboard:false,zIndexOffset:1200,alt:label+' '+code}).addTo(this.endpoints);
+    }
+    showEndpoints(chosen){
+      this.endpoints.clearLayers();
+      if(!chosen)return;
+      const a=chosen.origin,b=chosen.destination;
+      if(chosen.isLoop){
+        this.endpointMarker(a,'loop','ORIGEM / DESTINO',a.code===b.code?a.code:a.code+' / '+b.code);
+      }else{
+        this.endpointMarker(a,'origin','ORIGEM');
+        this.endpointMarker(b,'destination','DESTINO');
+      }
+    }
     highlight(routeKey,{fit=false}={}){
       if(!this.map)return false;
       const chosen=this.layers.get(routeKey);
@@ -177,7 +202,8 @@
         const active=k===this.selected;
         x.layer.setStyle(active?{...x.style,color:'#efbd6c',weight:x.style.weight+2,opacity:1}:{...x.style,opacity:chosen?0.24:x.style.opacity});
       }
-      if(chosen){chosen.layer.bringToFront();if(fit)this.fit(chosen.bounds);}
+      if(chosen){chosen.layer.bringToFront();if(fit)this.fit(chosen.bounds,{selected:true});}
+      this.showEndpoints(chosen);
       return !!chosen;
     }
     destroy(){this.clear();this.resize?.disconnect();this.map?.remove();}

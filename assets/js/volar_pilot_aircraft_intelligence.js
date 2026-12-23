@@ -1,4 +1,4 @@
-/* Volar Pilot Aircraft Intelligence V1.0.0 — histórico D1, somente leitura. */
+/* Volar Pilot Aircraft Intelligence V1.0.1 — histórico D1, somente leitura. */
 (() => {
   'use strict';
   if(!document.querySelector('#vpf2[data-mode="aircraft"]'))return;
@@ -124,7 +124,7 @@
     const ready=!!status.mapAvailable&&!!routeMap?.map;
     $('vpai-fit').disabled=!ready||!routeMap?.bounds?.length;
     $('vpai-world').disabled=!ready;
-    if(state.highlight)routeMap?.highlight(state.highlight,{fit:false});
+    if(state.highlight)routeMap?.highlight(state.highlight,{fit:!!state.route});
     renderRows();
   }
   function ensureMap(){
@@ -212,7 +212,7 @@
   function selectRoute(k){
     if(k&&!validRoute(k))return;
     state.route=k;state.highlight=k;state.page=1;
-    $('vpai-route').value=k;routeMap?.highlight(k);
+    $('vpai-route').value=k;routeMap?.highlight(k,{fit:!!k});
     loadRows();
   }
   function activatePeriod(p){
