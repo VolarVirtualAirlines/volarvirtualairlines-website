@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- V7.6.47 — ETA: telemetria dos cards e identificação visual da versão. -->
 <!-- V7.6.46 — Flight ETA Intelligence: ETA UTC nos cards e painéis NewSky, normal e fullscreen. -->
 <!-- V7.6.45 — Weather Point Intelligence: consulta meteorológica pontual sob demanda, sincronizada em tela normal e cheia; base V7.6.44 preservada. -->
 <!-- V7.6.44 — Map Height Fit: corrige a área vazia inferior do radar normal; meteorologia e fullscreen V7.6.43 preservados. -->
@@ -1539,7 +1540,7 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
 .vlo .vlo-wxp-foot{border-top:1px solid #2a4558;margin-top:9px;padding-top:7px;color:#97b9ca;font-size:10px;line-height:1.4}
 .vlo .vlo-wxp-foot a{color:#8ce0ef;text-decoration:underline}
 /* V7.6.46 — Flight ETA Intelligence */
-.vlo .vlo-eta{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:7px;color:#b9d5e6;font-size:11px;line-height:1.4}
+.vlo .vlo-eta{display:flex!important;visibility:visible!important;width:100%;align-items:center;justify-content:space-between;gap:8px;margin-top:7px;color:#b9d5e6;font-size:11px;line-height:1.4}
 .vlo .vlo-eta-label{display:inline-flex;align-items:center;gap:6px;min-width:0}
 .vlo .vlo-eta strong,.vlo .vlo-eta i{color:#21d6d7}
 .vlo .vlo-eta.vax strong,.vlo .vlo-eta.vax i{color:#b58cff}
@@ -2203,12 +2204,12 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
   function newskyFlightEta(f,now=Date.now()){
     if(!f||f.sourceStale||!pointValid(f.position))return null;
     const phase=flightDisplayStatus(f).key;
-    if(!['takeoff','climb','level','cruise','enroute','descent','approach'].includes(phase))return null;
+    if(['preparation','preparing','taxi','landed','closed','stale','boarding','parked'].includes(phase))return null;
     if(['landed','closed'].includes(f.operationalStatus?.key))return null;
     const detail=detailCached(f.id);
     const destination=pointValid(detail?.airports?.arr?.position)?detail.airports.arr.position:airportOf(f,'arr');
     if(!pointValid(destination))return null;
-    const speed=phaseReadTelemetry(f).speed;
+    const speed=num(fullscreenCardFlightTelemetry({source:'newsky',flight:f}).speed);
     if(!Number.isFinite(speed)||speed<60||speed>1500)return null;
     const remaining=newskyAngularDistance(f.position,destination)*3440.065;
     if(!Number.isFinite(remaining)||remaining<0)return null;
@@ -2219,7 +2220,7 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
   function newskyFlightEtaHtml(f){
     const eta=newskyFlightEta(f),company=f.airline==='VAX'?'vax':'vvx';
     const hint=eta?'Estimativa em UTC ('+eta.date+'), distância direta e velocidade atual; não inclui desvios ou procedimentos.':'ETA indisponível: aguardando fase de voo e telemetria válidas.';
-    return `<span class="vlo-eta ${company}${eta?'':' unavailable'}" title="${safe(hint)}"><span class="vlo-eta-label"><i class="fa-regular fa-clock" aria-hidden="true"></i>${safe(dynLabel('flightEta','Chegada estimada (ETA)'))}</span><strong>${eta?eta.label:'—'}</strong></span>`;
+    return `<span class="vlo-eta ${company}${eta?'':' unavailable'}" title="${safe(hint)} · V7.6.47"><span class="vlo-eta-label"><i class="fa-regular fa-clock" aria-hidden="true"></i>${safe('Chegada estimada (ETA UTC)')}</span><strong>${eta?eta.label:'Aguardando dados'}</strong></span>`;
   }
   function newskyFlightProgressHtml(f){
     const percent=newskyFlightProgress(f);
