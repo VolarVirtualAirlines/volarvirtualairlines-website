@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- V7.6.43 — Weather Intelligence: radar meteorológico observado, normal e fullscreen sincronizados. Base V7.6.42 preservada. -->
 <!-- V7.6.42 — Dynamic Language Performance: observação seletiva e popups IVAO sob demanda; base V7.6.41 preservada. -->
 <!-- V7.6.41 — Dynamic Language Intelligence: motor compartilhado e catálogo local do radar; base V7.6.40 preservada. -->
 <!-- V7.6.40 — METAR Visibility in KM: mesmo padrão do Weather Center V1.13.2; base V7.6.39 preservada. -->
@@ -1471,6 +1472,28 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
   .vlo-metar-dialog .vrm-compass{width:min(100%,350px);margin:0 auto}
   .vlo-metar-dialog .vrm-runway-grid,.vlo-metar-dialog .vri-list{grid-template-columns:1fr}
 }
+/* V7.6.43 — Meteorologia observada, painel sincronizado normal/fullscreen. */
+.vlo .vlo-wx-option{color:#92e9fa;font-weight:750}
+.vlo .vlo-wx-option i{color:#55cef9}
+.vlo .vlo-wx-controls[hidden],.vlo .vlo-wx-badge[hidden]{display:none!important}
+.vlo .vlo-wx-controls{display:flex;align-items:center;flex-wrap:wrap;gap:9px 18px;padding:9px 11px;border:1px solid #32526b;border-radius:9px;background:#0a1b2c;color:#d4e9f4;flex:1 0 100%;min-width:0;font-size:11px}
+.vlo .vlo-wx-head{display:flex;align-items:center;gap:7px;color:#8bdcf2;font-weight:750}
+.vlo .vlo-wx-status{font-variant-numeric:tabular-nums;color:#b4d7e6;font-size:11px}
+.vlo .vlo-wx-status[data-state="warn"],.vlo .vlo-wx-badge[data-state="warn"]{color:#ffc77e}
+.vlo .vlo-wx-opacity{display:flex;align-items:center;gap:8px;white-space:nowrap}
+.vlo .vlo-wx-opacity input{width:100px;max-width:100%;accent-color:#56cee8;cursor:pointer}
+.vlo .vlo-wx-opacity output{font-variant-numeric:tabular-nums;color:#b7eaff;min-width:34px}
+.vlo .vlo-wx-coverage{display:flex;align-items:center;gap:6px;cursor:pointer}
+.vlo .vlo-wx-coverage input{accent-color:#56cee8}
+.vlo .vlo-wx-scale{display:flex;align-items:center;flex-wrap:wrap;gap:5px}
+.vlo .vlo-wx-swatch{display:inline-flex;align-items:center;gap:3px;white-space:nowrap;font-size:10px;color:#d2e9f6}
+.vlo .vlo-wx-swatch i{width:11px;height:11px;border:1px solid #d9effa70;border-radius:2px;background:var(--wx-color)}
+.vlo .vlo-wx-note{color:#90b2c6;font-size:10px;line-height:1.45;flex-basis:100%;margin:0}
+.vlo .vlo-wx-note a{color:#8ddff2;text-decoration:underline}
+.vlo .vlo-fs-filters .vlo-wx-controls{margin-top:10px;padding:10px;gap:9px;align-items:flex-start}
+.vlo .vlo-fs-filters .vlo-wx-head,.vlo .vlo-fs-filters .vlo-wx-status{flex:1 0 100%}
+.vlo .vlo-wx-badge{font-size:10px;color:#92e9fa;font-weight:750;font-variant-numeric:tabular-nums;padding:2px 5px;border:1px solid #49718a;border-radius:5px;white-space:nowrap}
+@media(max-width:540px){.vlo .vlo-wx-controls{gap:8px 12px}.vlo .vlo-wx-opacity input{width:78px}.vlo .vlo-wx-badge{font-size:9px;padding:1px 3px}.vlo .vlo-fs-filters-toggle{gap:5px}}
 </style>
   <link rel="stylesheet" href="assets/js/raov-modal.css">
   <script src="assets/js/volar-runway-wind.js?v=1.8.0" defer></script>
@@ -1551,14 +1574,28 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
     <label class="route-option" title="Exibir ou ocultar aeronaves da IVAO no mapa"><input id="show-ivao" type="checkbox"><span class="ivao-option-dot" aria-hidden="true"></span> Tráfego IVAO <small id="ivao-layer-status" class="ivao-option-status" aria-live="polite"></small></label>
     <label class="route-option ivao-logo-option" title="Disponível somente quando Tráfego IVAO estiver ativado. Logos exibidos conforme disponibilidade, a partir do zoom 5."><input id="show-ivao-logos" type="checkbox" disabled><span class="ivao-logo-option-symbol" aria-hidden="true">▣</span> Logos das companhias <small id="ivao-logo-layer-status" class="ivao-option-status" aria-live="polite"></small></label>
     <label class="route-option" title="Exibir controladores IVAO online e setores disponíveis na base local mundial. Marcadores de todos os níveis são preservados."><input id="show-ivao-atc" type="checkbox"><span class="ivao-atc-option-dot" aria-hidden="true"></span> ATC IVAO <small id="ivao-atc-layer-status" class="ivao-option-status" aria-live="polite"></small></label>
+    <label class="route-option vlo-wx-option" title="Exibir radar de precipitação observado (RainViewer)"><input id="show-weather-radar" type="checkbox"><i class="fas fa-cloud-rain" aria-hidden="true"></i> Radar meteorológico</label>
     <span class="route-help">Passe o mouse: resumo do voo · Clique: rota e telemetria</span>
+    <div class="vlo-wx-controls" data-vlo-wx-controls hidden>
+        <span class="vlo-wx-head"><i class="fas fa-cloud-rain" aria-hidden="true"></i> Weather Intelligence</span>
+        <span class="vlo-wx-status notranslate" translate="no" data-vlo-wx-status role="status" aria-live="polite">Radar meteorológico desativado.</span>
+        <label class="vlo-wx-opacity" for="vlo-wx-opacity">Opacidade <input id="vlo-wx-opacity" type="range" min="10" max="100" step="5" value="65" data-vlo-wx-opacity><output data-vlo-wx-value for="vlo-wx-opacity">65%</output></label>
+        <label class="vlo-wx-coverage"><input type="checkbox" data-vlo-wx-coverage> Mostrar áreas sem cobertura</label>
+        <span class="vlo-wx-scale" aria-label="Reflectividade radar em dBZ"><strong>dBZ</strong>
+          <span class="vlo-wx-swatch"><i style="--wx-color:#009ad5"></i>21</span>
+          <span class="vlo-wx-swatch"><i style="--wx-color:#ffee00"></i>35</span>
+          <span class="vlo-wx-swatch"><i style="--wx-color:#ff4400"></i>45</span>
+          <span class="vlo-wx-swatch"><i style="--wx-color:#ffaaff"></i>55</span>
+        </span>
+        <p class="vlo-wx-note">Fonte: <a href="https://www.rainviewer.com/" target="_blank" rel="noopener">RainViewer</a> · Hora da composição em UTC; ecos podem ter horários diferentes. Sem eco não garante céu limpo; máscara cinza indica ausência de cobertura catalogada. Apenas para simulação.</p>
+      </div>
   </div>
   <section class="operations" aria-label="Mapa e relação de voos">
     <div class="map-wrap" id="vlo-map-fullscreen-target">
       <!-- V7.6.12 · Filtros contextuais do radar em tela cheia, sincronizados com a barra original. -->
       <div class="vlo-fs-filters" id="vlo-fs-filters">
         <button type="button" class="vlo-fs-filters-toggle" id="vlo-fs-filters-toggle" aria-expanded="false" aria-controls="vlo-fs-filters-panel" title="Mostrar ou ocultar filtros do radar">
-          <i class="fas fa-sliders-h" aria-hidden="true"></i> Filtros do mapa <i class="fas fa-chevron-down vlo-fs-chevron" aria-hidden="true"></i>
+          <i class="fas fa-sliders-h" aria-hidden="true"></i> Filtros do mapa <span id="vlo-wx-fs-badge" class="vlo-wx-badge notranslate" translate="no" hidden></span> <i class="fas fa-chevron-down vlo-fs-chevron" aria-hidden="true"></i>
         </button>
         <div class="vlo-fs-filters-panel" id="vlo-fs-filters-panel" aria-label="Filtros do radar em tela cheia" hidden>
           <strong class="vlo-fs-filters-heading">Companhia</strong>
@@ -1576,7 +1613,21 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
             <label><input type="checkbox" data-vlo-fs-layer="show-ivao">Tráfego IVAO</label>
             <label><input type="checkbox" data-vlo-fs-layer="show-ivao-logos">Logos das companhias</label>
             <label><input type="checkbox" data-vlo-fs-layer="show-ivao-atc">ATC IVAO</label>
+            <label class="vlo-wx-option"><input type="checkbox" data-vlo-fs-layer="show-weather-radar">Radar meteorológico</label>
           </div>
+          <div class="vlo-wx-controls" data-vlo-wx-controls hidden>
+        <span class="vlo-wx-head"><i class="fas fa-cloud-rain" aria-hidden="true"></i> Weather Intelligence</span>
+        <span class="vlo-wx-status notranslate" translate="no" data-vlo-wx-status role="status" aria-live="polite">Radar meteorológico desativado.</span>
+        <label class="vlo-wx-opacity" for="vlo-fs-wx-opacity">Opacidade <input id="vlo-fs-wx-opacity" type="range" min="10" max="100" step="5" value="65" data-vlo-wx-opacity><output data-vlo-wx-value for="vlo-fs-wx-opacity">65%</output></label>
+        <label class="vlo-wx-coverage"><input type="checkbox" data-vlo-wx-coverage> Mostrar áreas sem cobertura</label>
+        <span class="vlo-wx-scale" aria-label="Reflectividade radar em dBZ"><strong>dBZ</strong>
+          <span class="vlo-wx-swatch"><i style="--wx-color:#009ad5"></i>21</span>
+          <span class="vlo-wx-swatch"><i style="--wx-color:#ffee00"></i>35</span>
+          <span class="vlo-wx-swatch"><i style="--wx-color:#ff4400"></i>45</span>
+          <span class="vlo-wx-swatch"><i style="--wx-color:#ffaaff"></i>55</span>
+        </span>
+        <p class="vlo-wx-note">Fonte: <a href="https://www.rainviewer.com/" target="_blank" rel="noopener">RainViewer</a> · Hora da composição em UTC; ecos podem ter horários diferentes. Sem eco não garante céu limpo; máscara cinza indica ausência de cobertura catalogada. Apenas para simulação.</p>
+      </div>
           <p class="vlo-fs-filters-note">Os mesmos filtros da página principal. Ajustes aplicados imediatamente ao mapa.</p>
         </div>
       </div>
@@ -2717,6 +2768,195 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
       [f.callsign,f.pilot,f.dep,f.arr,f.aircraft,f.network].join(' ').toLowerCase().includes(query));
   }
   function setStatus(airline,error,elapsedMs){recordHealth(airline,error,elapsedMs);}
+  /* V7.6.43 — Weather Intelligence / RainViewer (radar observado).
+     Consulta independente, sob demanda, compartilhada entre mapa normal e fullscreen.
+     Nenhuma chave, nenhum dado meteorológico fictício, nenhum impacto no ciclo NewSky. */
+  const WX_API='https://api.rainviewer.com/public/weather-maps.json';
+  const WX_REFRESH_MS=5*60*1000;
+  const WX_STALE_MS=25*60*1000;
+  const WX_MAX_AGE_MS=60*60*1000;
+  let wxOpacity=.65,wxCoverage=false,wxRadarLayer=null,wxCoverageLayer=null;
+  let wxFrame=null,wxLastFetch=0,wxTimer=null,wxRequest=null,wxGeneration=0;
+  let wxState='off',wxTileState='',wxCoverageError=false,wxCoveragePending=false,wxProblem=false;
+  const wxEnabled=()=>Boolean(map&&el('show-weather-radar')?.checked);
+  const wxFrameAge=()=>wxFrame?Date.now()-wxFrame.time*1000:Infinity;
+  function wxStamp(){
+    if(!wxFrame)return '';
+    const d=new Date(wxFrame.time*1000);
+    return d.toISOString().slice(8,10)+'/'+d.toISOString().slice(5,7)+' '+d.toISOString().slice(11,16)+'Z';
+  }
+  function wxStatus(){
+    let message='',short='';
+    const time=wxStamp();
+    if(wxState==='off')message='Radar meteorológico desativado.';
+    else if(wxState==='loading'){message='Consultando a fonte meteorológica…';short='WX…';}
+    else if(wxState==='unavailable'){message='Radar indisponível. Nova tentativa automática em até 5 min.';short='WX !';}
+    else {
+      const delayed=wxProblem||wxFrameAge()>WX_STALE_MS;
+      message='Imagem: '+time+' · '+(delayed?'desatualizada':wxTileState==='loading'?'carregando imagem':wxTileState==='failed'?'imagens indisponíveis':wxTileState==='error'?'imagem incompleta':'radar observado');
+      short=delayed||wxTileState==='error'||wxTileState==='failed'?'WX !':wxTileState==='loading'?'WX…':'WX '+time.slice(-6);
+      if(delayed&&wxTileState==='failed')message+=' · imagens indisponíveis';
+      else if(delayed&&wxTileState==='error')message+=' · imagem incompleta';
+      if(wxCoverage&&wxCoverageError)message+=' · máscara indisponível/parcial';
+      else if(wxCoverage&&wxCoveragePending)message+=' · carregando cobertura';
+      if(map?.getZoom()>8)message+=' · resolução ampliada';
+    }
+    for(const node of document.querySelectorAll('[data-vlo-wx-status]')){
+      if(node.textContent!==message)node.textContent=message;
+      node.dataset.state=wxState==='unavailable'||wxProblem||(wxTileState==='error'||wxTileState==='failed')||(wxFrame&&wxFrameAge()>WX_STALE_MS)?'warn':wxState;
+    }
+    const badge=el('vlo-wx-fs-badge');
+    if(badge){if(badge.textContent!==short)badge.textContent=short;badge.hidden=!wxEnabled();badge.dataset.state=short==='WX !'?'warn':wxState;}
+  }
+  function wxSyncControls(){
+    for(const box of document.querySelectorAll('[data-vlo-wx-controls]'))box.hidden=!wxEnabled();
+    for(const range of document.querySelectorAll('[data-vlo-wx-opacity]'))range.value=Math.round(wxOpacity*100);
+    for(const value of document.querySelectorAll('[data-vlo-wx-value]'))value.textContent=Math.round(wxOpacity*100)+'%';
+    for(const check of document.querySelectorAll('[data-vlo-wx-coverage]'))check.checked=wxCoverage;
+    wxStatus();
+  }
+  function wxRemoveRadar(){
+    if(wxRadarLayer&&map)map.removeLayer(wxRadarLayer);
+    wxRadarLayer=null;wxTileState='';
+  }
+  function wxRemoveCoverage(){
+    if(wxCoverageLayer&&map)map.removeLayer(wxCoverageLayer);
+    wxCoverageLayer=null;wxCoverageError=false;wxCoveragePending=false;
+  }
+  function wxSetCoverage(){
+    if(!wxEnabled()||!wxCoverage||!wxFrame||wxState==='unavailable'){wxRemoveCoverage();wxStatus();return;}
+    if(wxCoverageLayer)return;
+    const layer=L.tileLayer(wxFrame.host+'/v2/coverage/0/512/{z}/{x}/{y}/0/0_0.png',{
+      pane:'vloWeatherCoveragePane',opacity:.24,maxZoom:19,tileSize:512,zoomOffset:-1,minNativeZoom:1,maxNativeZoom:8,
+      updateWhenIdle:true,updateWhenZooming:false,keepBuffer:0
+    });
+    wxCoverageLayer=layer;
+    layer.on('loading',()=>{if(wxCoverageLayer===layer){wxCoverageError=false;wxCoveragePending=true;wxStatus();}});
+    layer.on('tileerror',()=>{if(wxCoverageLayer===layer){wxCoverageError=true;wxStatus();}});
+    layer.on('load',()=>{if(wxCoverageLayer===layer){wxCoveragePending=false;wxStatus();}});
+    layer.addTo(map);
+  }
+  function wxDisplayFrame(frame){
+    if(!wxEnabled())return;
+    const url=frame.host+frame.path+'/512/{z}/{x}/{y}/2/1_0.png';
+    wxState='active';
+    if(wxRadarLayer&&wxRadarLayer._vloWeatherUrl===url){
+      if((wxTileState==='error'||wxTileState==='failed'))wxRadarLayer.redraw();
+      wxSetCoverage();wxStatus();return;
+    }
+    // Pane exclusiva entre a base (200) e os vetores (400).
+    // Não herda o filtro escuro da tilePane cartográfica.
+    wxRemoveRadar();
+    const layer=L.tileLayer(url,{
+      pane:'vloWeatherRadarPane',opacity:wxOpacity,maxZoom:19,tileSize:512,zoomOffset:-1,minNativeZoom:1,maxNativeZoom:8,
+      updateWhenIdle:true,updateWhenZooming:false,keepBuffer:0,
+      attribution:'Meteorologia: <a href="https://www.rainviewer.com/" target="_blank" rel="noopener">RainViewer</a>'
+    });
+    layer._vloWeatherUrl=url;
+    let tileErrors=0,tileLoaded=0;
+    wxRadarLayer=layer;wxTileState='loading';
+    layer.on('loading',()=>{
+      if(wxRadarLayer!==layer)return;
+      tileErrors=0;tileLoaded=0;wxTileState='loading';wxStatus();
+    });
+    layer.on('tileerror',()=>{
+      if(wxRadarLayer!==layer)return;
+      tileErrors++;wxTileState='error';wxStatus();
+    });
+    layer.on('tileload',()=>{if(wxRadarLayer===layer)tileLoaded++;});
+    layer.on('load',()=>{
+      if(wxRadarLayer!==layer)return;
+      wxTileState=tileLoaded===0&&tileErrors>0?'failed':tileErrors>0?'error':'ready';wxStatus();
+    });
+    layer.addTo(map);
+    wxSetCoverage();wxStatus();
+  }
+  function wxSchedule(){
+    clearTimeout(wxTimer);wxTimer=null;
+    if(wxEnabled()&&!document.hidden)wxTimer=setTimeout(()=>void wxRefresh(),WX_REFRESH_MS);
+  }
+  function wxParseFrames(payload){
+    // Aceita somente o host oficial e paths documentados de imagens observadas.
+    const host=new URL(String(payload?.host||''));
+    if(host.origin!=='https://tilecache.rainviewer.com'||host.pathname!=='/'||host.search||host.hash)throw Error('Host meteorológico inválido');
+    const now=Date.now();
+    const frames=(Array.isArray(payload?.radar?.past)?payload.radar.past:[])
+      .filter(f=>Number.isInteger(f?.time)&&typeof f.path==='string'&&/^\/v2\/radar\/[a-zA-Z0-9_-]{1,80}$/.test(f.path)&&f.time*1000<=now+60000)
+      .sort((a,b)=>b.time-a.time);
+    const latest=frames[0];
+    if(!latest||now-latest.time*1000>WX_MAX_AGE_MS)throw Error('Sem imagem recente');
+    return {...latest,host:host.origin};
+  }
+  async function wxRefresh(){
+    if(!wxEnabled()||document.hidden||wxRequest)return;
+    const generation=wxGeneration;
+    if(!wxFrame||wxFrameAge()>WX_MAX_AGE_MS){
+      wxRemoveRadar();wxRemoveCoverage();wxState='loading';wxStatus();
+    }
+    const controller=new AbortController();
+    wxRequest=controller;
+    const timeout=setTimeout(()=>controller.abort(),15000);
+    try{
+      const res=await fetch(WX_API,{headers:{Accept:'application/json'},cache:'default',signal:controller.signal});
+      if(!res.ok)throw Error('HTTP '+res.status);
+      const frame=wxParseFrames(await res.json());
+      if(generation!==wxGeneration||!wxEnabled())return;
+      if(wxFrame&&frame.time<wxFrame.time)throw Error('Imagem anterior à última válida');
+      if(wxFrame&&frame.host!==wxFrame.host)wxRemoveCoverage();
+      wxFrame=frame;wxLastFetch=Date.now();wxProblem=false;
+      wxDisplayFrame(frame);
+    }catch(error){
+      if(generation!==wxGeneration||!wxEnabled())return;
+      wxProblem=true;
+      if(wxFrame&&wxFrameAge()<=WX_MAX_AGE_MS){wxDisplayFrame(wxFrame);}
+      else {wxRemoveRadar();wxRemoveCoverage();wxState='unavailable';wxStatus();}
+      console.warn('[Volar Weather Radar] Fonte indisponível:',error.message);
+    }finally{
+      clearTimeout(timeout);
+      if(wxRequest===controller)wxRequest=null;
+      if(generation===wxGeneration)wxSchedule();
+    }
+  }
+  function wxToggle(){
+    clearTimeout(wxTimer);wxTimer=null;
+    wxGeneration++;
+    if(wxRequest){wxRequest.abort();wxRequest=null;}
+    if(!wxEnabled()){
+      wxRemoveRadar();wxRemoveCoverage();wxState='off';wxProblem=false;wxSyncControls();return;
+    }
+    wxState='loading';wxSyncControls();
+    // Reutiliza metadados recentes ao reativar, sem duplicar chamadas.
+    if(wxFrame&&wxFrameAge()<=WX_MAX_AGE_MS&&Date.now()-wxLastFetch<WX_REFRESH_MS){
+      wxDisplayFrame(wxFrame);wxSchedule();
+    }else void wxRefresh();
+  }
+  function wxInit(){
+    if(!map){el('show-weather-radar').disabled=true;return;}
+    const mask=map.createPane('vloWeatherCoveragePane');
+    mask.style.zIndex='245';mask.style.pointerEvents='none';mask.style.filter='invert(1)';
+    const radar=map.createPane('vloWeatherRadarPane');
+    radar.style.zIndex='250';radar.style.pointerEvents='none';
+    el('show-weather-radar').addEventListener('change',wxToggle);
+    for(const range of document.querySelectorAll('[data-vlo-wx-opacity]'))range.addEventListener('input',event=>{
+      wxOpacity=Math.min(1,Math.max(.1,Number(event.target.value)/100));
+      wxRadarLayer?.setOpacity(wxOpacity);wxSyncControls();
+    });
+    for(const check of document.querySelectorAll('[data-vlo-wx-coverage]'))check.addEventListener('change',event=>{
+      wxCoverage=event.target.checked;wxSetCoverage();wxSyncControls();
+    });
+    map.on('zoomend',wxStatus);
+    document.addEventListener('visibilitychange',()=>{
+      if(!wxEnabled())return;
+      if(document.hidden){clearTimeout(wxTimer);wxTimer=null;}
+      else {
+        if(!wxFrame||Date.now()-wxLastFetch>=WX_REFRESH_MS)void wxRefresh();
+        else {wxStatus();wxSchedule();}
+      }
+    });
+    wxSyncControls();
+    if(wxEnabled())wxToggle();
+  }
+
   function initMap(){
     if(typeof L==='undefined'){
       el('map-note').innerHTML=statusMessage('map_unavailable','Mapa indisponível.','map_error','Não foi possível carregar a biblioteca Leaflet. A lista de voos continuará disponível.');
@@ -4393,7 +4633,7 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
     const fsFilters=el('vlo-fs-filters');
     const fsFiltersPanel=el('vlo-fs-filters-panel');
     const fsFiltersToggle=el('vlo-fs-filters-toggle');
-    const fsLayerIds=['show-planned','show-actual','show-fixes','show-hubs','show-ivao','show-ivao-logos','show-ivao-atc'];
+    const fsLayerIds=['show-planned','show-actual','show-fixes','show-hubs','show-ivao','show-ivao-logos','show-ivao-atc','show-weather-radar'];
     function syncFullscreenMapFilters(){
       for(const input of fsFilters?.querySelectorAll('[data-vlo-fs-layer]')||[]){
         const origin=el(input.dataset.vloFsLayer);
@@ -4898,7 +5138,7 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
       window.VolarDynamicLanguage.watch(el(id),{protect:true,observe:false});
     }
   }
-  initMap();syncIvaoLogoControl();setupMapFullscreen();
+  initMap();wxInit();syncIvaoLogoControl();setupMapFullscreen();
   updateRefreshCountdown();
   refresh();
   // Apenas a interface muda a cada segundo: nenhuma consulta adicional à API.
