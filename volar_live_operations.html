@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- V7.6.45 — Weather Point Intelligence: consulta meteorológica pontual sob demanda, sincronizada em tela normal e cheia; base V7.6.44 preservada. -->
 <!-- V7.6.44 — Map Height Fit: corrige a área vazia inferior do radar normal; meteorologia e fullscreen V7.6.43 preservados. -->
 <!-- V7.6.43 — Weather Intelligence: radar meteorológico observado, normal e fullscreen sincronizados. Base V7.6.42 preservada. -->
 <!-- V7.6.42 — Dynamic Language Performance: observação seletiva e popups IVAO sob demanda; base V7.6.41 preservada. -->
@@ -1498,6 +1499,44 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
 .vlo .vlo-fs-filters .vlo-wx-head,.vlo .vlo-fs-filters .vlo-wx-status{flex:1 0 100%}
 .vlo .vlo-wx-badge{font-size:10px;color:#92e9fa;font-weight:750;font-variant-numeric:tabular-nums;padding:2px 5px;border:1px solid #49718a;border-radius:5px;white-space:nowrap}
 @media(max-width:540px){.vlo .vlo-wx-controls{gap:8px 12px}.vlo .vlo-wx-opacity input{width:78px}.vlo .vlo-wx-badge{font-size:9px;padding:1px 3px}.vlo .vlo-fs-filters-toggle{gap:5px}}
+/* V7.6.45 — Weather Point Intelligence, popup Leaflet premium e modo de inspeção. */
+.vlo .vlo-wxp-option{font-weight:750;color:#9beaff}
+.vlo .vlo-wxp-option i{color:#6be3ee}
+.vlo .vlo-wxp-tip{color:#9beaff;font-size:11px;line-height:1.35}
+.vlo .vlo-wxp-tip[hidden]{display:none!important}
+.vlo .vlo-fs-filters .vlo-wxp-tip{display:block;margin:9px 0 0}
+.vlo #flight-map.vlo-wxp-mode .leaflet-container,.vlo #flight-map.vlo-wxp-mode{cursor:crosshair}
+.vlo #flight-map.vlo-wxp-mode.leaflet-dragging,.vlo #flight-map.vlo-wxp-mode.leaflet-drag-target{cursor:grabbing}
+.vlo #flight-map.vlo-wxp-mode .leaflet-marker-icon.leaflet-interactive{cursor:pointer}
+/* Em modo de consulta, o preenchimento dos setores não bloqueia o clique geográfico;
+   os marcadores ATC continuam interativos e a ação do polígono volta ao sair do modo. */
+.vlo #flight-map.vlo-wxp-mode .ivao-atc-sector-pane,.vlo #flight-map.vlo-wxp-mode .ivao-atc-sector-pane *{pointer-events:none!important}
+.vlo .leaflet-popup.vlo-wxp-popup .leaflet-popup-content-wrapper{background:linear-gradient(150deg,#112c40,#091b2b);color:#e8f6ff;border:1px solid #38657a;border-radius:14px;box-shadow:0 14px 30px #0009}
+.vlo .leaflet-popup.vlo-wxp-popup .leaflet-popup-tip{background:#0b2031}
+.vlo .leaflet-popup.vlo-wxp-popup .leaflet-popup-close-button{color:#ccecf7;font-size:23px;top:4px;right:5px}
+.vlo .leaflet-popup.vlo-wxp-popup .leaflet-popup-close-button:hover{color:#fff}
+.vlo .leaflet-popup.vlo-wxp-popup .leaflet-popup-content{font:12px/1.45 Inter,system-ui,sans-serif;margin:13px 14px;overflow-wrap:anywhere}
+.vlo .vlo-wxp{min-width:0}
+.vlo .vlo-wxp-head{display:flex;align-items:center;gap:9px;padding-right:15px}
+.vlo .vlo-wxp-head>i{flex:0 0 auto;font-size:17px;color:#43dce0}
+.vlo .vlo-wxp-head strong{display:block;color:#8ef5f3;font-size:10px;line-height:1.35;letter-spacing:.07em;font-weight:850}
+.vlo .vlo-wxp-head small{display:block;margin-top:3px;color:#a7c6d7;font-size:10px;font-variant-numeric:tabular-nums}
+.vlo .vlo-wxp-summary{display:flex;align-items:center;gap:12px;padding:12px 0 10px;margin-top:9px;border-top:1px solid #315168}
+.vlo .vlo-wxp-summary>i{font-size:29px;color:#78d6f7}
+.vlo .vlo-wxp-temp{font-family:Montserrat,Inter,sans-serif;font-size:27px;line-height:1.05;font-weight:800;color:#f0faff;font-variant-numeric:tabular-nums}
+.vlo .vlo-wxp-condition{color:#bddfed;font-size:12px;margin-top:3px}
+.vlo .vlo-wxp-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.vlo .vlo-wxp-cell{border:1px solid #294a60;background:#10273a;border-radius:7px;padding:7px 8px;min-width:0}
+.vlo .vlo-wxp-cell>span{display:block;color:#a7c4d5;font-size:10px;line-height:1.3}
+.vlo .vlo-wxp-cell>strong{display:block;color:#f2faff;font-size:12px;line-height:1.3;font-variant-numeric:tabular-nums;margin-top:3px}
+.vlo .vlo-wxp-qnh>strong{color:#ffd27c}
+.vlo .vlo-wxp-time{margin-top:9px;color:#b3d2e1;font-size:10px;line-height:1.4}
+.vlo .vlo-wxp-time i{color:#73d9f4}
+.vlo .vlo-wxp-feedback{padding:14px 0;color:#bfe4f5;font-size:12px;line-height:1.5}
+.vlo .vlo-wxp-feedback i{margin-right:3px}
+.vlo .vlo-wxp-fail{color:#ffd096}
+.vlo .vlo-wxp-foot{border-top:1px solid #2a4558;margin-top:9px;padding-top:7px;color:#97b9ca;font-size:10px;line-height:1.4}
+.vlo .vlo-wxp-foot a{color:#8ce0ef;text-decoration:underline}
 </style>
   <link rel="stylesheet" href="assets/js/raov-modal.css">
   <script src="assets/js/volar-runway-wind.js?v=1.8.0" defer></script>
@@ -1579,6 +1618,8 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
     <label class="route-option ivao-logo-option" title="Disponível somente quando Tráfego IVAO estiver ativado. Logos exibidos conforme disponibilidade, a partir do zoom 5."><input id="show-ivao-logos" type="checkbox" disabled><span class="ivao-logo-option-symbol" aria-hidden="true">▣</span> Logos das companhias <small id="ivao-logo-layer-status" class="ivao-option-status" aria-live="polite"></small></label>
     <label class="route-option" title="Exibir controladores IVAO online e setores disponíveis na base local mundial. Marcadores de todos os níveis são preservados."><input id="show-ivao-atc" type="checkbox"><span class="ivao-atc-option-dot" aria-hidden="true"></span> ATC IVAO <small id="ivao-atc-layer-status" class="ivao-option-status" aria-live="polite"></small></label>
     <label class="route-option vlo-wx-option" title="Exibir radar de precipitação observado (RainViewer)"><input id="show-weather-radar" type="checkbox"><i class="fas fa-cloud-rain" aria-hidden="true"></i> Radar meteorológico</label>
+    <label class="route-option vlo-wxp-option" title="Consultar estimativa meteorológica ao clicar no mapa"><input id="show-weather-point" type="checkbox"><i class="fas fa-map-marker-alt" aria-hidden="true"></i> Consultar meteorologia por ponto</label>
+    <span class="vlo-wxp-tip" data-vlo-wxp-tip hidden>Clique em um ponto livre do mapa para consultar.</span>
     <span class="route-help">Passe o mouse: resumo do voo · Clique: rota e telemetria</span>
     <div class="vlo-wx-controls" data-vlo-wx-controls hidden>
         <span class="vlo-wx-head"><i class="fas fa-cloud-rain" aria-hidden="true"></i> Weather Intelligence</span>
@@ -1618,6 +1659,7 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
             <label><input type="checkbox" data-vlo-fs-layer="show-ivao-logos">Logos das companhias</label>
             <label><input type="checkbox" data-vlo-fs-layer="show-ivao-atc">ATC IVAO</label>
             <label class="vlo-wx-option"><input type="checkbox" data-vlo-fs-layer="show-weather-radar">Radar meteorológico</label>
+            <label class="vlo-wxp-option"><input type="checkbox" data-vlo-fs-layer="show-weather-point">Consultar meteorologia por ponto</label>
           </div>
           <div class="vlo-wx-controls" data-vlo-wx-controls hidden>
         <span class="vlo-wx-head"><i class="fas fa-cloud-rain" aria-hidden="true"></i> Weather Intelligence</span>
@@ -1632,6 +1674,7 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
         </span>
         <p class="vlo-wx-note">Fonte: <a href="https://www.rainviewer.com/" target="_blank" rel="noopener">RainViewer</a> · Hora da composição em UTC; ecos podem ter horários diferentes. Sem eco não garante céu limpo; máscara cinza indica ausência de cobertura catalogada. Apenas para simulação.</p>
       </div>
+          <p class="vlo-wxp-tip" data-vlo-wxp-tip hidden>Clique em um ponto livre do mapa para consultar.</p>
           <p class="vlo-fs-filters-note">Os mesmos filtros da página principal. Ajustes aplicados imediatamente ao mapa.</p>
         </div>
       </div>
@@ -2961,6 +3004,183 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
     if(wxEnabled())wxToggle();
   }
 
+  /* V7.6.45 — consulta pontual independente de RainViewer: condições estimadas
+     pelo modelo Open-Meteo, nunca apresentadas como observação METAR. */
+  const WXP_API='https://api.open-meteo.com/v1/forecast';
+  const WXP_FIELDS=['temperature_2m','relative_humidity_2m','apparent_temperature','precipitation',
+    'weather_code','cloud_cover','pressure_msl','wind_speed_10m','wind_direction_10m','wind_gusts_10m','visibility'];
+  const WXP_TTL=5*60*1000,WXP_CACHE_LIMIT=60;
+  const wxpCache=new Map();
+  let wxpPopup=null,wxpRequest=null,wxpDebounce=null,wxpGeneration=0;
+  const wxpEnabled=()=>Boolean(map&&el('show-weather-point')?.checked);
+  const wxpNumber=v=>typeof v==='number'&&Number.isFinite(v)?v:null;
+  const wxpRound=(n,d=0)=>n===null?'—':new Intl.NumberFormat('pt-BR',{maximumFractionDigits:d,minimumFractionDigits:d}).format(n);
+  const wxpVal=(v,unit='',d=0)=>{const n=wxpNumber(v);return n===null?'—':wxpRound(n,d)+(unit?' '+unit:'');};
+  function wxpCoordinates(latlng){
+    const lat=Number(latlng?.lat),rawLon=Number(latlng?.lng);
+    if(!Number.isFinite(lat)||!Number.isFinite(rawLon)||lat < -90||lat > 90)return null;
+    const lon=((rawLon+180)%360+360)%360-180;
+    const latitude=Math.round(lat*1000)/1000,longitude=Math.round(lon*1000)/1000;
+    return {lat,lon,latitude,longitude,key:latitude.toFixed(3)+','+longitude.toFixed(3)};
+  }
+  function wxpCoordinateLabel(point){
+    return Math.abs(point.lat).toFixed(4)+'° '+(point.lat>=0?'N':'S')+' · '+Math.abs(point.lon).toFixed(4)+'° '+(point.lon>=0?'E':'W');
+  }
+  function wxpCondition(code){
+    const codes={
+      0:['Céu limpo','fa-sun'],1:['Predominantemente limpo','fa-cloud-sun'],
+      2:['Parcialmente nublado','fa-cloud-sun'],3:['Encoberto','fa-cloud'],
+      45:['Nevoeiro','fa-smog'],48:['Nevoeiro com deposição de gelo','fa-smog'],
+      51:['Garoa fraca','fa-cloud-rain'],53:['Garoa moderada','fa-cloud-rain'],55:['Garoa intensa','fa-cloud-rain'],
+      56:['Garoa congelante fraca','fa-cloud-rain'],57:['Garoa congelante intensa','fa-cloud-rain'],
+      61:['Chuva fraca','fa-cloud-rain'],63:['Chuva moderada','fa-cloud-rain'],65:['Chuva forte','fa-cloud-showers-heavy'],
+      66:['Chuva congelante fraca','fa-cloud-rain'],67:['Chuva congelante forte','fa-cloud-showers-heavy'],
+      71:['Neve fraca','fa-snowflake'],73:['Neve moderada','fa-snowflake'],75:['Neve forte','fa-snowflake'],77:['Grãos de neve','fa-snowflake'],
+      80:['Pancadas fracas','fa-cloud-rain'],81:['Pancadas moderadas','fa-cloud-showers-heavy'],82:['Pancadas fortes','fa-cloud-showers-heavy'],
+      85:['Pancadas de neve fracas','fa-snowflake'],86:['Pancadas de neve fortes','fa-snowflake'],
+      95:['Trovoada','fa-bolt'],96:['Trovoada com granizo fraco','fa-bolt'],99:['Trovoada com granizo forte','fa-bolt']
+    };
+    return codes[wxpNumber(code)]||['Condição não disponível','fa-cloud'];
+  }
+  function wxpParse(payload){
+    const c=payload?.current,u=payload?.current_units;
+    if(!c||!u||typeof c!=='object'||typeof u!=='object')throw Error('Resposta meteorológica sem condições atuais');
+    const t=wxpNumber(c.time);
+    if(t===null||t<=0||t*1000>Date.now()+30*60*1000||Date.now()-t*1000>3*60*60*1000)throw Error('Horário meteorológico indisponível');
+    // Não converte valores de unidades inesperadas, para evitar dados incorretos.
+    const expect={temperature_2m:'°C',apparent_temperature:'°C',relative_humidity_2m:'%',
+      precipitation:'mm',cloud_cover:'%',pressure_msl:'hPa',wind_speed_10m:'kn',
+      wind_direction_10m:'°',wind_gusts_10m:'kn',visibility:'m'};
+    const clean={time:t,interval:wxpNumber(c.interval),weather_code:wxpNumber(c.weather_code)};
+    for(const [field,unit] of Object.entries(expect))clean[field]=u[field]===unit?wxpNumber(c[field]):null;
+    if(!WXP_FIELDS.some(k=>clean[k]!==null))throw Error('Nenhum dado meteorológico válido');
+    return clean;
+  }
+  function wxpCell(label,value,cls=''){
+    return '<div class="vlo-wxp-cell '+cls+'"><span>'+safe(label)+'</span><strong>'+safe(value)+'</strong></div>';
+  }
+  function wxpShell(point,content){
+    return '<div class="vlo-wxp"><div class="vlo-wxp-head"><i class="fas fa-map-marker-alt" aria-hidden="true"></i><div><strong>WEATHER POINT INTELLIGENCE</strong><small>'+safe(wxpCoordinateLabel(point))+'</small></div></div>'+content+
+      '<div class="vlo-wxp-foot">Fonte: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> · Modelo meteorológico, não METAR. Somente para simulação.</div></div>';
+  }
+  function wxpLoading(point){
+    return wxpShell(point,'<div class="vlo-wxp-feedback" role="status" aria-live="polite"><i class="fas fa-spinner fa-spin" aria-hidden="true"></i> Consultando condições meteorológicas…</div>');
+  }
+  function wxpError(point){
+    return wxpShell(point,'<div class="vlo-wxp-feedback vlo-wxp-fail" role="status"><i class="fas fa-exclamation-circle" aria-hidden="true"></i> Não foi possível consultar este ponto. Clique novamente no mapa para tentar.</div>');
+  }
+  function wxpResult(point,c){
+    const [condition,icon]=wxpCondition(c.weather_code);
+    const wind=wxpNumber(c.wind_speed_10m),dir=wxpNumber(c.wind_direction_10m);
+    const windLabel=wind===null?'—':wind===0?'Calmo · 0 kt':(dir===null?'—':String(Math.round((dir%360+360)%360)%360).padStart(3,'0')+'°')+' / '+wxpVal(wind,'kt',1);
+    const vis=wxpNumber(c.visibility),rain=wxpNumber(c.precipitation),interval=wxpNumber(c.interval);
+    const rainLabel=rain===null?'—':wxpVal(rain,'mm',2)+(interval&&interval>0?' / '+Math.round(interval/60)+' min':'');
+    const time=new Date(c.time*1000).toISOString();
+    const stamp=time.slice(8,10)+'/'+time.slice(5,7)+' '+time.slice(11,16)+' UTC';
+    const delayed=Date.now()-c.time*1000>45*60*1000;
+    return wxpShell(point,'<div class="vlo-wxp-summary"><i class="fas '+icon+'" aria-hidden="true"></i><div><div class="vlo-wxp-temp">'+safe(wxpVal(c.temperature_2m,'°C',1))+'</div><div class="vlo-wxp-condition">'+safe(condition)+'</div></div></div>'+
+      '<div class="vlo-wxp-grid">'+
+      wxpCell('Vento a 10 m',windLabel)+wxpCell('Rajadas',wxpVal(c.wind_gusts_10m,'kt'))+
+      wxpCell('Pressão ao nível do mar',wxpVal(c.pressure_msl,'hPa'),'vlo-wxp-qnh')+wxpCell('Visibilidade',vis===null?'—':wxpVal(vis/1000,'km',1))+
+      wxpCell('Umidade',wxpVal(c.relative_humidity_2m,'%'))+wxpCell('Nebulosidade',wxpVal(c.cloud_cover,'%'))+
+      wxpCell('Precipitação',rainLabel)+wxpCell('Sensação térmica',wxpVal(c.apparent_temperature,'°C',1))+
+      '</div><div class="vlo-wxp-time'+(delayed?' vlo-wxp-fail':'')+'"><i class="far fa-clock" aria-hidden="true"></i> Horário do modelo: '+safe(stamp)+(delayed?' · dados com atraso':'')+'</div>');
+  }
+  function wxpRefreshLanguage(popup){
+    const node=popup.getElement?.();
+    if(node&&window.VolarDynamicLanguage)window.VolarDynamicLanguage.refresh(node);
+  }
+  function wxpCancel(){
+    ++wxpGeneration;
+    clearTimeout(wxpDebounce);wxpDebounce=null;
+    if(wxpRequest){wxpRequest.abort();wxpRequest=null;}
+  }
+  function wxpClose(){
+    wxpCancel();
+    const old=wxpPopup;wxpPopup=null;
+    if(old&&map)map.closePopup(old);
+  }
+  function wxpCacheGet(key){
+    const entry=wxpCache.get(key);
+    if(!entry)return null;
+    if(Date.now()-entry.at>WXP_TTL||Date.now()-entry.data.time*1000>3*60*60*1000){wxpCache.delete(key);return null;}
+    wxpCache.delete(key);wxpCache.set(key,entry);return entry.data;
+  }
+  function wxpCachePut(key,data){
+    wxpCache.delete(key);wxpCache.set(key,{data,at:Date.now()});
+    while(wxpCache.size>WXP_CACHE_LIMIT)wxpCache.delete(wxpCache.keys().next().value);
+  }
+  function wxpPopupOptions(){
+    const size=map.getSize(),pad=12;
+    const left=fullscreenSidebarWidth(),right=fullscreenCardsWidth();
+    // Limita o quadro ao espaço entre os painéis, sempre mantendo um tamanho útil.
+    const available=Math.max(180,size.x-left-right-pad*2-34);
+    const maxWidth=Math.min(316,available,Math.max(150,size.x-44));
+    const sideRoom=Math.max(0,size.x-maxWidth-56);
+    const sideTotal=left+right;
+    const ratio=sideTotal>0?Math.min(1,sideRoom/sideTotal):0;
+    return {className:'vlo-wxp-popup',maxWidth,minWidth:Math.min(210,maxWidth),
+      maxHeight:Math.max(120,Math.min(450,size.y-110)),autoPan:true,keepInView:false,
+      autoPanPaddingTopLeft:L.point(Math.round(left*ratio)+pad,62),
+      autoPanPaddingBottomRight:L.point(Math.round(right*ratio)+pad,44),
+      autoClose:true,closeOnClick:true,closeButton:true};
+  }
+  async function wxpFetch(point,popup,generation){
+    if(!wxpEnabled()||generation!==wxpGeneration||wxpPopup!==popup)return;
+    const controller=new AbortController();wxpRequest=controller;
+    const timer=setTimeout(()=>controller.abort(),12000);
+    try{
+      const url=new URL(WXP_API);
+      url.search=new URLSearchParams({latitude:String(point.latitude),longitude:String(point.longitude),
+        current:WXP_FIELDS.join(','),wind_speed_unit:'kn',temperature_unit:'celsius',precipitation_unit:'mm',
+        timezone:'GMT',timeformat:'unixtime',forecast_days:'1'}).toString();
+      const res=await fetch(url,{headers:{Accept:'application/json'},signal:controller.signal});
+      if(!res.ok)throw Error('HTTP '+res.status);
+      const data=wxpParse(await res.json());
+      if(generation!==wxpGeneration||wxpPopup!==popup||!wxpEnabled())return;
+      wxpCachePut(point.key,data);
+      popup.setContent(wxpResult(point,data));wxpRefreshLanguage(popup);
+    }catch(error){
+      // Respostas de consultas antigas não podem substituir o quadro atual.
+      if(generation!==wxpGeneration||wxpPopup!==popup||!wxpEnabled())return;
+      popup.setContent(wxpError(point));wxpRefreshLanguage(popup);
+      console.warn('[Volar Weather Point] Consulta indisponível:',error.message);
+    }finally{
+      clearTimeout(timer);
+      if(wxpRequest===controller)wxpRequest=null;
+    }
+  }
+  function wxpOpen(latlng){
+    if(!wxpEnabled())return;
+    const point=wxpCoordinates(latlng);
+    if(!point)return;
+    wxpClose();
+    const generation=wxpGeneration,data=wxpCacheGet(point.key);
+    const popup=L.popup(wxpPopupOptions()).setLatLng(latlng).setContent(data?wxpResult(point,data):wxpLoading(point));
+    wxpPopup=popup;popup.openOn(map);
+    if(data)return;
+    // Um único clique inicia a consulta; cliques muito rápidos substituem a pendente.
+    wxpDebounce=setTimeout(()=>{wxpDebounce=null;void wxpFetch(point,popup,generation);},180);
+  }
+  function wxpToggle(){
+    const active=wxpEnabled();
+    el('flight-map')?.classList.toggle('vlo-wxp-mode',active);
+    for(const tip of document.querySelectorAll('[data-vlo-wxp-tip]'))tip.hidden=!active;
+    if(!active)wxpClose();
+  }
+  function wxpInit(){
+    const control=el('show-weather-point');
+    if(!map){control.disabled=true;return;}
+    control.addEventListener('change',wxpToggle);
+    map.on('popupclose',event=>{if(event.popup===wxpPopup){wxpPopup=null;wxpCancel();}});
+    // Ao mudar o tamanho do radar, recalcula a caixa e a área livre do popup aberto.
+    map.on('resize',()=>{
+      if(!wxpPopup)return;
+      Object.assign(wxpPopup.options,wxpPopupOptions());wxpPopup.update();
+    });
+    wxpToggle();
+  }
+
   function initMap(){
     if(typeof L==='undefined'){
       el('map-note').innerHTML=statusMessage('map_unavailable','Mapa indisponível.','map_error','Não foi possível carregar a biblioteca Leaflet. A lista de voos continuará disponível.');
@@ -3016,7 +3236,9 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
       if(el('show-ivao-logos').checked)renderIvaoLogos();
       if(el('show-ivao-atc').checked)renderIvaoAtc();
     });
-    map.on('click',()=>{pinnedFlightId=null;
+    map.on('click',event=>{
+      if(wxpEnabled()){wxpOpen(event.latlng);return;}
+      pinnedFlightId=null;
       clearIvaoSelection();
       el('selected-panel').hidden=true;drawSelectedRoute();updateFullscreenTelemetry();updateFullscreenFlightCards();});
     // V6.3: quando o Grid muda de tamanho, atualiza a projeção interna do Leaflet.
@@ -4637,7 +4859,7 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
     const fsFilters=el('vlo-fs-filters');
     const fsFiltersPanel=el('vlo-fs-filters-panel');
     const fsFiltersToggle=el('vlo-fs-filters-toggle');
-    const fsLayerIds=['show-planned','show-actual','show-fixes','show-hubs','show-ivao','show-ivao-logos','show-ivao-atc','show-weather-radar'];
+    const fsLayerIds=['show-planned','show-actual','show-fixes','show-hubs','show-ivao','show-ivao-logos','show-ivao-atc','show-weather-radar','show-weather-point'];
     function syncFullscreenMapFilters(){
       for(const input of fsFilters?.querySelectorAll('[data-vlo-fs-layer]')||[]){
         const origin=el(input.dataset.vloFsLayer);
@@ -5142,7 +5364,7 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
       window.VolarDynamicLanguage.watch(el(id),{protect:true,observe:false});
     }
   }
-  initMap();wxInit();syncIvaoLogoControl();setupMapFullscreen();
+  initMap();wxInit();wxpInit();syncIvaoLogoControl();setupMapFullscreen();
   updateRefreshCountdown();
   refresh();
   // Apenas a interface muda a cada segundo: nenhuma consulta adicional à API.
