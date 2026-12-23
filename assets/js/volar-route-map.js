@@ -1,0 +1,186 @@
+/* Volar Route Map 1.0.0 — componente independente do Performance Center.
+   Recebe agregações origem/destino, não consulta voos nem simula trajetórias GPS. */
+(() => {
+  'use strict';
+  const SOURCES=[
+    'https://cdn.jsdelivr.net/gh/mwgg/Airports@master/airports.json',
+    'https://raw.githubusercontent.com/mwgg/Airports/master/airports.json'
+  ];
+  let indexPromise=null;
+  const key=r=>String(r.origin||'')+'|'+String(r.destination||'');
+  const icao=v=>String(v??'').trim().toUpperCase();
+  const numeric=v=>v!==null&&v!==undefined&&v!==''&&Number.isFinite(Number(v));
+  async function loadAirports(){
+    if(!indexPromise){
+      indexPromise=(async()=>{
+        for(const url of SOURCES){
+          const ctl=new AbortController(), timer=setTimeout(()=>ctl.abort(),16000);
+          try{
+            const response=await fetch(url,{signal:ctl.signal});
+            if(!response.ok)throw Error('HTTP '+response.status);
+            const data=await response.json();
+            if(!data||typeof data!=='object'||Array.isArray(data)||!data.SBGR)throw Error('Base inválida');
+            return data;
+          }catch(error){/* tenta a mesma base no servidor alternativo */}
+          finally{clearTimeout(timer);}
+        }
+        throw Error('Base de coordenadas indisponível');
+      })().catch(error=>{indexPromise=null;throw error;});
+    }
+    return indexPromise;
+  }
+  function coordinate(index,code){
+    const a=index?.[icao(code)];
+    if(!a||!numeric(a.lat)||!numeric(a.lon))return null;
+    const lat=Number(a.lat),lon=Number(a.lon);
+    if(lat< -90||lat>90||lon< -180||lon>180)return null;
+    return {lat,lon,name:String(a.name||code),country:/^[A-Z]{2}$/.test(String(a.country||''))?a.country:null};
+  }
+  // Arco geodésico esférico, subdividido na linha internacional de data.
+  const rad=x=>x*Math.PI/180,deg=x=>x*180/Math.PI;
+  function greatCircle(a,b){
+    const vec=p=>[Math.cos(rad(p.lat))*Math.cos(rad(p.lon)),Math.cos(rad(p.lat))*Math.sin(rad(p.lon)),Math.sin(rad(p.lat))];
+    const v=vec(a),w=vec(b),omega=Math.acos(Math.max(-1,Math.min(1,v.reduce((s,x,i)=>s+x*w[i],0))));
+    const steps=Math.max(2,Math.min(72,Math.ceil(deg(omega)/3))),sinOmega=Math.sin(omega);
+    const points=[];
+    for(let i=0;i<=steps;i++){
+      const t=i/steps;
+      if(i===0){points.push([a.lat,a.lon]);continue;}
+      if(i===steps){points.push([b.lat,b.lon]);continue;}
+      if(Math.abs(sinOmega)<1e-7){
+        const diff=((b.lon-a.lon+540)%360)-180;
+        points.push([a.lat+(b.lat-a.lat)*t,((a.lon+diff*t+540)%360)-180]);continue;
+      }
+      const f=Math.sin((1-t)*omega)/sinOmega,g=Math.sin(t*omega)/sinOmega;
+      const [x,y,z]=v.map((q,j)=>q*f+w[j]*g);
+      points.push([deg(Math.atan2(z,Math.hypot(x,y))),deg(Math.atan2(y,x))]);
+    }
+    const segments=[[points[0]]];
+    for(let i=1;i<points.length;i++){
+      const [alat,alon]=points[i-1],[blat,blon]=points[i],delta=blon-alon;
+      if(Math.abs(delta)>180){
+        const border=delta>180?-180:180,unwrapped=blon+(delta>180?-360:360);
+        const fraction=(border-alon)/(unwrapped-alon),lat=alat+(blat-alat)*fraction;
+        segments.at(-1).push([lat,border]);
+        segments.push([[lat,-border],[blat,blon]]);
+      }else segments.at(-1).push([blat,blon]);
+    }
+    return segments;
+  }
+  const number=v=>Number(v)||0;
+  const fmt=new Intl.NumberFormat('pt-BR',{maximumFractionDigits:0});
+  class VolarRouteMap{
+    constructor(el,{onSelect=()=>{},onStatus=()=>{}}={}){
+      this.el=el;this.onSelect=onSelect;this.onStatus=onStatus;this.revision=0;
+      this.map=null;this.layers=new Map();this.routes=new Map();this.selected='';this.bounds=[];
+      if(window.L){
+        this.map=L.map(el,{preferCanvas:true,worldCopyJump:false,scrollWheelZoom:false,minZoom:1,maxZoom:11,attributionControl:true});
+        this.map.attributionControl.setPrefix('<a href="https://leafletjs.com/" target="_blank" rel="noopener">Leaflet</a>');
+        this.tiles=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{
+          maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors'
+        }).addTo(this.map);
+        this.lines=L.layerGroup().addTo(this.map);
+        this.points=L.layerGroup().addTo(this.map);
+        this.world();
+        if(window.ResizeObserver){
+          this.resize=new ResizeObserver(()=>{if(this.el.clientWidth&&this.el.clientHeight)this.map.invalidateSize({pan:false});});
+          this.resize.observe(el);
+        }
+      }
+    }
+    world(){if(this.map){this.map.invalidateSize({pan:false});this.map.setView([15,0],2,{animate:false});}}
+    fit(bounds=this.bounds){
+      if(!this.map||!bounds?.length)return false;
+      this.map.invalidateSize({pan:false});
+      const b=L.latLngBounds(bounds);
+      if(!b.isValid())return false;
+      if(b.getEast()-b.getWest()>300){this.world();return true;}
+      this.map.fitBounds(b,{padding:[28,28],maxZoom:8,animate:false});return true;
+    }
+    clear(){
+      this.revision++;this.layers.clear();this.routes.clear();this.bounds=[];this.selected='';
+      if(this.map){this.map.closePopup();this.lines.clearLayers();this.points.clearLayers();}
+    }
+    async setData(routes=[],airports=[]){
+      this.clear();const rev=this.revision;
+      if(this.map){this.map.invalidateSize({pan:false});this.world();}
+      if(!routes.length&&!airports.length){
+        this.onStatus({mappedRoutes:0,missingRoutes:0,mappedFlights:0,countries:0,knownAirports:0,airportCount:0,mapAvailable:!!this.map});return;
+      }
+      let index;
+      try{index=await loadAirports();}
+      catch(error){if(rev===this.revision)this.onStatus({error:error.message,mapAvailable:!!this.map,missingRoutes:routes.length,airportCount:airports.length});return;}
+      if(rev!==this.revision)return;
+      const coords=new Map(), countries=new Set();
+      const get=code=>{if(!coords.has(code))coords.set(code,coordinate(index,code));return coords.get(code);};
+      let knownAirports=0,countryAirports=0,mappedFlights=0,mappedRoutes=0;
+      for(const airport of airports){
+        const a=get(airport.icao);if(!a)continue;
+        knownAirports++;if(a.country){countries.add(a.country);countryAirports++;}
+      }
+      const max=routes.reduce((p,r)=>Math.max(p,number(r.flights)),1);
+      // Prepara ambos os sentidos antes de criar os eventos de clique.
+      for(const r of routes)this.routes.set(key(r),r);
+      for(const r of routes){
+        const a=get(r.origin),b=get(r.destination);if(!a||!b)continue;
+        const segments=greatCircle(a,b),bounds=segments.flat(),routeKey=key(r);
+        mappedRoutes++;mappedFlights+=number(r.flights);this.bounds.push(...bounds);
+        if(!this.map)continue;
+        const style={color:'#50dce3',weight:1.8+4.4*Math.sqrt(number(r.flights)/max),opacity:.8};
+        const isLoop=Math.abs(a.lat-b.lat)<1e-6&&Math.abs(a.lon-b.lon)<1e-6;
+        const layer=isLoop?L.circleMarker([a.lat,a.lon],{...style,radius:12,fill:false,bubblingMouseEvents:false}):
+          L.polyline(segments,{...style,smoothFactor:.75,bubblingMouseEvents:false});
+        layer.addTo(this.lines);
+        const reverse=this.routes.get(key({origin:r.destination,destination:r.origin}));
+        const tooltip=document.createElement('span');
+        tooltip.textContent=r.origin+' → '+r.destination+' · '+fmt.format(number(r.flights))+' voos'+(reverse&&reverse!==r?' / '+fmt.format(number(reverse.flights))+' no sentido inverso':'');
+        layer.bindTooltip(tooltip,{sticky:true,direction:'top'});
+        layer.on('click',event=>{
+          if(reverse&&reverse!==r){
+            const box=document.createElement('div'),label=document.createElement('strong');
+            label.textContent='Escolha o sentido da rota';box.append(label);
+            for(const route of [r,reverse]){
+              const button=document.createElement('button');button.type='button';button.className='vpai-button';
+              button.textContent=route.origin+' → '+route.destination+' · '+fmt.format(number(route.flights));
+              button.addEventListener('click',()=>{this.map.closePopup();this.onSelect(key(route));});
+              box.append(button);
+            }
+            L.popup({autoPan:false}).setLatLng(event.latlng).setContent(box).openOn(this.map);
+          }else this.onSelect(routeKey);
+        });
+        this.layers.set(routeKey,{layer,style,bounds});
+      }
+      if(this.map){
+        // Inclui aeroportos de rotas incompletas, sem inventar ligações.
+        const airportRows=new Map(airports.map(x=>[x.icao,x]));
+        for(const [code,a] of coords){
+          if(!a)continue;
+          const row=airportRows.get(code);
+          const marker=L.circleMarker([a.lat,a.lon],{radius:4.5,color:'#071a2c',weight:1.5,fillColor:'#8ef3f3',fillOpacity:1,interactive:true,bubblingMouseEvents:false});
+          const label=document.createElement('span');label.textContent=code+' · '+(row?.name||a.name);
+          marker.bindTooltip(label,{direction:'top',offset:[0,-4]});
+          // Airport dot may overlap a circular local route; route selector remains accessible.
+          marker.addTo(this.points);
+          this.bounds.push([a.lat,a.lon]);
+        }
+        if(this.bounds.length)this.fit();
+      }
+      this.onStatus({mappedRoutes,missingRoutes:routes.length-mappedRoutes,mappedFlights,countries:countries.size,knownAirports,countryAirports,airportCount:airports.length,mapAvailable:!!this.map});
+    }
+    has(routeKey){return this.layers.has(routeKey);}
+    highlight(routeKey,{fit=false}={}){
+      if(!this.map)return false;
+      const chosen=this.layers.get(routeKey);
+      if(this.selected===routeKey&&!fit)return !!chosen;
+      this.selected=chosen?routeKey:'';
+      for(const [k,x] of this.layers){
+        const active=k===this.selected;
+        x.layer.setStyle(active?{...x.style,color:'#efbd6c',weight:x.style.weight+2,opacity:1}:{...x.style,opacity:chosen?0.24:x.style.opacity});
+      }
+      if(chosen){chosen.layer.bringToFront();if(fit)this.fit(chosen.bounds);}
+      return !!chosen;
+    }
+    destroy(){this.clear();this.resize?.disconnect();this.map?.remove();}
+  }
+  window.VolarRouteMap=VolarRouteMap;
+})();
