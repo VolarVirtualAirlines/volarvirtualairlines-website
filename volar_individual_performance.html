@@ -11,6 +11,70 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
   <link rel="stylesheet" href="assets/css/volar_performance_center_v2.css?v=2.11.3-combined-operations">
   <link rel="stylesheet" href="assets/css/volar_individual_aircraft_cta.css?v=1.0.2">
+  <!-- VOLAR Individual Header Fix V2.11.9 — retorno separado visualmente da navbar. -->
+  <style id="volar-individual-header-v2-11-9">
+    /* Faixa de retorno interna ao conteúdo, independente das regras antigas de navegação. */
+    #vpf2.vpf2-pilot-page .vpf2-shell > .volar-individual-backbar {
+      position: relative !important;
+      inset: auto !important;
+      transform: none !important;
+      display: flex !important;
+      justify-content: flex-start !important;
+      align-items: center !important;
+      width: 100% !important;
+      margin: 0 0 22px !important;
+      padding: 30px 0 0 !important;
+      box-sizing: border-box;
+      z-index: 3;
+    }
+    #vpf2.vpf2-pilot-page .volar-individual-backbar > .vpf2-pilot-back-link {
+      position: static !important;
+      inset: auto !important;
+      transform: none !important;
+      display: inline-flex !important;
+      justify-content: center;
+      align-items: center;
+      gap: 10px;
+      min-height: 44px;
+      width: max-content;
+      max-width: 100%;
+      padding: 10px 17px;
+      margin: 0 !important;
+      box-sizing: border-box;
+      font-family: Inter, sans-serif;
+      font-size: 14px;
+      font-weight: 700;
+      line-height: 1.2;
+      color: #b8d9e6;
+      text-decoration: none;
+      background: linear-gradient(115deg, rgba(27, 71, 91, .64), rgba(21, 43, 66, .68));
+      border: 1px solid rgba(91, 196, 219, .35);
+      border-radius: 11px;
+      transition: border-color .18s ease, background-color .18s ease;
+    }
+    #vpf2.vpf2-pilot-page .volar-individual-backbar > .vpf2-pilot-back-link:hover,
+    #vpf2.vpf2-pilot-page .volar-individual-backbar > .vpf2-pilot-back-link:focus-visible {
+      color: #efffff;
+      border-color: #4dd2dd;
+      background: rgba(22, 77, 94, .82);
+    }
+    /* O controle permanece inacessível e invisível apenas para compatibilidade com o JS publicado. */
+    #vpf2 #vpf2-pilot-share,
+    #vpf2 #vpf2-pilot-share-status {
+      display: none !important;
+      visibility: hidden !important;
+    }
+    @media (max-width: 768px) {
+      #vpf2.vpf2-pilot-page .vpf2-shell > .volar-individual-backbar {
+        padding-top: 22px !important;
+        margin-bottom: 18px !important;
+      }
+      #vpf2.vpf2-pilot-page .volar-individual-backbar > .vpf2-pilot-back-link {
+        font-size: 13px;
+        min-height: 42px;
+      }
+    }
+  </style>
 </head>
 <body>
   <header class="navbar">
@@ -21,10 +85,10 @@
   <main id="vpf2" class="vpf2-pilot-page" data-mode="individual">
     <div class="vpf2-ambient" aria-hidden="true"></div>
     <div class="vpf2-shell">
-      <div class="vpf2-pilot-page-nav">
+      <nav class="volar-individual-backbar" aria-label="Navegação da análise individual">
         <a class="vpf2-pilot-back-link" id="vpf2-pilot-back" href="volar_performance_center_v2.html?topic=pilots"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Voltar ao ranking</a>
-        <button type="button" id="vpf2-pilot-share" class="vpf2-pilot-action" aria-label="Copiar link da análise individual" disabled><i class="fa-solid fa-link" aria-hidden="true"></i> Copiar link</button>
-      </div>
+        <button type="button" id="vpf2-pilot-share" hidden tabindex="-1" aria-hidden="true" disabled style="display:none!important"></button>
+      </nav>
       <p id="vpf2-pilot-share-status" class="vpf2-pilot-share-status" role="status" hidden></p>
       <section class="vpf2-pilot-page-hero" aria-labelledby="vpf2-title">
         <h1 id="vpf2-title">Volar <span>Individual Performance Center</span></h1>
@@ -48,7 +112,7 @@
           <p class="vpf2-custom-hint" id="vpf2-custom-hint">As duas datas são incluídas no resultado.</p>
           <p class="vpf2-custom-error" id="vpf2-custom-error" role="alert" hidden></p>
         </div>
-              <div id="vpf2-loading-bar" class="vpf2-loading-bar" role="progressbar"
+        <div id="vpf2-loading-bar" class="vpf2-loading-bar" role="progressbar"
              aria-label="Carregando indicadores" aria-valuetext="Consultando informações do banco de dados" hidden>
           <span class="vpf2-loading-bar-shimmer" aria-hidden="true"></span>
         </div>
