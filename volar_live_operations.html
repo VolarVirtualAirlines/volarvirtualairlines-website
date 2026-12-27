@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- V7.6.51 - Wind API batch elevation fix: um valor de elevation para cada coordenada; validado com resposta real Open-Meteo de 28 pontos e seis niveis. -->
 <!-- V7.6.50 — Volar Wind Intelligence: vetores de vento globais por nível, cache local, controle independente normal/fullscreen; ETA V7.6.49 preservado. -->
 <!-- V7.6.49 — Flight ETA Intelligence: ETA UTC em todas as barras existentes; sem novas consultas. -->
 <!-- V7.6.45 — Weather Point Intelligence: consulta meteorológica pontual sob demanda, sincronizada em tela normal e cheia; base V7.6.44 preservada. -->
@@ -3365,7 +3366,7 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
       const url=new URL(WIND_API);
       url.search=new URLSearchParams({latitude:batch.map(p=>p.lat).join(','),longitude:batch.map(p=>p.lon).join(','),
         current:WIND_FIELDS.join(','),wind_speed_unit:'kn',timezone:'GMT',timeformat:'unixtime',
-        forecast_days:'1',cell_selection:'nearest',elevation:'nan'}).toString();
+        forecast_days:'1',cell_selection:'nearest',elevation:batch.map(()=> 'nan').join(',')}).toString();
       const response=await fetch(url,{headers:{Accept:'application/json'},signal:controller.signal});
       if(!response.ok){const err=Error('HTTP '+response.status);err.status=response.status;throw err;}
       const data=windParse(await response.json(),batch);
