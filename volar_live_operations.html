@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- V7.6.50 — Volar Wind Intelligence: vetores de vento globais por nível, cache local, controle independente normal/fullscreen; ETA V7.6.49 preservado. -->
 <!-- V7.6.49 — Flight ETA Intelligence: ETA UTC em todas as barras existentes; sem novas consultas. -->
 <!-- V7.6.45 — Weather Point Intelligence: consulta meteorológica pontual sob demanda, sincronizada em tela normal e cheia; base V7.6.44 preservada. -->
 <!-- V7.6.44 — Map Height Fit: corrige a área vazia inferior do radar normal; meteorologia e fullscreen V7.6.43 preservados. -->
@@ -1540,6 +1541,33 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
 .vlo .vlo-wxp-fail{color:#ffd096}
 .vlo .vlo-wxp-foot{border-top:1px solid #2a4558;margin-top:9px;padding-top:7px;color:#97b9ca;font-size:10px;line-height:1.4}
 .vlo .vlo-wxp-foot a{color:#8ce0ef;text-decoration:underline}
+
+/* V7.6.50 — Wind Intelligence: controles compactos e vetores sem interação,
+   na pane meteorológica própria (não interfere nos cliques nas rotas/aviões). */
+.vlo .vlo-wind-option{font-weight:750;color:#a7dfff}
+.vlo .vlo-wind-option i{color:#75c6ff}
+.vlo .vlo-wind-controls[hidden],.vlo .vlo-wind-badge[hidden]{display:none!important}
+.vlo .vlo-wind-controls{display:flex;flex:1 0 100%;align-items:center;flex-wrap:wrap;gap:8px 15px;padding:9px 11px;border:1px solid #32526b;border-radius:9px;background:#0a1b2c;color:#d4e9f4;min-width:0;font-size:11px}
+.vlo .vlo-wind-head{font-weight:800;color:#a7dfff;white-space:nowrap}
+.vlo .vlo-wind-level{display:flex;align-items:center;gap:7px;font-weight:650;min-width:0}
+.vlo .vlo-wind-level select{max-width:100%;background:#102e42;border:1px solid #41637a;color:#ecfaff;padding:5px 8px;border-radius:6px;font:inherit;cursor:pointer}
+.vlo .vlo-wind-status{flex:1 1 230px;min-width:0;color:#bce7f4;font-size:11px;overflow-wrap:anywhere}
+.vlo .vlo-wind-status[data-state="warn"],.vlo .vlo-wind-badge[data-state="warn"]{color:#ffcc8d}
+.vlo .vlo-wind-scale{display:flex;align-items:center;flex-wrap:wrap;gap:5px 9px;color:#cfe4f2;font-size:10px}
+.vlo .vlo-wind-scale span{white-space:nowrap;display:inline-flex;align-items:center;gap:3px}
+.vlo .vlo-wind-scale i{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--wind-color);box-shadow:0 0 0 1px #98b6c533}
+.vlo .vlo-wind-note{flex:1 0 100%;font-size:10px;line-height:1.4;color:#a4bccd;margin:0}
+.vlo .vlo-wind-note a{color:#8ddff2;text-decoration:underline}
+.vlo .vlo-fs-filters .vlo-wind-controls{margin-top:10px;gap:8px;align-items:flex-start}
+.vlo .vlo-fs-filters .vlo-wind-status,.vlo .vlo-fs-filters .vlo-wind-head{flex:1 0 100%}
+.vlo .vlo-wind-badge{font-size:10px;color:#9adfff;font-weight:750;padding:2px 5px;border:1px solid #49718a;border-radius:5px;white-space:nowrap}
+ .vlo .leaflet-vlo-wind-pane,.vlo .leaflet-vlo-wind-pane *,.vlo .vlo-wind-icon,.vlo .vlo-wind-icon *{pointer-events:none!important}
+.vlo .vlo-wind-icon{background:none;border:0}
+.vlo .vlo-wind-vector{display:flex;flex-direction:column;align-items:center;justify-content:center;width:50px;height:42px;line-height:1;gap:0}
+.vlo .vlo-wind-arrow{display:block;color:var(--wind-color);font:900 28px/26px Arial,sans-serif;transform-origin:50% 50%;text-shadow:0 1px 3px #000,0 0 4px #000,1px 0 2px #000}
+.vlo .vlo-wind-arrow.calm{font-size:12px}
+.vlo .vlo-wind-speed{font:800 10px/11px Inter,Arial,sans-serif;color:var(--wind-color);font-variant-numeric:tabular-nums;text-shadow:0 1px 2px #000,0 0 4px #000}
+@media(max-width:540px){.vlo .vlo-wind-controls{gap:8px 10px}.vlo .vlo-wind-badge{font-size:9px;padding:1px 3px}.vlo .vlo-wind-status{flex:1 0 100%}.vlo .vlo-fs-filters-toggle:has(.vlo-wind-badge:not([hidden])){flex-wrap:wrap;justify-content:flex-start;max-width:100%;padding:5px 8px}}
 </style>
   <link rel="stylesheet" href="assets/js/raov-modal.css">
   <script src="assets/js/volar-runway-wind.js?v=1.8.0" defer></script>
@@ -1621,6 +1649,7 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
     <label class="route-option ivao-logo-option" title="Disponível somente quando Tráfego IVAO estiver ativado. Logos exibidos conforme disponibilidade, a partir do zoom 5."><input id="show-ivao-logos" type="checkbox" disabled><span class="ivao-logo-option-symbol" aria-hidden="true">▣</span> Logos das companhias <small id="ivao-logo-layer-status" class="ivao-option-status" aria-live="polite"></small></label>
     <label class="route-option" title="Exibir controladores IVAO online e setores disponíveis na base local mundial. Marcadores de todos os níveis são preservados."><input id="show-ivao-atc" type="checkbox"><span class="ivao-atc-option-dot" aria-hidden="true"></span> ATC IVAO <small id="ivao-atc-layer-status" class="ivao-option-status" aria-live="polite"></small></label>
     <label class="route-option vlo-wx-option" title="Exibir radar de precipitação observado (RainViewer)"><input id="show-weather-radar" type="checkbox"><i class="fas fa-cloud-rain" aria-hidden="true"></i> Radar meteorológico</label>
+    <label class="route-option vlo-wind-option" title="Exibir vetores de vento do modelo meteorológico (Open-Meteo)"><input id="show-wind-layer" type="checkbox"><i class="fas fa-wind" aria-hidden="true"></i> Ventos</label>
     <label class="route-option vlo-wxp-option" title="Consultar estimativa meteorológica ao clicar no mapa"><input id="show-weather-point" type="checkbox"><i class="fas fa-map-marker-alt" aria-hidden="true"></i> Consultar meteorologia por ponto</label>
     <span class="vlo-wxp-tip" data-vlo-wxp-tip hidden>Clique em um ponto livre do mapa para consultar.</span>
     <span class="route-help">Passe o mouse: resumo do voo · Clique: rota e telemetria</span>
@@ -1637,13 +1666,31 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
         </span>
         <p class="vlo-wx-note">Fonte: <a href="https://www.rainviewer.com/" target="_blank" rel="noopener">RainViewer</a> · Hora da composição em UTC; ecos podem ter horários diferentes. Sem eco não garante céu limpo; máscara cinza indica ausência de cobertura catalogada. Apenas para simulação.</p>
       </div>
+    <div class="vlo-wind-controls" data-vlo-wind-controls hidden>
+        <span class="vlo-wind-head"><i class="fas fa-wind" aria-hidden="true"></i> Wind Intelligence</span>
+        <label class="vlo-wind-level" for="vlo-wind-level">Nível <select id="vlo-wind-level" data-vlo-wind-level aria-label="Nível dos ventos">
+          <option value="surface">Superfície (10 m)</option>
+          <option value="fl100">FL100 (700 hPa)</option>
+          <option value="fl180">FL180 (500 hPa)</option>
+          <option value="fl300">FL300 (300 hPa)</option>
+          <option value="fl340">FL340 (250 hPa)</option>
+          <option value="fl390">FL390 (200 hPa)</option>
+        </select></label>
+        <span class="vlo-wind-status notranslate" translate="no" data-vlo-wind-status role="status" aria-live="polite">Camada de ventos desativada.</span>
+        <span class="vlo-wind-scale" aria-label="Intensidade dos ventos em nós"><strong>kt</strong>
+          <span><i style="--wind-color:#75c6ff"></i>0–14</span><span><i style="--wind-color:#56e5c3"></i>15–29</span>
+          <span><i style="--wind-color:#f6e56a"></i>30–59</span><span><i style="--wind-color:#ff9b57"></i>60–99</span>
+          <span><i style="--wind-color:#f095f7"></i>100+</span>
+        </span>
+        <p class="vlo-wind-note">Fonte: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> · Grade amostral do modelo. Setas apontam para onde o vento sopra; valores em kt. Níveis de voo aproximados por pressão. Apenas para simulação.</p>
+      </div>
   </div>
   <section class="operations" aria-label="Mapa e relação de voos">
     <div class="map-wrap" id="vlo-map-fullscreen-target">
       <!-- V7.6.12 · Filtros contextuais do radar em tela cheia, sincronizados com a barra original. -->
       <div class="vlo-fs-filters" id="vlo-fs-filters">
         <button type="button" class="vlo-fs-filters-toggle" id="vlo-fs-filters-toggle" aria-expanded="false" aria-controls="vlo-fs-filters-panel" title="Mostrar ou ocultar filtros do radar">
-          <i class="fas fa-sliders-h" aria-hidden="true"></i> Filtros do mapa <span id="vlo-wx-fs-badge" class="vlo-wx-badge notranslate" translate="no" hidden></span> <i class="fas fa-chevron-down vlo-fs-chevron" aria-hidden="true"></i>
+          <i class="fas fa-sliders-h" aria-hidden="true"></i> Filtros do mapa <span id="vlo-wx-fs-badge" class="vlo-wx-badge notranslate" translate="no" hidden></span> <span id="vlo-wind-fs-badge" class="vlo-wind-badge notranslate" translate="no" hidden></span> <i class="fas fa-chevron-down vlo-fs-chevron" aria-hidden="true"></i>
         </button>
         <div class="vlo-fs-filters-panel" id="vlo-fs-filters-panel" aria-label="Filtros do radar em tela cheia" hidden>
           <strong class="vlo-fs-filters-heading">Companhia</strong>
@@ -1662,6 +1709,7 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
             <label><input type="checkbox" data-vlo-fs-layer="show-ivao-logos">Logos das companhias</label>
             <label><input type="checkbox" data-vlo-fs-layer="show-ivao-atc">ATC IVAO</label>
             <label class="vlo-wx-option"><input type="checkbox" data-vlo-fs-layer="show-weather-radar">Radar meteorológico</label>
+            <label class="vlo-wind-option"><input type="checkbox" data-vlo-fs-layer="show-wind-layer">Ventos</label>
             <label class="vlo-wxp-option"><input type="checkbox" data-vlo-fs-layer="show-weather-point">Consultar meteorologia por ponto</label>
           </div>
           <div class="vlo-wx-controls" data-vlo-wx-controls hidden>
@@ -1676,6 +1724,24 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
           <span class="vlo-wx-swatch"><i style="--wx-color:#ffaaff"></i>55</span>
         </span>
         <p class="vlo-wx-note">Fonte: <a href="https://www.rainviewer.com/" target="_blank" rel="noopener">RainViewer</a> · Hora da composição em UTC; ecos podem ter horários diferentes. Sem eco não garante céu limpo; máscara cinza indica ausência de cobertura catalogada. Apenas para simulação.</p>
+      </div>
+          <div class="vlo-wind-controls" data-vlo-wind-controls hidden>
+        <span class="vlo-wind-head"><i class="fas fa-wind" aria-hidden="true"></i> Wind Intelligence</span>
+        <label class="vlo-wind-level" for="vlo-fs-wind-level">Nível <select id="vlo-fs-wind-level" data-vlo-wind-level aria-label="Nível dos ventos">
+          <option value="surface">Superfície (10 m)</option>
+          <option value="fl100">FL100 (700 hPa)</option>
+          <option value="fl180">FL180 (500 hPa)</option>
+          <option value="fl300">FL300 (300 hPa)</option>
+          <option value="fl340">FL340 (250 hPa)</option>
+          <option value="fl390">FL390 (200 hPa)</option>
+        </select></label>
+        <span class="vlo-wind-status notranslate" translate="no" data-vlo-wind-status role="status" aria-live="polite">Camada de ventos desativada.</span>
+        <span class="vlo-wind-scale" aria-label="Intensidade dos ventos em nós"><strong>kt</strong>
+          <span><i style="--wind-color:#75c6ff"></i>0–14</span><span><i style="--wind-color:#56e5c3"></i>15–29</span>
+          <span><i style="--wind-color:#f6e56a"></i>30–59</span><span><i style="--wind-color:#ff9b57"></i>60–99</span>
+          <span><i style="--wind-color:#f095f7"></i>100+</span>
+        </span>
+        <p class="vlo-wind-note">Fonte: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> · Grade amostral do modelo. Setas apontam para onde o vento sopra; valores em kt. Níveis de voo aproximados por pressão. Apenas para simulação.</p>
       </div>
           <p class="vlo-wxp-tip" data-vlo-wxp-tip hidden>Clique em um ponto livre do mapa para consultar.</p>
           <p class="vlo-fs-filters-note">Os mesmos filtros da página principal. Ajustes aplicados imediatamente ao mapa.</p>
@@ -3060,6 +3126,302 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
     });
     wxSyncControls();
     if(wxEnabled())wxToggle();
+  }
+
+  /* V7.6.50 — VOLAR WIND INTELLIGENCE
+     Vetores amostrais do modelo Open-Meteo (não METAR nem radar observado).
+     Camada independente, não interativa, abaixo das rotas. Uma consulta
+     agrupada por grade visível fornece todos os níveis; cache local e limites
+     conservadores evitam consultar a API em cada movimentação do mapa. */
+  const WIND_API='https://api.open-meteo.com/v1/forecast';
+  const WIND_LEVELS=Object.freeze({
+    surface:{label:'Superfície',suffix:'10m'},
+    fl100:{label:'FL100',suffix:'700hPa'},
+    fl180:{label:'FL180',suffix:'500hPa'},
+    fl300:{label:'FL300',suffix:'300hPa'},
+    fl340:{label:'FL340',suffix:'250hPa'},
+    fl390:{label:'FL390',suffix:'200hPa'}
+  });
+  const WIND_FIELDS=Object.values(WIND_LEVELS).flatMap(v=>['wind_speed_'+v.suffix,'wind_direction_'+v.suffix]);
+  const WIND_TTL=30*60*1000,WIND_MAX_AGE=2*60*60*1000;
+  const WIND_POINT_LIMIT=48,WIND_DAY_LIMIT=360,WIND_MIN_INTERVAL=30000,WIND_CACHE_LIMIT=500;
+  const WIND_MAX_ZOOM=10,WIND_STORAGE='volar:wind:v1',WIND_USAGE_STORAGE='volar:wind:usage:v1';
+  const WIND_ATTRIBUTION='Ventos: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> (modelo)';
+  let windLevel='surface',windLayer=null,windTimer=null,windRequest=null,windGeneration=0;
+  let windRetryAt=0,windFault='',windAttributed=false,windCacheLoaded=false;
+  const windCache=new Map();
+  let windUsage={day:'',points:0,nextAt:0};
+  const windEnabled=()=>Boolean(map&&el('show-wind-layer')?.checked);
+  function windStorageRead(key){
+    try{return JSON.parse(window.localStorage.getItem(key)||'null');}catch{return null;}
+  }
+  function windStorageWrite(key,value){
+    try{window.localStorage.setItem(key,JSON.stringify(value));}catch{/* cache em memória permanece ativo */}
+  }
+  function windDataValid(data,now=Date.now()){
+    return data&&Number.isFinite(data.at)&&data.at<=now+60000&&now-data.at<=WIND_MAX_AGE&&
+      Number.isFinite(data.time)&&data.time*1000<=now+30*60000&&now-data.time*1000<=WIND_MAX_AGE&&
+      data.levels&&typeof data.levels==='object';
+  }
+  function windCacheLoad(){
+    if(windCacheLoaded)return;
+    windCacheLoaded=true;
+    const stored=windStorageRead(WIND_STORAGE);
+    if(!Array.isArray(stored))return;
+    for(const pair of stored.slice(-WIND_CACHE_LIMIT)){
+      if(Array.isArray(pair)&&typeof pair[0]==='string'&&windDataValid(pair[1]))windCache.set(pair[0],pair[1]);
+    }
+  }
+  function windCacheSave(){
+    const now=Date.now();
+    for(const [key,value] of windCache)if(!windDataValid(value,now))windCache.delete(key);
+    while(windCache.size>WIND_CACHE_LIMIT)windCache.delete(windCache.keys().next().value);
+    windStorageWrite(WIND_STORAGE,[...windCache]);
+  }
+  function windUsageRead(){
+    const now=Date.now(),day=new Date(now).toISOString().slice(0,10);
+    if(windUsage.day!==day)windUsage={day,points:0,nextAt:0};
+    const stored=windStorageRead(WIND_USAGE_STORAGE);
+    if(stored?.day===day){
+      if(Number.isInteger(stored.points)&&stored.points>=0)windUsage.points=Math.max(windUsage.points,stored.points);
+      if(Number.isFinite(stored.nextAt)&&stored.nextAt<=now+WIND_MIN_INTERVAL+1000)windUsage.nextAt=Math.max(windUsage.nextAt,stored.nextAt);
+    }
+    return windUsage;
+  }
+  function windReserve(count){
+    const usage=windUsageRead();
+    if(count<=0||usage.points+count>WIND_DAY_LIMIT||Date.now()<usage.nextAt)return false;
+    usage.points+=count;usage.nextAt=Date.now()+WIND_MIN_INTERVAL;
+    windStorageWrite(WIND_USAGE_STORAGE,usage);
+    return true;
+  }
+  // Grade relativa à projeção Web Mercator do próprio Leaflet, ancorada ao
+  // mundo para reutilizar amostras durante pan. Longitude canônica no pedido,
+  // longitude desenrolada no marcador: mantém coerência na linha de data.
+  function windVisibleGrid(){
+    if(!map||map.getZoom()>WIND_MAX_ZOOM)return [];
+    const z=map.getZoom(),world=map.getPixelWorldBounds(z),bounds=map.getPixelBounds();
+    const width=world?.getSize().x;
+    if(!Number.isFinite(width)||width<=0)return [];
+    const minX=bounds.min.x-world.min.x,maxX=bounds.max.x-world.min.x;
+    const minY=bounds.min.y-world.min.y,maxY=bounds.max.y-world.min.y;
+    let divisions=2**Math.max(1,Math.min(10,Math.floor(z)+1));
+    let step,x0,x1,y0,y1;
+    do{
+      step=width/divisions;
+      x0=Math.ceil(minX/step-.5);x1=Math.floor(maxX/step-.5);
+      y0=Math.max(0,Math.ceil(minY/step-.5));y1=Math.min(divisions-1,Math.floor(maxY/step-.5));
+      if(x1<x0)x0=x1=Math.floor((minX+maxX)/2/step);
+      if(y1<y0&&maxY>0&&minY<width)y0=y1=Math.min(divisions-1,Math.max(0,Math.floor((minY+maxY)/2/step)));
+      if(Math.max(0,x1-x0+1)*Math.max(0,y1-y0+1)<=WIND_POINT_LIMIT||divisions===1)break;
+      divisions/=2;
+    }while(true);
+    // Em uma janela que exibe muitas cópias do planeta, prioriza o centro.
+    const center=(minX+maxX)/2/step;
+    if(x1-x0+1>WIND_POINT_LIMIT){
+      x0=Math.max(x0,Math.floor(center-WIND_POINT_LIMIT/2));x1=x0+WIND_POINT_LIMIT-1;
+    }
+    const points=[];
+    for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){
+      const wrapped=((x%divisions)+divisions)%divisions;
+      const at=map.unproject([world.min.x+(x+.5)*step,world.min.y+(y+.5)*step],z);
+      const source=map.unproject([world.min.x+(wrapped+.5)*step,world.min.y+(y+.5)*step],z);
+      if(!Number.isFinite(at.lat)||!Number.isFinite(at.lng)||!Number.isFinite(source.lng))continue;
+      points.push({key:divisions+':'+wrapped+':'+y,lat:Number(source.lat.toFixed(4)),
+        lon:Number(source.lng.toFixed(4)),displayLat:at.lat,displayLon:at.lng,
+        distance:(x+.5-center)**2+(y+.5-(minY+maxY)/2/step)**2});
+    }
+    return points.sort((a,b)=>a.distance-b.distance).slice(0,WIND_POINT_LIMIT);
+  }
+  function windValue(speed,direction){
+    if(typeof speed!=='number'||!Number.isFinite(speed)||speed<0||speed>400)return null;
+    if(speed<.5)return {speed,direction:0,calm:true};
+    if(typeof direction!=='number'||!Number.isFinite(direction)||direction<0||direction>360)return null;
+    return {speed,direction:direction%360,calm:false};
+  }
+  function windParse(payload,points,now=Date.now()){
+    const rows=Array.isArray(payload)?payload:[payload];
+    if(rows.length!==points.length)throw Error('Quantidade de pontos diferente da consulta');
+    const ids=new Set(),results=[];
+    for(let i=0;i<rows.length;i++){
+      const row=rows[i],index=row?.location_id??i;
+      if(!Number.isInteger(index)||index<0||index>=points.length||ids.has(index))throw Error('Ordem dos pontos inválida');
+      ids.add(index);
+      const current=row?.current,time=current?.time;
+      if(typeof time!=='number'||!Number.isFinite(time)||time*1000>now+30*60000||now-time*1000>WIND_MAX_AGE)continue;
+      const levels={};
+      for(const [key,level] of Object.entries(WIND_LEVELS)){
+        const unit=row.current_units?.['wind_speed_'+level.suffix];
+        if(unit!=null&&!['kn','kt','knots'].includes(String(unit).toLowerCase()))continue;
+        const value=windValue(current['wind_speed_'+level.suffix],current['wind_direction_'+level.suffix]);
+        if(value)levels[key]=value;
+      }
+      // Mantém a resposta parcial em cache para não repetir pontos sem dado a cada pan.
+      results.push([points[index].key,{at:now,time,levels}]);
+    }
+    if(!results.some(([,v])=>Object.keys(v.levels).length>0))throw Error('Nenhum vento válido retornado');
+    return results;
+  }
+  function windCached(point,now=Date.now()){
+    const entry=windCache.get(point.key);
+    return windDataValid(entry,now)?entry:null;
+  }
+  function windColor(speed){
+    return speed<15?'#75c6ff':speed<30?'#56e5c3':speed<60?'#f6e56a':speed<100?'#ff9b57':'#f095f7';
+  }
+  function windIcon(value){
+    const speed=Math.round(value.speed);
+    const color=windColor(speed),angle=(value.direction+180)%360;
+    // Ângulo meteorológico é DE onde vem; a seta aponta PARA onde sopra.
+    return L.divIcon({className:'vlo-wind-icon',iconSize:[50,42],iconAnchor:[25,21],
+      html:'<span class="vlo-wind-vector" style="--wind-color:'+color+'">'+
+        '<span class="vlo-wind-arrow'+(value.calm?' calm':'')+'" style="transform:rotate('+angle+'deg)">'+(value.calm?'●':'↑')+'</span>'+
+        '<span class="vlo-wind-speed">'+speed+'</span></span>'});
+  }
+  function windStamp(time){
+    const iso=new Date(time*1000).toISOString();
+    return iso.slice(8,10)+'/'+iso.slice(5,7)+' '+iso.slice(11,16)+'Z';
+  }
+  function windStatus(message,state='ready',short=''){
+    for(const node of document.querySelectorAll('[data-vlo-wind-status]')){
+      if(node.textContent!==message)node.textContent=message;
+      node.dataset.state=state;
+    }
+    const badge=el('vlo-wind-fs-badge');
+    if(badge){
+      badge.hidden=!windEnabled();
+      badge.textContent=short||WIND_LEVELS[windLevel].label;
+      badge.dataset.state=state;
+    }
+  }
+  function windSyncControls(){
+    const active=windEnabled();
+    for(const box of document.querySelectorAll('[data-vlo-wind-controls]'))box.hidden=!active;
+    for(const select of document.querySelectorAll('[data-vlo-wind-level]'))select.value=windLevel;
+  }
+  function windRender(points,notice='',state='ready'){
+    if(!windEnabled()||!windLayer)return;
+    windLayer.clearLayers();
+    const now=Date.now(),times=[];
+    let shown=0,stale=false;
+    for(const p of points){
+      const entry=windCached(p,now),raw=entry?.levels?.[windLevel];
+      const value=raw?windValue(raw.speed,raw.direction):null;
+      if(!value)continue;
+      const old=now-entry.at>WIND_TTL;stale=stale||old;
+      L.marker([p.displayLat,p.displayLon],{pane:'vloWindPane',icon:windIcon(value),
+        interactive:false,keyboard:false,bubblingMouseEvents:false,alt:'',opacity:old ? .58 : 1}).addTo(windLayer);
+      shown++;times.push(entry.time);
+    }
+    const stamp=times.length?windStamp(Math.min(...times)):'';
+    let info=WIND_LEVELS[windLevel].label+' · '+shown+'/'+points.length+' vetores';
+    if(stamp)info+=' · modelo '+stamp;
+    if(stale){info+=' · cache com atraso';if(state==='ready')state='warn';}
+    if(notice)info+=' · '+notice;
+    else if(shown<points.length){info+=' · dados parciais';if(state==='ready')state='warn';}
+    windStatus(info,state,state==='warn'?'WIND !':state==='loading'?'WIND…':'WIND '+(windLevel==='surface'?'SFC':WIND_LEVELS[windLevel].label));
+  }
+  function windQueue(delay=350){
+    clearTimeout(windTimer);windTimer=null;
+    if(!windEnabled()||document.hidden)return;
+    windTimer=setTimeout(()=>{windTimer=null;void windRefresh();},Math.max(0,delay));
+  }
+  async function windRefresh(){
+    if(!windEnabled()||document.hidden)return;
+    if(map.getZoom()>WIND_MAX_ZOOM){
+      windLayer?.clearLayers();
+      windStatus('Reduza o zoom para visualizar os ventos em escala regional (até zoom '+WIND_MAX_ZOOM+').','warn','WIND !');
+      return;
+    }
+    const points=windVisibleGrid(),now=Date.now();
+    if(!points.length){windRender(points,'sem pontos visíveis','warn');return;}
+    const unique=[...new Map(points.map(p=>[p.key,p])).values()];
+    const missing=unique.filter(p=>{
+      const entry=windCached(p,now);
+      return !entry||now-entry.at>=WIND_TTL;
+    });
+    if(!missing.length){windRender(points);windQueue(15*60*1000);return;}
+    if(windRequest){windRender(points,'consultando modelo…','loading');return;}
+    if(now<windRetryAt){
+      windRender(points,windFault||'fonte temporariamente indisponível','warn');
+      windQueue(windRetryAt-now);return;
+    }
+    const usage=windUsageRead(),left=WIND_DAY_LIMIT-usage.points;
+    if(left<=0){
+      windRender(points,'limite local diário atingido · somente cache','warn');
+      windQueue(30*60*1000);return;
+    }
+    if(now<usage.nextAt){
+      windRender(points,'aguardando intervalo de consulta','loading');
+      windQueue(usage.nextAt-now+50);return;
+    }
+    const batch=missing.slice(0,Math.min(left,WIND_POINT_LIMIT));
+    if(!windReserve(batch.length)){windQueue(WIND_MIN_INTERVAL);return;}
+    const controller=new AbortController(),generation=windGeneration;
+    windRequest=controller;
+    windRender(points,'consultando modelo…','loading');
+    const timeout=setTimeout(()=>controller.abort(),18000);
+    try{
+      const url=new URL(WIND_API);
+      url.search=new URLSearchParams({latitude:batch.map(p=>p.lat).join(','),longitude:batch.map(p=>p.lon).join(','),
+        current:WIND_FIELDS.join(','),wind_speed_unit:'kn',timezone:'GMT',timeformat:'unixtime',
+        forecast_days:'1',cell_selection:'nearest',elevation:'nan'}).toString();
+      const response=await fetch(url,{headers:{Accept:'application/json'},signal:controller.signal});
+      if(!response.ok){const err=Error('HTTP '+response.status);err.status=response.status;throw err;}
+      const data=windParse(await response.json(),batch);
+      if(generation!==windGeneration||!windEnabled())return;
+      for(const [key,value] of data){windCache.delete(key);windCache.set(key,value);}
+      windCacheSave();
+      if(data.length<batch.length){windRetryAt=Date.now()+5*60*1000;windFault='resposta parcial · nova tentativa em 5 min';}
+      else {windRetryAt=0;windFault='';}
+    }catch(error){
+      if(generation!==windGeneration||!windEnabled())return;
+      windRetryAt=Date.now()+(error.status===429?15:5)*60*1000;
+      windFault=error.status===429?'limite da fonte · nova tentativa em 15 min':'fonte indisponível · nova tentativa em 5 min';
+      console.warn('[Volar Wind Intelligence]',error.message);
+    }finally{
+      clearTimeout(timeout);
+      if(windRequest===controller)windRequest=null;
+      // Recalcula o viewport atual, nunca aplica a posição antiga após pan/zoom.
+      if(generation===windGeneration&&windEnabled())windQueue(0);
+    }
+  }
+  function windToggle(){
+    clearTimeout(windTimer);windTimer=null;
+    ++windGeneration;
+    if(windRequest){windRequest.abort();windRequest=null;}
+    windSyncControls();
+    if(!windEnabled()){
+      windLayer?.clearLayers();
+      if(windLayer&&map?.hasLayer(windLayer))map.removeLayer(windLayer);
+      if(windAttributed){map?.attributionControl?.removeAttribution(WIND_ATTRIBUTION);windAttributed=false;}
+      windStatus('Camada de ventos desativada.','off');return;
+    }
+    windCacheLoad();
+    if(!map.hasLayer(windLayer))windLayer.addTo(map);
+    if(!windAttributed&&map.attributionControl){map.attributionControl.addAttribution(WIND_ATTRIBUTION);windAttributed=true;}
+    windStatus('Preparando grade de ventos…','loading','WIND…');windQueue(0);
+  }
+  function windInit(){
+    const control=el('show-wind-layer');
+    if(!control)return;
+    if(!map){control.disabled=true;return;}
+    const pane=map.createPane('vloWindPane');
+    pane.style.zIndex='350';pane.style.pointerEvents='none';
+    windLayer=L.layerGroup();
+    control.addEventListener('change',windToggle);
+    for(const select of document.querySelectorAll('[data-vlo-wind-level]'))select.addEventListener('change',event=>{
+      const next=event.target.value;
+      if(!Object.prototype.hasOwnProperty.call(WIND_LEVELS,next))return;
+      windLevel=next;windSyncControls();windQueue(0);
+    });
+    map.on('moveend zoomend resize',()=>{if(windEnabled())windQueue(350);});
+    document.addEventListener('visibilitychange',()=>{
+      if(document.hidden){clearTimeout(windTimer);windTimer=null;}
+      else if(windEnabled())windQueue(0);
+    });
+    windSyncControls();
+    if(windEnabled())windToggle();
   }
 
   /* V7.6.45 — consulta pontual independente de RainViewer: condições estimadas
@@ -4917,7 +5279,7 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
     const fsFilters=el('vlo-fs-filters');
     const fsFiltersPanel=el('vlo-fs-filters-panel');
     const fsFiltersToggle=el('vlo-fs-filters-toggle');
-    const fsLayerIds=['show-planned','show-actual','show-fixes','show-hubs','show-ivao','show-ivao-logos','show-ivao-atc','show-weather-radar','show-weather-point'];
+    const fsLayerIds=['show-planned','show-actual','show-fixes','show-hubs','show-ivao','show-ivao-logos','show-ivao-atc','show-weather-radar','show-weather-point','show-wind-layer'];
     function syncFullscreenMapFilters(){
       for(const input of fsFilters?.querySelectorAll('[data-vlo-fs-layer]')||[]){
         const origin=el(input.dataset.vloFsLayer);
@@ -5422,7 +5784,9 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
       window.VolarDynamicLanguage.watch(el(id),{protect:true,observe:false});
     }
   }
-  initMap();wxInit();wxpInit();syncIvaoLogoControl();setupMapFullscreen();
+  initMap();wxInit();wxpInit();
+  try{windInit();}catch(error){console.warn('[Volar Wind Intelligence] Inicialização indisponível:',error.message);const windControl=el('show-wind-layer');if(windControl){windControl.checked=false;windControl.disabled=true;}}
+  syncIvaoLogoControl();setupMapFullscreen();
   updateRefreshCountdown();
   refresh();
   // Apenas a interface muda a cada segundo: nenhuma consulta adicional à API.
