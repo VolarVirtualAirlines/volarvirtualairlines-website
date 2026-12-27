@@ -1,4 +1,7 @@
 <!DOCTYPE html>
+<!-- V7.6.54 — Flight Card Data Stability: telemetria retida com validade, atualização automática complementar e cards normal/fullscreen sincronizados. -->
+<!-- V7.6.53 — Wind Level Update Feedback: aviso de atualização do nível sincronizado normal/fullscreen, sem novas consultas. -->
+<!-- V7.6.52 — Wind Vector Labels: rótulo de direção meteorológica e velocidade em kt, preservando a consulta validada na V7.6.51. -->
 <!-- V7.6.51 - Wind API batch elevation fix: um valor de elevation para cada coordenada; validado com resposta real Open-Meteo de 28 pontos e seis niveis. -->
 <!-- V7.6.50 — Volar Wind Intelligence: vetores de vento globais por nível, cache local, controle independente normal/fullscreen; ETA V7.6.49 preservado. -->
 <!-- V7.6.49 — Flight ETA Intelligence: ETA UTC em todas as barras existentes; sem novas consultas. -->
@@ -1552,6 +1555,13 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
 .vlo .vlo-wind-head{font-weight:800;color:#a7dfff;white-space:nowrap}
 .vlo .vlo-wind-level{display:flex;align-items:center;gap:7px;font-weight:650;min-width:0}
 .vlo .vlo-wind-level select{max-width:100%;background:#102e42;border:1px solid #41637a;color:#ecfaff;padding:5px 8px;border-radius:6px;font:inherit;cursor:pointer}
+/* V7.6.53 — feedback imediato da troca de nível, sem bloquear o seletor. */
+.vlo .vlo-wind-level-group{display:flex;align-items:center;flex-wrap:wrap;gap:6px;min-width:0}
+.vlo .vlo-wind-level-update[hidden]{display:none!important}
+.vlo .vlo-wind-level-update{display:inline-flex;align-items:center;gap:6px;padding:5px 8px;border:1px solid #9b7235;border-radius:6px;background:#412f1c;color:#ffda92;font-size:10px;font-weight:800;line-height:1.3;white-space:nowrap}
+.vlo .vlo-wind-level-update::before{content:"";width:11px;height:11px;flex:0 0 11px;border:2px solid #ffda9250;border-top-color:#ffda92;border-radius:50%;animation:vloWindLevelSpin .8s linear infinite}
+@keyframes vloWindLevelSpin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.vlo .vlo-wind-level-update::before{animation:none}}
 .vlo .vlo-wind-status{flex:1 1 230px;min-width:0;color:#bce7f4;font-size:11px;overflow-wrap:anywhere}
 .vlo .vlo-wind-status[data-state="warn"],.vlo .vlo-wind-badge[data-state="warn"]{color:#ffcc8d}
 .vlo .vlo-wind-scale{display:flex;align-items:center;flex-wrap:wrap;gap:5px 9px;color:#cfe4f2;font-size:10px}
@@ -1564,10 +1574,10 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
 .vlo .vlo-wind-badge{font-size:10px;color:#9adfff;font-weight:750;padding:2px 5px;border:1px solid #49718a;border-radius:5px;white-space:nowrap}
  .vlo .leaflet-vlo-wind-pane,.vlo .leaflet-vlo-wind-pane *,.vlo .vlo-wind-icon,.vlo .vlo-wind-icon *{pointer-events:none!important}
 .vlo .vlo-wind-icon{background:none;border:0}
-.vlo .vlo-wind-vector{display:flex;flex-direction:column;align-items:center;justify-content:center;width:50px;height:42px;line-height:1;gap:0}
+.vlo .vlo-wind-vector{display:flex;flex-direction:column;align-items:center;justify-content:center;width:76px;height:42px;line-height:1;gap:0}
 .vlo .vlo-wind-arrow{display:block;color:var(--wind-color);font:900 28px/26px Arial,sans-serif;transform-origin:50% 50%;text-shadow:0 1px 3px #000,0 0 4px #000,1px 0 2px #000}
 .vlo .vlo-wind-arrow.calm{font-size:12px}
-.vlo .vlo-wind-speed{font:800 10px/11px Inter,Arial,sans-serif;color:var(--wind-color);font-variant-numeric:tabular-nums;text-shadow:0 1px 2px #000,0 0 4px #000}
+.vlo .vlo-wind-speed{font:800 10px/11px Inter,Arial,sans-serif;color:var(--wind-color);font-variant-numeric:tabular-nums;white-space:nowrap;text-shadow:0 1px 2px #000,0 0 4px #000}
 @media(max-width:540px){.vlo .vlo-wind-controls{gap:8px 10px}.vlo .vlo-wind-badge{font-size:9px;padding:1px 3px}.vlo .vlo-wind-status{flex:1 0 100%}.vlo .vlo-fs-filters-toggle:has(.vlo-wind-badge:not([hidden])){flex-wrap:wrap;justify-content:flex-start;max-width:100%;padding:5px 8px}}
 </style>
   <link rel="stylesheet" href="assets/js/raov-modal.css">
@@ -1669,21 +1679,24 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
       </div>
     <div class="vlo-wind-controls" data-vlo-wind-controls hidden>
         <span class="vlo-wind-head"><i class="fas fa-wind" aria-hidden="true"></i> Wind Intelligence</span>
-        <label class="vlo-wind-level" for="vlo-wind-level">Nível <select id="vlo-wind-level" data-vlo-wind-level aria-label="Nível dos ventos">
+        <div class="vlo-wind-level-group">
+          <label class="vlo-wind-level" for="vlo-wind-level">Nível <select id="vlo-wind-level" data-vlo-wind-level aria-label="Nível dos ventos">
           <option value="surface">Superfície (10 m)</option>
           <option value="fl100">FL100 (700 hPa)</option>
           <option value="fl180">FL180 (500 hPa)</option>
           <option value="fl300">FL300 (300 hPa)</option>
           <option value="fl340">FL340 (250 hPa)</option>
           <option value="fl390">FL390 (200 hPa)</option>
-        </select></label>
+          </select></label>
+          <span class="vlo-wind-level-update notranslate" translate="no" data-vlo-wind-level-update role="status" aria-live="polite" hidden></span>
+        </div>
         <span class="vlo-wind-status notranslate" translate="no" data-vlo-wind-status role="status" aria-live="polite">Camada de ventos desativada.</span>
         <span class="vlo-wind-scale" aria-label="Intensidade dos ventos em nós"><strong>kt</strong>
           <span><i style="--wind-color:#75c6ff"></i>0–14</span><span><i style="--wind-color:#56e5c3"></i>15–29</span>
           <span><i style="--wind-color:#f6e56a"></i>30–59</span><span><i style="--wind-color:#ff9b57"></i>60–99</span>
           <span><i style="--wind-color:#f095f7"></i>100+</span>
         </span>
-        <p class="vlo-wind-note">Fonte: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> · Grade amostral do modelo. Setas apontam para onde o vento sopra; valores em kt. Níveis de voo aproximados por pressão. Apenas para simulação.</p>
+        <p class="vlo-wind-note">Fonte: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> · Grade amostral do modelo. Setas apontam para onde o vento sopra; rótulos indicam direção de origem (°) e velocidade (kt). Níveis de voo aproximados por pressão. Apenas para simulação.</p>
       </div>
   </div>
   <section class="operations" aria-label="Mapa e relação de voos">
@@ -1728,21 +1741,24 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
       </div>
           <div class="vlo-wind-controls" data-vlo-wind-controls hidden>
         <span class="vlo-wind-head"><i class="fas fa-wind" aria-hidden="true"></i> Wind Intelligence</span>
-        <label class="vlo-wind-level" for="vlo-fs-wind-level">Nível <select id="vlo-fs-wind-level" data-vlo-wind-level aria-label="Nível dos ventos">
+        <div class="vlo-wind-level-group">
+          <label class="vlo-wind-level" for="vlo-fs-wind-level">Nível <select id="vlo-fs-wind-level" data-vlo-wind-level aria-label="Nível dos ventos">
           <option value="surface">Superfície (10 m)</option>
           <option value="fl100">FL100 (700 hPa)</option>
           <option value="fl180">FL180 (500 hPa)</option>
           <option value="fl300">FL300 (300 hPa)</option>
           <option value="fl340">FL340 (250 hPa)</option>
           <option value="fl390">FL390 (200 hPa)</option>
-        </select></label>
+          </select></label>
+          <span class="vlo-wind-level-update notranslate" translate="no" data-vlo-wind-level-update role="status" aria-live="polite" hidden></span>
+        </div>
         <span class="vlo-wind-status notranslate" translate="no" data-vlo-wind-status role="status" aria-live="polite">Camada de ventos desativada.</span>
         <span class="vlo-wind-scale" aria-label="Intensidade dos ventos em nós"><strong>kt</strong>
           <span><i style="--wind-color:#75c6ff"></i>0–14</span><span><i style="--wind-color:#56e5c3"></i>15–29</span>
           <span><i style="--wind-color:#f6e56a"></i>30–59</span><span><i style="--wind-color:#ff9b57"></i>60–99</span>
           <span><i style="--wind-color:#f095f7"></i>100+</span>
         </span>
-        <p class="vlo-wind-note">Fonte: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> · Grade amostral do modelo. Setas apontam para onde o vento sopra; valores em kt. Níveis de voo aproximados por pressão. Apenas para simulação.</p>
+        <p class="vlo-wind-note">Fonte: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> · Grade amostral do modelo. Setas apontam para onde o vento sopra; rótulos indicam direção de origem (°) e velocidade (kt). Níveis de voo aproximados por pressão. Apenas para simulação.</p>
       </div>
           <p class="vlo-wxp-tip" data-vlo-wxp-tip hidden>Clique em um ponto livre do mapa para consultar.</p>
           <p class="vlo-fs-filters-note">Os mesmos filtros da página principal. Ajustes aplicados imediatamente ao mapa.</p>
@@ -2098,6 +2114,9 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
   let airportError = null;
   const DETAIL_ENDPOINT='/api/operacoes-detalhe';
   const DETAIL_TTL_MS=45000;
+  const DETAIL_REFRESH_AHEAD_MS=15000;
+  const CARD_TELEMETRY_HOLD_MS=180000,CARD_ETA_GS_MAX_AGE_MS=120000;
+  const cardTelemetryMemory=new Map(),cardAirportMemory=new Map();
   let detailCache=new Map();
   let detailPending=new Map();
   let detailFailures={};
@@ -2132,9 +2151,11 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
         // NewSky: a posição costuma estar em lastState.location, enquanto GS
         // fica em lastState.speed.gs. Lemos ambos sem inferir valores ausentes.
         return {lat,lon,heading:num(p.hdg ?? p.heading ?? p.track ?? p.bearing) ?? 0,
-          altitude:num(p.altitude ?? p.alt ?? p.altFt ?? get(raw,'lastState.altitude') ?? get(raw,'lastState.location.alt')),
-          speed:num(p.groundSpeed ?? p.groundspeed ?? p.gs ?? p.speed ??
-            get(raw,'lastState.speed.gs') ?? get(raw,'lastState.groundSpeed') ?? get(raw,'lastState.gs'))};
+          altitude:num(p.altitude) ?? num(p.alt) ?? num(p.altFt) ?? num(p.altitudeFt) ??
+            num(get(raw,'lastState.altitude')) ?? num(get(raw,'lastState.location.alt')),
+          speed:num(p.groundSpeed) ?? num(p.groundspeed) ?? num(p.gs) ?? num(get(p,'speed.gs')) ??
+            num(get(raw,'lastState.speed.gs')) ?? num(get(raw,'lastState.groundSpeed')) ??
+            num(get(raw,'lastState.gs')) ?? num(p.speed)};
       }
     }
     return null;
@@ -2161,9 +2182,10 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
     if(embedded)return embedded;
     const icao=(kind==='dep'?f.dep:f.arr).toUpperCase();
     const item=airportIndex?.[icao];
-    if(!item)return null;
-    const lat=num(item.lat), lon=num(item.lon);
-    return lat!==null && lon!==null && lat>=-90 && lat<=90 && lon>=-180 && lon<=180 ? {lat,lon} : null;
+    const lat=num(item?.lat), lon=num(item?.lon);
+    if(lat!==null && lon!==null && lat>=-90 && lat<=90 && lon>=-180 && lon<=180)return {lat,lon};
+    const remembered=cardAirportMemory.get(f.id)?.[kind];
+    return remembered?.icao===icao?remembered.position:null;
   }
   // Base pública por ICAO. É consultada uma única vez por visita, não a cada 60 segundos.
   // O voo e sua posição continuam funcionando mesmo que a base de aeroportos não carregue.
@@ -2228,6 +2250,85 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
     const cached=detailCache.get(id);
     return cached && cached.expires>Date.now()?cached.value:null;
   }
+  // V7.6.54 — Mantém os campos válidos do mesmo voo por até três minutos.
+  // A retenção visual não prolonga o cache de rede nem impede a renovação.
+  function detailNeedsRefresh(id){
+    const cached=detailCache.get(id);
+    return !cached||cached.expires<=Date.now()||
+      (!cached.value?.error&&cached.expires-Date.now()<=DETAIL_REFRESH_AHEAD_MS);
+  }
+  function newskySummaryTelemetry(f){
+    return {altitude:num(f?.position?.altitude),speed:num(f?.position?.speed)??num(f?.etaGroundSpeed)};
+  }
+  function rememberCardTelemetry(f,values,receivedAt,timestamp){
+    if(!f?.newskyId||f.sourceStale)return;
+    const saved=cardTelemetryMemory.get(f.id)||{};
+    for(const field of ['altitude','speed']){
+      const value=num(values[field]);
+      if(value===null)continue;
+      const old=saved[field];
+      // Uma resposta de detalhe atrasada não substitui uma amostra mais nova.
+      if(old&&timestamp!=null&&old.timestamp!=null&&timestamp<old.timestamp)continue;
+      if(old&&timestamp!=null&&old.timestamp===timestamp&&old.value===value)continue;
+      if(old&&receivedAt<old.receivedAt)continue;
+      saved[field]={value,receivedAt,timestamp};
+    }
+    cardTelemetryMemory.set(f.id,saved);
+  }
+  function rememberSummaryCardData(f){
+    if(!f||f.sourceStale)return;
+    rememberCardTelemetry(f,newskySummaryTelemetry(f),f.etaObservedAt??Date.now(),f.telemetryTimestamp??null);
+  }
+  function rememberDetailCardData(f,detail,receivedAt){
+    const telemetry=detail?.telemetry;
+    if(telemetry){
+      rememberCardTelemetry(f,{altitude:telemetry.altitudeFt,speed:telemetry.groundSpeedKt},
+        receivedAt,phaseTimestamp(telemetry.timestamp));
+    }
+    // Aeroportos confirmados são dados estáveis; conserva-os para o mesmo voo/ICAO.
+    const saved=cardAirportMemory.get(f.id)||{};
+    for(const kind of ['dep','arr']){
+      const point=detail?.airports?.[kind]?.position;
+      if(pointValid(point)&&num(point.lat)!==null&&num(point.lon)!==null)
+        saved[kind]={icao:String(f[kind]||'').toUpperCase(),position:{lat:num(point.lat),lon:num(point.lon)}};
+    }
+    cardAirportMemory.set(f.id,saved);
+  }
+  function pruneCardMemory(){
+    const active=new Set(flights.map(f=>f.id));
+    for(const cache of [cardTelemetryMemory,cardAirportMemory,operationalCardRetryAfter]){
+      for(const id of cache.keys())if(!active.has(id))cache.delete(id);
+    }
+  }
+  function newskyCardTelemetry(f){
+    const summary=newskySummaryTelemetry(f),record=detailCache.get(f.id);
+    const detail=detailCached(f.id)?.telemetry,detailTime=phaseTimestamp(detail?.timestamp);
+    const briefTime=f.telemetryTimestamp;
+    const detailRecent=!!detail&&(briefTime==null||(detailTime!=null&&detailTime>=briefTime-10000));
+    const detailCompatible=!!detail&&(briefTime==null||detailTime==null||Math.abs(detailTime-briefTime)<=CARD_TELEMETRY_HOLD_MS);
+    const saved=cardTelemetryMemory.get(f.id)||{},now=Date.now();
+    function choose(field,detailField){
+      const brief=num(summary[field]),value=num(detail?.[detailField]);
+      if(value!==null&&detailRecent){
+        return {value,cached:false,timestamp:detailTime,age:Math.max(0,now-(record?.receivedAt??now))};
+      }
+      if(brief!==null){
+        return {value:brief,cached:false,timestamp:briefTime,age:Math.max(0,now-(f.etaObservedAt??now))};
+      }
+      if(value!==null&&detailCompatible){
+        return {value,cached:!detailRecent,
+          timestamp:detailTime,age:Math.max(0,now-(record?.receivedAt??now))};
+      }
+      const last=saved[field];
+      if(last&&now-last.receivedAt<=CARD_TELEMETRY_HOLD_MS&&
+        (briefTime==null||last.timestamp==null||Math.abs(briefTime-last.timestamp)<=CARD_TELEMETRY_HOLD_MS))
+        return {value:last.value,cached:true,timestamp:last.timestamp,age:Math.max(0,now-last.receivedAt)};
+      return {value:null,cached:false,timestamp:null,age:Infinity};
+    }
+    const altitude=choose('altitude','altitudeFt'),speed=choose('speed','groundSpeedKt');
+    return {altitude:altitude.value,speed:speed.value,altitudeCached:altitude.cached,speedCached:speed.cached,
+      speedTimestamp:speed.timestamp,speedAgeMs:speed.age};
+  }
   // V7.4.7 — Mede a projeção da posição NewSky no arco origem-destino.
   // É uma estimativa geométrica; não representa distância real percorrida nem
   // percentual oficial do SimBrief. Reaproveita as coordenadas existentes.
@@ -2275,12 +2376,13 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
     if(!validPoint(destination))return null;
     // Preferência pela GS da mesma amostra da posição atual. O detalhe
     // é fallback quando a lista não fornece GS; não usa detalhe sabidamente antigo.
-    let gs=num(f.position.speed) ?? num(f.etaGroundSpeed);
+    let gs=num(f.position.speed) ?? num(f.etaGroundSpeed),cachedSpeed=false;
     if(gs===null){
-      const telemetry=detail?.telemetry;
-      const briefTime=f.telemetryTimestamp,detailTime=phaseTimestamp(telemetry?.timestamp);
-      if(briefTime!=null && detailTime!=null && Math.abs(detailTime-briefTime)>120000)return null;
-      gs=num(telemetry?.groundSpeedKt);
+      const telemetry=newskyCardTelemetry(f);
+      const briefTime=f.telemetryTimestamp,detailTime=telemetry.speedTimestamp;
+      if(briefTime!=null&&detailTime!=null&&Math.abs(detailTime-briefTime)>CARD_ETA_GS_MAX_AGE_MS)return null;
+      if(telemetry.speedCached&&telemetry.speedAgeMs>CARD_ETA_GS_MAX_AGE_MS)return null;
+      gs=num(telemetry.speed);cachedSpeed=telemetry.speedCached;
     }
     if(gs===null || gs<60)return null; // Evita ETA absurdo no solo/parado.
     const remainingNm=newskyAngularDistance(f.position,destination)*3440.065;
@@ -2291,14 +2393,14 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
     const arrival=new Date(observedAt+remainingNm/gs*3600000);
     if(!Number.isFinite(arrival.getTime()))return null;
     const iso=arrival.toISOString();
-    return {label:iso.slice(11,16)+'Z',date:iso.slice(0,10)};
+    return {label:iso.slice(11,16)+'Z',date:iso.slice(0,10),cachedSpeed};
   }
   function newskyProgressPresentation(f){
     const percent=newskyFlightProgress(f);
     if(percent===null)return null;
     const eta=newskyFlightEta(f);
-    const value=(eta?.label||'--:--Z')+' - '+percent+'%';
-    const etaText=eta?'ETA: '+eta.label+' ('+eta.date+' UTC) · distância direta restante / velocidade solo atual':
+    const value=(eta?.label||'--:--Z')+(eta?.cachedSpeed?'*':'')+' - '+percent+'%';
+    const etaText=eta?'ETA: '+eta.label+' ('+eta.date+' UTC) · distância direta restante / '+(eta.cachedSpeed?'última velocidade solo válida em cache (*)':'velocidade solo atual'):
       'ETA indisponível · sem telemetria de voo suficiente ou atualizada';
     return {percent,value,etaText,ariaSuffix:'; progresso estimado: '+percent+'%; ETA: '+(eta?.label||'indisponível')};
   }
@@ -2394,9 +2496,13 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
           path:Array.isArray(json.path)?json.path:[]};
         recordHealth('DETAILS',null,Date.now()-started);
         detailFailures[f.id]=null;
-        detailCache.set(f.id,{value:detail,expires:Date.now()+DETAIL_TTL_MS});
+        const receivedAt=Date.now();
+        detailCache.set(f.id,{value:detail,receivedAt,expires:receivedAt+DETAIL_TTL_MS});
         const liveFlight=flights.find(item=>item.id===f.id);
-        if(liveFlight){updateFlightPhase(liveFlight);updateFlightPhaseCards(liveFlight.id);}
+        if(liveFlight){
+          rememberDetailCardData(liveFlight,detail,receivedAt);
+          updateFlightPhase(liveFlight);updateFlightPhaseCards(liveFlight.id);
+        }
         return detail;
       }catch(error){
         detailFailures[f.id]=error.name==='AbortError'?'Tempo limite da consulta detalhada.':String(error.message||error);
@@ -2593,14 +2699,14 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
     return x===null?'—':x.toLocaleString('pt-BR',{maximumFractionDigits:digits,minimumFractionDigits:digits});
   }
   function renderTelemetry(f,detail){
-    const p=detail?.telemetry || {};
+    const p=detail?.telemetry || {},card=newskyCardTelemetry(f);
     const items=[
-      ['ALTITUDE',p.altitudeFt,'ft',0],['GROUND SPEED',p.groundSpeedKt,'kt',0],
+      ['ALTITUDE',card.altitude,'ft',0,card.altitudeCached],['GROUND SPEED',card.speed,'kt',0,card.speedCached],
       ['IAS',p.indicatedSpeedKt,'kt',0],['TAS',p.trueSpeedKt,'kt',0],
       ['VERTICAL SPEED',p.verticalSpeedFpm,'ft/min',0],['HEADING',p.heading??f.position?.heading,'°',0]
     ];
-    el('telemetry-grid').innerHTML=items.map(([name,value,unit,digits])=>
-      `<div class="telemetry-cell"><small>${safe(name)}</small><strong>${textNumber(value,digits)}${value===null||value===undefined?'':' '+safe(unit)}</strong></div>`).join('');
+    el('telemetry-grid').innerHTML=items.map(([name,value,unit,digits,cached])=>
+      `<div class="telemetry-cell"><small>${safe(name)}</small><strong${cached?' title="* Último valor válido em cache; aguardando atualização."':''}>${textNumber(value,digits)}${value===null||value===undefined?'':' '+safe(unit)}${cached?'*':''}</strong></div>`).join('');
   }
   function showSelectedPanel(f){
     if(pinnedFlightId!==f.id)return;
@@ -2734,8 +2840,9 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
     const detailTime=phaseTimestamp(detail?.timestamp);
     // Não misturar altitude antiga do detalhe com posição mais recente do feed.
     const useDetail=!!detail && (briefTime===null || (detailTime!==null&&detailTime>=briefTime-10000));
-    const altitude=num(useDetail?(detail.altitudeFt??f.position?.altitude):f.position?.altitude);
-    const speed=num(useDetail?(detail.groundSpeedKt??f.position?.speed):f.position?.speed);
+    const summary=newskySummaryTelemetry(f);
+    const altitude=useDetail?(num(detail.altitudeFt)??summary.altitude):summary.altitude;
+    const speed=useDetail?(num(detail.groundSpeedKt)??summary.speed):summary.speed;
     const vs=num(useDetail?(detail.verticalSpeedFpm??f.verticalSpeedFpm):f.verticalSpeedFpm);
     const agl=num(useDetail?(detail.aglFt??f.aglFt):f.aglFt);
     const timestamp=useDetail?(detailTime??briefTime):briefTime;
@@ -2773,8 +2880,17 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
     const official=f.operationalStatus?.key;
     if(official==='closed'||official==='landed')return null;
     const obs=phaseReadTelemetry(f);
-    if(obs.altitude===null||obs.speed===null)return null;
     let state=flightPhaseMemory.get(f.id);
+    if(obs.altitude===null||obs.speed===null){
+      // Não insere amostra sintética no motor de fases durante uma lacuna.
+      const last=state?.samples?.[state.samples.length-1];
+      const compatible=last&&(obs.altitude===null||Math.abs(obs.altitude-last.altitude)<=1000)&&
+        (obs.speed===null||Math.abs(obs.speed-last.speed)<=60);
+      if(state?.phase&&compatible&&Date.now()-last.receivedAt<=CARD_TELEMETRY_HOLD_MS)
+        return {...state.phase,label:state.phase.label+'*',source:'volar-cache',
+          reason:'Última fase estimada válida; aguardando telemetria complementar'};
+      return null;
+    }
     if(!state){
       state={samples:[],phase:null,airborne:false,hadCruise:false,hadClimb:false,
         maxAltitude:null,firstAltitude:null,lastTouched:Date.now()};
@@ -2868,6 +2984,7 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
   function flightPhaseTitle(f){
     const shown=flightDisplayStatus(f),official=f?.operationalStatus?.label||'Em andamento';
     return f?.sourceStale?'Última posição conhecida; fase não recalculada em cache':
+      shown.source==='volar-cache'?`* ${shown.reason}. Status NewSky: ${official}.`:
       shown.source==='volar'?`Fase estimada pela Volar. ${shown.reason}. Status NewSky: ${official}.`:
       shown.source==='telemetry'?`${shown.reason}. Status NewSky: ${official}.`:
       `Status informado pelo NewSky: ${official}. Fase Volar aguardando dados válidos.`;
@@ -3149,6 +3266,7 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
   const WIND_MAX_ZOOM=10,WIND_STORAGE='volar:wind:v1',WIND_USAGE_STORAGE='volar:wind:usage:v1';
   const WIND_ATTRIBUTION='Ventos: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> (modelo)';
   let windLevel='surface',windLayer=null,windTimer=null,windRequest=null,windGeneration=0;
+  let windLevelUpdating=false;
   let windRetryAt=0,windFault='',windAttributed=false,windCacheLoaded=false;
   const windCache=new Map();
   let windUsage={day:'',points:0,nextAt:0};
@@ -3274,16 +3392,31 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
     const speed=Math.round(value.speed);
     const color=windColor(speed),angle=(value.direction+180)%360;
     // Ângulo meteorológico é DE onde vem; a seta aponta PARA onde sopra.
-    return L.divIcon({className:'vlo-wind-icon',iconSize:[50,42],iconAnchor:[25,21],
+    // Norte em notação aeronáutica: 360°. Calmo não tem direção.
+    const direction=String(Math.round(value.direction)%360||360).padStart(3,'0');
+    const label=value.calm?'CALMO/0kt':direction+'°/'+speed+'kt';
+    return L.divIcon({className:'vlo-wind-icon',iconSize:[76,42],iconAnchor:[38,21],
       html:'<span class="vlo-wind-vector" style="--wind-color:'+color+'">'+
         '<span class="vlo-wind-arrow'+(value.calm?' calm':'')+'" style="transform:rotate('+angle+'deg)">'+(value.calm?'●':'↑')+'</span>'+
-        '<span class="vlo-wind-speed">'+speed+'</span></span>'});
+        '<span class="vlo-wind-speed">'+label+'</span></span>'});
   }
   function windStamp(time){
     const iso=new Date(time*1000).toISOString();
     return iso.slice(8,10)+'/'+iso.slice(5,7)+' '+iso.slice(11,16)+'Z';
   }
+  // Só anuncia a troca enquanto o nível solicitado estiver em processamento.
+  // Respostas completas, parciais, falhas e desativação encerram o aviso;
+  // o status meteorológico existente continua explicando qualquer limitação.
+  function windSetLevelUpdating(active){
+    windLevelUpdating=Boolean(active&&windEnabled());
+    const message=windLevelUpdating?'Atualizando nível: '+WIND_LEVELS[windLevel].label+'…':'';
+    for(const node of document.querySelectorAll('[data-vlo-wind-level-update]')){
+      node.hidden=!windLevelUpdating;
+      if(node.textContent!==message)node.textContent=message;
+    }
+  }
   function windStatus(message,state='ready',short=''){
+    if(state!=='loading'&&windLevelUpdating)windSetLevelUpdating(false);
     for(const node of document.querySelectorAll('[data-vlo-wind-status]')){
       if(node.textContent!==message)node.textContent=message;
       node.dataset.state=state;
@@ -3414,7 +3547,8 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
     for(const select of document.querySelectorAll('[data-vlo-wind-level]'))select.addEventListener('change',event=>{
       const next=event.target.value;
       if(!Object.prototype.hasOwnProperty.call(WIND_LEVELS,next))return;
-      windLevel=next;windSyncControls();windQueue(0);
+      if(next===windLevel)return;
+      windLevel=next;windSyncControls();windSetLevelUpdating(true);windQueue(0);
     });
     map.on('moveend zoomend resize',()=>{if(windEnabled())windQueue(350);});
     document.addEventListener('visibilitychange',()=>{
@@ -4695,8 +4829,9 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
     const v=detailCached(f.id),t=v?.telemetry||{},pos=f.position||{};
     const company=f.airline==='VAX'?'VAX':'VVX';
     const companyName=company==='VAX'?'Volar Virtual Academy':'Volar Virtual Airlines';
-    const altitude=sidebarValue(t.altitudeFt??pos.altitude,'ft');
-    const gs=sidebarValue(t.groundSpeedKt??pos.speed,'kt');
+    const card=newskyCardTelemetry(f);
+    const altitude=sidebarValue(card.altitude,'ft')+(card.altitudeCached?'*':'');
+    const gs=sidebarValue(card.speed,'kt')+(card.speedCached?'*':'');
     const ias=sidebarValue(t.indicatedSpeedKt,'kt');
     const tas=sidebarValue(t.trueSpeedKt,'kt');
     const vs=sidebarValue(t.verticalSpeedFpm,'ft/min');
@@ -4733,7 +4868,7 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
         `data-ofp-flight-id="${safe(f.newskyId)}" data-ofp-airline="${safe(f.airline)}" `+
         `data-ofp-departure="${safe(f.dep)}" data-ofp-destination="${safe(f.arr)}" `+
         `data-ofp-callsign="${safe(f.callsign)}"><i class="fas fa-file-alt" aria-hidden="true"></i> Consultar OFP</button></div>`:'')+
-      `<p class="vlo-ts-source">${f.sourceStale?'Dados NewSky da última consulta válida, temporariamente desatualizados.':'Fonte: NewSky · dados sujeitos à disponibilidade da telemetria registrada.'}</p>`;
+      `<p class="vlo-ts-source">${f.sourceStale?'Dados NewSky da última consulta válida, temporariamente desatualizados.':'Fonte: NewSky · dados sujeitos à disponibilidade da telemetria registrada.'}${card.altitudeCached||card.speedCached?' · * Último valor válido em cache.':''}</p>`;
   }
   function sidebarHtmlForIvao(p){
     const company=ivaoFlightKind(p)==='vax'?'VAX':'VVX';
@@ -4830,9 +4965,7 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
   function fullscreenCardFlightTelemetry(entry){
     if(entry.source==='ivao')return {altitude:entry.pilot?.altitude,speed:entry.pilot?.speed};
     const f=entry.flight;
-    const detail=detailCached(f.id)?.telemetry;
-    return {altitude:detail?.altitudeFt ?? f.position?.altitude ?? null,
-      speed:detail?.groundSpeedKt ?? f.position?.speed ?? null};
+    return newskyCardTelemetry(f);
   }
   function fullscreenCardAltitude(value){
     const altitude=num(value);
@@ -4843,46 +4976,10 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
       sidebarValue(altitude,'ft');
   }
 
-  // Os voos NewSky nem sempre trazem altitude/GS no endpoint resumido.
-  // Só quando necessário, a tela cheia reutiliza /api/operacoes-detalhe,
-  // que já atende ao painel esquerdo. No máximo duas consultas em paralelo.
-  const fullscreenCardDetailQueue=[];
-  const fullscreenCardDetailIds=new Set();
-  let fullscreenCardDetailActive=0;
-  const FULLSCREEN_CARD_DETAIL_CONCURRENCY=2;
-  function drainFullscreenCardDetailQueue(){
-    while(isFullscreenRadar() && fullscreenCardDetailActive<FULLSCREEN_CARD_DETAIL_CONCURRENCY &&
-      fullscreenCardDetailQueue.length){
-      const f=fullscreenCardDetailQueue.shift();
-      if(detailCached(f.id)){
-        fullscreenCardDetailIds.delete(f.id);
-        continue;
-      }
-      fullscreenCardDetailActive++;
-      void fetchDetails(f).catch(error=>{
-        console.warn('[Volar Fullscreen Cards] Consulta de telemetria indisponível:',error);
-      }).finally(()=>{
-        fullscreenCardDetailActive--;
-        fullscreenCardDetailIds.delete(f.id);
-        if(isFullscreenRadar())updateFullscreenFlightCards();
-        drainFullscreenCardDetailQueue();
-      });
-    }
-  }
+  // V7.6.54 — Uma única fila de detalhes para a lista normal e a tela cheia.
   function requestFullscreenCardDetails(entries){
     if(!isFullscreenRadar())return;
-    for(const entry of entries){
-      if(entry.source!=='newsky')continue;
-      const f=entry.flight;
-      if(!/^[a-f0-9]{24}$/i.test(f.newskyId))continue;
-      const data=fullscreenCardFlightTelemetry(entry);
-      if(num(data.altitude)!==null && num(data.speed)!==null)continue;
-      // O cache existente evita chamadas repetidas, inclusive em erros temporários.
-      if(detailCached(f.id)||fullscreenCardDetailIds.has(f.id)||detailPending.has(f.id))continue;
-      fullscreenCardDetailIds.add(f.id);
-      fullscreenCardDetailQueue.push(f);
-    }
-    drainFullscreenCardDetailQueue();
+    requestOperationalCardDetails(entries.filter(entry=>entry.source==='newsky').map(entry=>entry.flight));
   }
 
   /* V7.4.6 — Identificação da rede única para cards normal/fullscreen.
@@ -5188,8 +5285,8 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
     const ivaoMain='Piloto conectado à IVAO';
     const ivaoSub=ivaoExclusivityConfirmed?'Sem voo ativo no NewSky':'Consulta NewSky indisponível';
     const telemetry=fullscreenCardFlightTelemetry(entry);
-    const alt=fullscreenCardAltitude(telemetry.altitude);
-    const speed=sidebarValue(telemetry.speed,'kt');
+    const formatted=formatCardTelemetry(telemetry);
+    const alt=formatted.altitude,speed=formatted.speed;
     const operationalStatus=entry.source==='newsky'?flightDisplayStatus(f):null;
     const active=entry.source==='newsky'?pinnedFlightId===f.id:
       !!ivaoSelected&&entry.key==='ivao:'+flightCallsignKey(ivaoSelected.callsign);
@@ -5218,7 +5315,7 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
       `<span class="vlo-fc-status-row">`+
         (operationalStatus?`<span class="vlo-fc-status status-${safe(operationalStatus.key)}" title="${safe(flightPhaseTitle(f))}">${safe(operationalStatus.label)}</span>`:
           entry.source==='ivao'?'<span class="vlo-fc-status status-ivao">Online na IVAO</span>':'')+
-        `<span class="vlo-fc-telemetry">${safe(alt)} · ${safe(speed)}</span></span>`+
+        `<span class="vlo-fc-telemetry" title="${safe(formatted.note)}">${safe(alt)} · ${safe(speed)}</span></span>`+
       (entry.source==='newsky'
         ? `<span class="vlo-card-progress-slot"${progressMarkup?'':' hidden'}>${progressMarkup}</span>`
         : '');
@@ -5479,64 +5576,86 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
 
   /* V7.3.2 — Telemetria nos cards normais de "Voos em andamento".
      Reutiliza os mesmos valores e formatos dos cards fullscreen. */
+  function formatCardTelemetry(data){
+    const altitude=fullscreenCardAltitude(data.altitude)+(data.altitudeCached?'*':'');
+    const speed=sidebarValue(data.speed,'kt')+(data.speedCached?'*':'');
+    const note=data.altitudeCached||data.speedCached?'* Último valor válido em cache; aguardando atualização.':'Altitude e velocidade solo';
+    return {altitude,speed,text:altitude+' · '+speed,note};
+  }
   function operationalCardTelemetry(f){
-    const data=fullscreenCardFlightTelemetry({source:'newsky',flight:f});
-    const altitude=fullscreenCardAltitude(data.altitude);
-    const speed=sidebarValue(data.speed,'kt');
-    return {altitude,speed,text:altitude+' · '+speed};
+    return formatCardTelemetry(fullscreenCardFlightTelemetry({source:'newsky',flight:f}));
   }
   function updateOperationalCardTelemetry(flightId){
     const f=flights.find(item=>item.id===flightId);
-    const list=el('flight-list');
-    if(!f||!list)return;
+    if(!f)return;
     const telemetry=operationalCardTelemetry(f);
-    for(const card of list.querySelectorAll('.flight[data-flight-id]')){
-      if(card.dataset.flightId!==flightId)continue;
-      const target=card.querySelector('.flight-card-telemetry');
-      if(!target)continue;
-      target.textContent=telemetry.text;
-      target.setAttribute('aria-label','Altitude '+telemetry.altitude+'; velocidade solo '+telemetry.speed);
+    for(const [id,attr,key,selector] of [
+      ['flight-list','data-flight-id',flightId,'.flight-card-telemetry'],
+      ['vlo-fc-list','data-flight-key','newsky:'+flightId,'.vlo-fc-telemetry']
+    ]){
+      const list=el(id);
+      if(!list)continue;
+      for(const card of list.querySelectorAll('.flight, .vlo-fc-card')){
+        if(card.getAttribute(attr)!==key)continue;
+        const target=card.querySelector(selector);
+        if(!target)continue;
+        target.textContent=telemetry.text;target.title=telemetry.note;
+        target.setAttribute('aria-label','Altitude '+telemetry.altitude+'; velocidade solo '+telemetry.speed+'; '+telemetry.note);
+        if(id==='vlo-fc-list'){
+          const label=card.getAttribute('aria-label')||'';
+          card.setAttribute('aria-label',label.replace(/altitude [^,]+, velocidade solo [^.]+\./,
+            'altitude '+telemetry.altitude+', velocidade solo '+telemetry.speed+'.'));
+        }
+      }
     }
   }
-  // Consulta complementar somente quando o resumo do NewSky é insuficiente.
-  // Usa /api/operacoes-detalhe já existente, com concorrência limitada,
-  // respeitando cache e evitando requisições desnecessárias.
+  // Consulta complementar automática mesmo quando o card está usando cache
+  // visual: a decisão é feita a partir do RESUMO atual, não do valor retido.
   const operationalCardDetailQueue=[];
   const operationalCardDetailQueued=new Set();
   const operationalCardRetryAfter=new Map();
   let operationalCardDetailActive=0;
   const OPERATIONAL_CARD_DETAIL_CONCURRENCY=2;
-  const OPERATIONAL_CARD_DETAIL_COOLDOWN_MS=90000;
+  const OPERATIONAL_CARD_DETAIL_COOLDOWN_MS=45000;
+  const OPERATIONAL_CARD_DETAIL_ERROR_BACKOFF_MS=90000;
+  function needsOperationalCardDetail(f){
+    const summary=newskySummaryTelemetry(f);
+    return summary.altitude===null||summary.speed===null||
+      (!!f.position&&!!(airportIndex||airportError)&&
+       (!pointValid(airportOf(f,'dep'))||!pointValid(airportOf(f,'arr'))));
+  }
   function drainOperationalCardDetailQueue(){
-    while(operationalCardDetailActive<OPERATIONAL_CARD_DETAIL_CONCURRENCY && operationalCardDetailQueue.length){
-      const flight=operationalCardDetailQueue.shift();
-      if(!flights.some(f=>f.id===flight.id) || detailCached(flight.id)){
-        operationalCardDetailQueued.delete(flight.id);
-        updateOperationalCardTelemetry(flight.id);
+    while(operationalCardDetailActive<OPERATIONAL_CARD_DETAIL_CONCURRENCY&&operationalCardDetailQueue.length){
+      const queued=operationalCardDetailQueue.shift(),flight=flights.find(f=>f.id===queued.id);
+      if(!flight||flight.sourceStale||!needsOperationalCardDetail(flight)||
+        !detailNeedsRefresh(flight.id)||detailPending.has(flight.id)||
+        Date.now()<(operationalCardRetryAfter.get(flight.id)||0)){
+        operationalCardDetailQueued.delete(queued.id);
         continue;
       }
-      // fetchDetails já deduplica com a seleção do mapa e cards fullscreen.
       operationalCardDetailActive++;
       operationalCardRetryAfter.set(flight.id,Date.now()+OPERATIONAL_CARD_DETAIL_COOLDOWN_MS);
-      void fetchDetails(flight).catch(error=>{
+      // Renova também quando a validade restante for inferior a 15s.
+      // fetchDetails deduplica as consultas de seleção do mesmo voo.
+      void fetchDetails(flight,true).then(result=>{
+        if(result?.error)operationalCardRetryAfter.set(flight.id,Date.now()+OPERATIONAL_CARD_DETAIL_ERROR_BACKOFF_MS);
+      }).catch(error=>{
+        operationalCardRetryAfter.set(flight.id,Date.now()+OPERATIONAL_CARD_DETAIL_ERROR_BACKOFF_MS);
         console.warn('[Volar Operational Cards] Telemetria indisponível:',error);
       }).finally(()=>{
         operationalCardDetailActive--;
         operationalCardDetailQueued.delete(flight.id);
-        updateOperationalCardTelemetry(flight.id);
         drainOperationalCardDetailQueue();
       });
     }
   }
-  function requestOperationalCardDetails(){
-    for(const f of visibleFlights()){
-      if(!/^[a-f0-9]{24}$/i.test(f.newskyId))continue;
-      const telemetry=fullscreenCardFlightTelemetry({source:'newsky',flight:f});
-      if(num(telemetry.altitude)!==null && num(telemetry.speed)!==null)continue;
-      if(detailCached(f.id)||detailPending.has(f.id)||operationalCardDetailQueued.has(f.id))continue;
+  function requestOperationalCardDetails(entries=visibleFlights()){
+    for(const f of entries){
+      if(!f||f.sourceStale||! /^[a-f0-9]{24}$/i.test(f.newskyId))continue;
+      if(!needsOperationalCardDetail(f)||!detailNeedsRefresh(f.id)||
+        detailPending.has(f.id)||operationalCardDetailQueued.has(f.id))continue;
       if(Date.now()<(operationalCardRetryAfter.get(f.id)||0))continue;
-      operationalCardDetailQueued.add(f.id);
-      operationalCardDetailQueue.push(f);
+      operationalCardDetailQueued.add(f.id);operationalCardDetailQueue.push(f);
     }
     drainOperationalCardDetailQueue();
   }
@@ -5592,7 +5711,7 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
             : '')+
         `</span>`+
         `<span class="flight-status-block"><span class="flight-status-active status-${safe(flightPhase.key)}" title="${safe(flightPhaseTitle(f))}">${safe(flightPhase.label)}</span>`+
-        `<span class="flight-card-telemetry" aria-label="Altitude ${safe(cardTelemetry.altitude)}; velocidade solo ${safe(cardTelemetry.speed)}">${safe(cardTelemetry.text)}</span></span>`+
+        `<span class="flight-card-telemetry" title="${safe(cardTelemetry.note)}" aria-label="Altitude ${safe(cardTelemetry.altitude)}; velocidade solo ${safe(cardTelemetry.speed)}; ${safe(cardTelemetry.note)}">${safe(cardTelemetry.text)}</span></span>`+
       `</div>`+
       
       `<span class="flight-position ${f.position?'':'missing'}">`+
@@ -5724,6 +5843,8 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
       const voosVVX=newskyRowsForDisplay(vvx);
       const voosVAX=newskyRowsForDisplay(vax);
       flights=voosVVX.concat(voosVAX);
+      pruneCardMemory();
+      for(const f of flights)rememberSummaryCardData(f);
       refreshFlightPhases();
       // Em caso de erro em uma VA, as operações da outra continuam disponíveis.
       el('stat-all').textContent=flights.length;
@@ -5733,7 +5854,7 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
       if(flights.some(f=>f.position && (!f.depPosition || !f.arrPosition)))void loadAirports();
       redraw(false);
       const pinned=flights.find(f=>f.id===pinnedFlightId);
-      if(pinned){showSelectedPanel(pinned);fetchDetails(pinned);}
+      if(pinned){showSelectedPanel(pinned);if(!pinned.sourceStale)fetchDetails(pinned,detailNeedsRefresh(pinned.id));}
       else if(pinnedFlightId){pinnedFlightId=null;el('selected-panel').hidden=true;}
       const timestamp=new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
       const staleCompanies=[vvx,vax].filter(r=>r.error&&newskySnapshots[r.airline].lastSuccess&&
