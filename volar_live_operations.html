@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- V7.6.49 — Flight ETA Intelligence: ETA UTC em todas as barras existentes; sem novas consultas. -->
 <!-- V7.6.45 — Weather Point Intelligence: consulta meteorológica pontual sob demanda, sincronizada em tela normal e cheia; base V7.6.44 preservada. -->
 <!-- V7.6.44 — Map Height Fit: corrige a área vazia inferior do radar normal; meteorologia e fullscreen V7.6.43 preservados. -->
 <!-- V7.6.43 — Weather Intelligence: radar meteorológico observado, normal e fullscreen sincronizados. Base V7.6.42 preservada. -->
@@ -1209,6 +1210,8 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
 .vlo .vlo-card-progress-fill.vax{background:#b58cff}
 .vlo .vlo-fc-card .vlo-card-progress{margin-top:8px;padding-top:7px}
 .vlo .vlo-fc-card .vlo-card-progress-head{font-size:9px}
+/* ETA e percentual ficam unidos, inclusive nos cards compactos. */
+.vlo .vlo-flight-progress-head strong,.vlo .vlo-card-progress-head strong{white-space:nowrap;flex-shrink:0}
 @media(prefers-reduced-motion:reduce){.vlo .vlo-card-progress-fill{transition:none}}
   /* V7.5.0 — Identificação visual das fases calculadas pela Volar.
      Não altera badges IVAO-only, identidade da rede ou estado de cache. */
@@ -2190,17 +2193,63 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
     const along=Math.atan2(Math.sin(traveled)*Math.cos(offset),Math.cos(traveled));
     return Math.round(Math.max(0,Math.min(100,100*along/total)));
   }
-  function newskyFlightProgressHtml(f){
+  // V7.6.49 — ETA geográfico UTC, usando somente posição e GS do próprio
+  // voo NewSky. Distância ortodrômica restante (NM) / GS (kt) = horas.
+  // Não usa o percentual como distância restante nem o fuso local do navegador.
+  function newskyFlightEta(f){
+    const validPoint=p=>pointValid(p)&&num(p.lat)!==null&&num(p.lon)!==null;
+    if(!f || f.sourceStale || !validPoint(f.position))return null;
+    const official=f.operationalStatus?.key,phase=f.phaseStatus?.key;
+    if(['landed','closed'].includes(official) ||
+       ['preparation','taxi','landed','closed','stale'].includes(phase))return null;
+    const detail=detailCached(f.id);
+    const destination=validPoint(detail?.airports?.arr?.position)?
+      detail.airports.arr.position:airportOf(f,'arr');
+    if(!validPoint(destination))return null;
+    // Preferência pela GS da mesma amostra da posição atual. O detalhe
+    // é fallback quando a lista não fornece GS; não usa detalhe sabidamente antigo.
+    let gs=num(f.position.speed) ?? num(f.etaGroundSpeed);
+    if(gs===null){
+      const telemetry=detail?.telemetry;
+      const briefTime=f.telemetryTimestamp,detailTime=phaseTimestamp(telemetry?.timestamp);
+      if(briefTime!=null && detailTime!=null && Math.abs(detailTime-briefTime)>120000)return null;
+      gs=num(telemetry?.groundSpeedKt);
+    }
+    if(gs===null || gs<60)return null; // Evita ETA absurdo no solo/parado.
+    const remainingNm=newskyAngularDistance(f.position,destination)*3440.065;
+    if(!Number.isFinite(remainingNm) || remainingNm<0)return null;
+    // Âncora da consulta válida, comum a todos os cards/painéis e re-renderizações.
+    const observedAt=f.etaObservedAt;
+    if(!Number.isFinite(observedAt))return null;
+    const arrival=new Date(observedAt+remainingNm/gs*3600000);
+    if(!Number.isFinite(arrival.getTime()))return null;
+    const iso=arrival.toISOString();
+    return {label:iso.slice(11,16)+'Z',date:iso.slice(0,10)};
+  }
+  function newskyProgressPresentation(f){
     const percent=newskyFlightProgress(f);
-    if(percent===null)return ''; // Sem posição/coordenadas: nenhuma barra fictícia.
+    if(percent===null)return null;
+    const eta=newskyFlightEta(f);
+    const value=(eta?.label||'--:--Z')+' - '+percent+'%';
+    const etaText=eta?'ETA: '+eta.label+' ('+eta.date+' UTC) · distância direta restante / velocidade solo atual':
+      'ETA indisponível · sem telemetria de voo suficiente ou atualizada';
+    return {percent,value,etaText,ariaSuffix:'; progresso estimado: '+percent+'%; ETA: '+(eta?.label||'indisponível')};
+  }
+  function newskyProgressHeadValue(progress){
+    return `<strong class="notranslate" translate="no" title="${safe(progress.etaText)}">${safe(progress.value)}</strong>`;
+  }
+  function newskyFlightProgressHtml(f){
+    const progress=newskyProgressPresentation(f);
+    if(!progress)return ''; // Sem posição/coordenadas: nenhuma barra fictícia.
+    const {percent}=progress;
     const company=f.airline==='VAX'?'vax':'vvx';
     const note=f.sourceStale?'Última posição NewSky conhecida · estimativa geográfica':
       'Estimativa geográfica com a posição NewSky';
     return `<div class="vlo-flight-progress">`+
-      `<div class="vlo-flight-progress-head"><span>PROGRESSO ESTIMADO DO VOO</span><strong>${percent}%</strong></div>`+
+      `<div class="vlo-flight-progress-head"><span>PROGRESSO ESTIMADO DO VOO</span>${newskyProgressHeadValue(progress)}</div>`+
       `<div class="vlo-flight-progress-track" role="progressbar" aria-label="Progresso geográfico estimado do voo" `+
         `aria-valuemin="0" aria-valuemax="100" aria-valuenow="${percent}" `+
-        `aria-valuetext="${percent}% estimado entre origem e destino">`+
+        `aria-valuetext="${safe(percent+'% estimado entre origem e destino · '+progress.etaText)}">`+
         `<span class="vlo-flight-progress-fill ${company}" style="width:${percent}%"></span>`+
       `</div><span class="vlo-flight-progress-note">${note}</span></div>`;
   }
@@ -2208,16 +2257,17 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
   // V7.4.8 — Mesma origem do cálculo dos painéis, sem API adicional.
   // HTML curto para cards; não cria barra se faltarem coordenadas confiáveis.
   function newskyCardProgressHtml(f){
-    const percent=newskyFlightProgress(f);
-    if(percent===null)return '';
+    const progress=newskyProgressPresentation(f);
+    if(!progress)return '';
+    const {percent}=progress;
     const company=f.airline==='VAX'?'vax':'vvx';
     const note=f.sourceStale?'Estimativa da última posição NewSky conhecida':
       'Estimativa geográfica pela posição NewSky';
-    return `<span class="vlo-card-progress" title="${safe(note)}">`+
-      `<span class="vlo-card-progress-head"><span>PROGRESSO ESTIMADO</span><strong>${percent}%</strong></span>`+
+    return `<span class="vlo-card-progress" title="${safe(note+' · '+progress.etaText)}">`+
+      `<span class="vlo-card-progress-head"><span>PROGRESSO ESTIMADO</span>${newskyProgressHeadValue(progress)}</span>`+
       `<span class="vlo-card-progress-track" role="progressbar" aria-label="Progresso geográfico estimado do voo" `+
         `aria-valuemin="0" aria-valuemax="100" aria-valuenow="${percent}" `+
-        `aria-valuetext="${percent}% estimado entre origem e destino">`+
+        `aria-valuetext="${safe(percent+'% estimado entre origem e destino · '+progress.etaText)}">`+
         `<span class="vlo-card-progress-fill ${company}" style="width:${percent}%"></span>`+
       `</span></span>`;
   }
@@ -2226,7 +2276,7 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
   function updateNewskyCardProgress(f){
     if(!f)return;
     const html=newskyCardProgressHtml(f);
-    const percent=newskyFlightProgress(f);
+    const progress=newskyProgressPresentation(f);
     const selectors=[['flight-list','data-flight-id',f.id],
       ['vlo-fc-list','data-flight-key','newsky:'+f.id]];
     for(const [parentId,attr,value] of selectors){
@@ -2239,8 +2289,8 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
         slot.hidden=!html;
         slot.innerHTML=html;
         // O botão é a unidade de interação; inclui o progresso em seu nome acessível.
-        const base=card.getAttribute('aria-label')?.replace(/; progresso estimado: [0-9]+%/,'')||'';
-        card.setAttribute('aria-label',base+(percent===null?'':`; progresso estimado: ${percent}%`));
+        const base=card.getAttribute('aria-label')?.replace(/; progresso estimado: [0-9]+%(?:; ETA: (?:[0-9]{2}:[0-9]{2}Z|indisponível))?$/,'')||'';
+        card.setAttribute('aria-label',base+(progress?.ariaSuffix||''));
       }
     }
   }
@@ -2288,11 +2338,16 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
         return detailCache.get(f.id).value;
       }finally{clearTimeout(timer);detailPending.delete(f.id);
         updateOperationalCardTelemetry(f.id);
-        updateNewskyCardProgress(f);
-        updateFlightPhaseCards(f.id);
-        if(pinnedFlightId===f.id){
-          drawSelectedRoute();
-          showSelectedPanel(f);
+        // Uma resposta assíncrona pode chegar depois de um novo refresh do voo.
+        // Usa a amostra atual, nunca a referência antiga que iniciou a consulta.
+        const currentFlight=flights.find(item=>item.id===f.id);
+        if(currentFlight){
+          updateNewskyCardProgress(currentFlight);
+          updateFlightPhaseCards(currentFlight.id);
+          if(pinnedFlightId===currentFlight.id){
+            drawSelectedRoute();
+            showSelectedPanel(currentFlight);
+          }
         }
       }
     })();
@@ -2791,6 +2846,9 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
       newskyId:firstText(row?._id,row?.id),airline:va,callsign,
       operationalStatus:flightOperationalStatus(row),
       phaseStatus:null,
+      etaObservedAt:Date.now(),
+      // Fallback exclusivo do ETA; preserva a normalização de telemetria existente.
+      etaGroundSpeed:num(get(row,'lastState.speed.gs')) ?? num(get(row,'lastState.groundSpeed')) ?? num(get(row,'lastState.gs')),
       telemetryTimestamp:phaseTimestamp(row?.lastState?.timestamp ?? row?.lastState?.createdAt),
       verticalSpeedFpm:num(row?.lastState?.speed?.vs ?? row?.lastState?.vs),
       aglFt:num(row?.lastState?.location?.agl),
@@ -4802,8 +4860,8 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
         ? `<span class="vlo-card-progress-slot"${progressMarkup?'':' hidden'}>${progressMarkup}</span>`
         : '');
     if(entry.source==='newsky'){
-      const percent=newskyFlightProgress(f);
-      if(percent!==null)button.setAttribute('aria-label',button.getAttribute('aria-label')+`; progresso estimado: ${percent}%`);
+      const progress=newskyProgressPresentation(f);
+      if(progress)button.setAttribute('aria-label',button.getAttribute('aria-label')+progress.ariaSuffix);
     }
     button.addEventListener('click',event=>{event.stopPropagation();chooseFullscreenFlight(entry);});
     enhanceMetarCard(button,()=>chooseFullscreenFlight(entry));
@@ -5179,8 +5237,8 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
         `${f.sourceStale?(f.position?'Última posição conhecida · dados em cache':'Dados NewSky em cache · sem localização'):f.position?'Posição disponível · clique para localizar':'Posição indisponível · sem localização no mapa'}`+
       `</span>`+
       `<span class="vlo-card-progress-slot"${progressMarkup?'':' hidden'}>${progressMarkup}</span>`;
-    const percent=newskyFlightProgress(f);
-    if(percent!==null)button.setAttribute('aria-label',button.getAttribute('aria-label')+`; progresso estimado: ${percent}%`);
+    const progress=newskyProgressPresentation(f);
+    if(progress)button.setAttribute('aria-label',button.getAttribute('aria-label')+progress.ariaSuffix);
     button.addEventListener('click',()=>pinFlight(f));
     enhanceMetarCard(button,()=>pinFlight(f));
     return wrapCardWithOfp(button,f);
