@@ -1208,7 +1208,7 @@
   // V2.13.0 — VOLAR FLEET INTELLIGENCE. Os modelos, totais e médias
   // são calculados sobre o resultado já existente de /performance-v2.
   // Nenhum dado inventado ou consulta D1 adicional por aeronave.
-  const fleetView={metric:'flights',top:'10',order:'desc',focus:'all',trendMetric:'flights',trendYear:'all',trend:null,trendStatus:'idle',trendError:'',trendKey:'',controller:null,cache:new Map()};
+  const fleetView={metric:'flights',top:'10',order:'desc',focus:'all',trendMetric:'flights',trendYear:'all',bubbleRange:'all',trend:null,trendStatus:'idle',trendError:'',trendKey:'',controller:null,cache:new Map()};
   const fleetPalette=['#5bdadf','#a997ee','#e5bc78','#76b7ed','#6ed8b2','#d990b1','#83b5c0','#c5cb8b','#8f91d8','#b3a6a1'];
   const fleetMetrics={
     flights:{label:'Voos realizados',short:'Voos',value:r=>n(r.flights),format:v=>fmtInt.format(v)+' voos'},
@@ -1249,24 +1249,41 @@
       return `<section class="vpf2-fleet-extreme-pair"><h4>${esc(fleetMetrics[metric].label)}</h4><div class="vpf2-fleet-extreme-duo">${make('high',highest,x?.high,x?.max)}${make('low',lowest,x?.low,x?.min)}</div></section>`;
     }).join('')}</div><p class="vpf2-fleet-note">Ratings: o endpoint informa somente a média por modelo, sem o número de avaliações; os extremos de rating são descritivos, não uma classificação de excelência. Médias de tempo e distância usam o total disponível dividido pelos voos, podendo estar subestimadas quando existem medições ausentes.</p></section>`;
   }
-  function fleetPie(rows,metric,focus){
-    const totalAvailable=rows.map(r=>({name:r.model,value:Math.max(0,fleetValue(r,metric)||0)})).filter(r=>r.value>0).sort((a,b)=>b.value-a.value);
-    if(!totalAvailable.length)return `<p class="vpf2-fleet-empty">Sem dados positivos para essa distribuição.</p>`;
-    const overview=state.data?.overview||{};
-    const fromApi=['flights','hours','distance_nm'].includes(metric)?n(overview[metric]):0;
-    const sum=totalAvailable.reduce((a,r)=>a+r.value,0);
-    const outside=Math.max(0,fromApi-sum);
-    const top=totalAvailable.slice(0,8),rest=totalAvailable.slice(8).reduce((s,r)=>s+r.value,0);
-    if(rest+outside>0.05)top.push({name:'Outros / não detalhados',value:rest+outside,other:true});
-    const total=top.reduce((a,x)=>a+x.value,0);
-    const perimeter=2*Math.PI*69;let offset=0;
-    const arcs=top.map((r,i)=>{
-      const part=r.value/total*perimeter,at=offset;offset+=part;
-      const color=fleetPalette[i%fleetPalette.length],muted=focus!=='all'&&!r.other&&r.name!==focus;
-      return `<circle cx="100" cy="100" r="69" fill="none" stroke="${color}" stroke-width="24" stroke-dasharray="${part.toFixed(3)} ${(perimeter-part).toFixed(3)}" stroke-dashoffset="${(-at).toFixed(3)}" transform="rotate(-90 100 100)" opacity="${muted?'.37':'1'}"><title>${esc(r.name)} · ${esc(fleetFormat(metric,r.value))} · ${num(fleetRatio(r.value,total),1)}%</title></circle>`;
-    }).join('');
-    return `<div class="vpf2-fleet-pie-wrap"><svg class="vpf2-fleet-donut" viewBox="0 0 200 200" role="img" aria-label="Distribuição da frota por ${esc(fleetMetrics[metric].label)}"><circle cx="100" cy="100" r="69" fill="none" stroke="#243f56" stroke-width="24"/>${arcs}<text x="100" y="95" text-anchor="middle" class="vpf2-fleet-donut-title">${esc(fleetMetrics[metric].short)}</text><text x="100" y="117" text-anchor="middle" class="vpf2-fleet-donut-total">${fmtInt.format(Math.round(total))}</text></svg><div class="vpf2-fleet-donut-legend">${top.map((r,i)=>`<button type="button" class="vpf2-fleet-legend-row ${focus===r.name?'is-focused':''}" ${r.other?'disabled':'data-fleet-focus="'+esc(r.name)+'"'} title="${esc(r.name)}"><span class="vpf2-fleet-swatch" style="background:${fleetPalette[i%fleetPalette.length]}"></span><span>${esc(r.name)}</span><strong>${num(fleetRatio(r.value,total),1)}%</strong></button>`).join('')}</div></div><p class="vpf2-fleet-note">Percentuais sobre o total da métrica; quando o limite de 30 modelos omite registros, a diferença entra em “Outros / não detalhados”.</p>`;
-  }
+function fleetPie(rows,metric,focus){
+  const byValue=rows.map(r=>({name:r.model,value:Math.max(0,fleetValue(r,metric)||0)})).filter(r=>r.value>0)
+    .sort((a,b)=>b.value-a.value||a.name.localeCompare(b.name,'pt-BR'));
+  if(!byValue.length)return '<p class="vpf2-fleet-empty">Sem dados positivos para essa distribuição.</p>';
+  const overview=state.data?.overview||{};
+  const fromApi=['flights','hours','distance_nm'].includes(metric)?n(overview[metric]):0;
+  const returnedTotal=byValue.reduce((a,r)=>a+r.value,0);
+  const notDetailed=Math.max(0,fromApi-returnedTotal);
+  const main=byValue.slice(0,8);
+  const tail=byValue.slice(8);
+  const otherReturned=tail.reduce((a,r)=>a+r.value,0);
+  const segments=[...main];
+  if(otherReturned+notDetailed>0.05)segments.push({name:'Outros / não detalhados',value:otherReturned+notDetailed,other:true});
+  const total=segments.reduce((a,r)=>a+r.value,0);
+  const perimeter=2*Math.PI*69;
+  let offset=0;
+  const arcs=segments.map((r,i)=>{
+    const length=r.value/total*perimeter,at=offset;offset+=length;
+    const color=fleetPalette[i%fleetPalette.length];
+    const dim=focus!=='all'&&(r.other||r.name!==focus);
+    const tooltip=`${r.name}: ${fleetFormat(metric,r.value)} (${num(fleetRatio(r.value,total),1)}%)`;
+    const circle=`<circle cx="100" cy="100" r="69" fill="none" stroke="${color}" stroke-width="24" stroke-dasharray="${length.toFixed(3)} ${(perimeter-length).toFixed(3)}" stroke-dashoffset="${(-at).toFixed(3)}" transform="rotate(-90 100 100)" opacity="${dim?'.35':'1'}"><title>${esc(tooltip)}</title></circle>`;
+    return r.other?circle:`<g data-fleet-focus="${esc(r.name)}" role="button" tabindex="0" aria-label="Destacar ${esc(tooltip)}">${circle}</g>`;
+  }).join('');
+  const legend=segments.map((r,i)=>{
+    const color=fleetPalette[i%fleetPalette.length];
+    const cells=`<span class="vpf2-fleet-swatch" style="background:${color}"></span><span class="vpf2-fleet-legend-name">${esc(r.name)}</span><span class="vpf2-fleet-legend-value">${esc(fleetFormat(metric,r.value))}</span><strong>${num(fleetRatio(r.value,total),1)}%</strong>`;
+    return r.other?`<div class="vpf2-fleet-legend-row is-other" title="Restante dos modelos e eventuais registros fora do limite de 30">${cells}</div>`:
+      `<button type="button" data-fleet-focus="${esc(r.name)}" class="vpf2-fleet-legend-row ${focus===r.name?'is-focused':''}" aria-pressed="${focus===r.name}" title="Destacar ${esc(r.name)}">${cells}</button>`;
+  }).join('');
+  const lower=tail.length?`<details class="vpf2-fleet-other-details"><summary>Ver os ${tail.length} modelo${tail.length===1?'':'s'} incluído${tail.length===1?'':'s'} em “Outros”</summary><div class="vpf2-fleet-other-list">${tail.map(r=>`<button type="button" data-fleet-focus="${esc(r.name)}" title="Destacar ${esc(r.name)}"><span>${esc(r.name)}</span><span>${esc(fleetFormat(metric,r.value))}</span><strong>${num(fleetRatio(r.value,total),1)}%</strong></button>`).join('')}</div></details>`:'';
+  const limitation=notDetailed>0.05?` Há também ${esc(fleetFormat(metric,notDetailed))} fora dos modelos detalhados pelo endpoint.`:'';
+  const centerTotal=metric==='flights'?fmtInt.format(total):num(total,1);
+  return `<div class="vpf2-fleet-pie-wrap"><svg class="vpf2-fleet-donut" viewBox="0 0 200 200" role="img" aria-label="Distribuição por ${esc(fleetMetrics[metric].label)}. Total: ${esc(fleetFormat(metric,total))}"><circle cx="100" cy="100" r="69" fill="none" stroke="#243f56" stroke-width="24"/>${arcs}<text x="100" y="95" text-anchor="middle" class="vpf2-fleet-donut-title">${esc(fleetMetrics[metric].short)}</text><text x="100" y="117" text-anchor="middle" class="vpf2-fleet-donut-total">${esc(centerTotal)}</text></svg><div class="vpf2-fleet-donut-legend" aria-label="Composição da participação por modelo">${legend}</div></div>${lower}<p class="vpf2-fleet-note">O tamanho de cada fatia corresponde a ${esc(fleetMetrics[metric].label.toLowerCase())} do modelo ÷ total da mesma métrica. Os 8 modelos líderes aparecem individualmente; os demais ficam em “Outros”. Clique no nome ou na fatia para destacar.${limitation}</p>`;
+}
   function fleetRanking(rows,metric,limit,order,focus){
     const candidates=rows.map(r=>({row:r,value:fleetValue(r,metric)})).filter(x=>x.value!==null&&(metric==='rating'?x.value>=0:x.value>0));
     candidates.sort((a,b)=>(order==='asc'?a.value-b.value:b.value-a.value)||a.row.model.localeCompare(b.row.model,'pt-BR'));
@@ -1275,22 +1292,45 @@
     if(!shown.length)return `<p class="vpf2-fleet-empty">Sem modelos disponíveis para este indicador.</p>`;
     return `<div class="vpf2-fleet-rank-list">${shown.map((x,i)=>`<button type="button" class="vpf2-fleet-rank-row ${focus===x.row.model?'is-focused':''}" data-fleet-focus="${esc(x.row.model)}" title="Destacar modelo ${esc(x.row.model)}"><span class="vpf2-fleet-rank-index">${i+1}</span><span class="vpf2-fleet-rank-name">${esc(x.row.model)}</span><span class="vpf2-fleet-rank-track"><span style="width:${Math.max(0,x.value/peak*100).toFixed(2)}%"></span></span><strong>${esc(fleetFormat(metric,x.value))}</strong></button>`).join('')}</div>`;
   }
-  function fleetBubbles(rows,focus){
-    const valid=rows.map(r=>({r,x:fleetValue(r,'avgHours'),y:fleetValue(r,'avgDistance')})).filter(x=>x.x!==null&&x.y!==null&&x.x>0&&x.y>0).sort((a,b)=>b.r.flights-a.r.flights).slice(0,16);
-    if(!valid.length)return `<p class="vpf2-fleet-empty">Não existem modelos com horas e distâncias suficientes para a comparação.</p>`;
-    const maxX=Math.max(1,...valid.map(v=>v.x))*1.08,maxY=Math.max(1,...valid.map(v=>v.y))*1.08,maxF=Math.max(1,...valid.map(v=>v.r.flights));
-    const left=63,right=929,top=16,bottom=306;
-    const content=valid.map(({r,x,y},i)=>{
-      const cx=left+x/maxX*(right-left),cy=bottom-y/maxY*(bottom-top),radius=7+Math.sqrt(r.flights/maxF)*20;
-      const color=fleetPalette[i%fleetPalette.length],active=focus==='all'||focus===r.model;
-      return `<g data-fleet-focus="${esc(r.model)}" role="button" tabindex="0" aria-label="Destacar ${esc(r.model)}"><circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${(radius+4).toFixed(1)}" fill="transparent"/><circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${radius.toFixed(1)}" fill="${color}" fill-opacity="${active?'.6':'.2'}" stroke="${color}" stroke-width="${focus===r.model?'3':'1.5'}"/><text x="${cx.toFixed(1)}" y="${(cy+3.5).toFixed(1)}" text-anchor="middle" font-size="10" font-weight="800" fill="#f5fcff">${esc(r.model.slice(0,7))}</text><title>${esc(r.model)} · ${fmtInt.format(r.flights)} voos · ${num(x,2)} h/voo · ${num(y,1)} NM/voo</title></g>`;
-    }).join('');
-    const lines=[0,1,2,3,4].map(i=>{
-      const yy=bottom-(bottom-top)*i/4,xx=left+(right-left)*i/4;
-      return `<line x1="${left}" x2="${right}" y1="${yy}" y2="${yy}"/><line x1="${xx}" x2="${xx}" y1="${top}" y2="${bottom}"/><text x="${left-8}" y="${yy+3}" text-anchor="end">${fmtInt.format(maxY*i/4)}</text><text x="${xx}" y="${bottom+22}" text-anchor="middle">${num(maxX*i/4,1)}</text>`;
-    }).join('');
-    return `<div class="vpf2-fleet-bubble-scroll"><svg class="vpf2-fleet-bubble-svg" viewBox="0 0 1000 365" role="img" aria-label="Relação entre duração média e distância média por modelo"><g class="vpf2-fleet-gridlines">${lines}</g>${content}<text x="500" y="360" text-anchor="middle" class="vpf2-fleet-axis-title">Duração média por voo (horas)</text><text transform="translate(16 170) rotate(-90)" text-anchor="middle" class="vpf2-fleet-axis-title">Distância média (NM)</text></svg></div><p class="vpf2-fleet-note">Cada bolha é um modelo; o tamanho representa voos. Até 16 modelos com horas e distância positivas. Clique em um modelo para destacá-lo.</p>`;
-  }
+function fleetBubbles(rows,focus){
+  const available=rows.map(r=>({r,x:fleetValue(r,'avgHours'),y:fleetValue(r,'avgDistance')}))
+    .filter(item=>item.x!==null&&item.y!==null&&item.x>0&&item.y>0)
+    .sort((a,b)=>b.r.flights-a.r.flights||a.r.model.localeCompare(b.r.model,'pt-BR'));
+  const options=[['all','Todas as durações'],['short','Até 2 h/voo'],['medium','Mais de 2 até 4 h/voo'],['long','Acima de 4 h/voo']];
+  const range=options.some(([key])=>key===fleetView.bubbleRange)?fleetView.bubbleRange:'all';
+  const controls=`<div class="vpf2-fleet-bubble-toolbar"><label for="vpf2-fleet-bubble-range">Filtrar duração média<select id="vpf2-fleet-bubble-range">${options.map(([key,label])=>`<option value="${key}"${range===key?' selected':''}>${label}</option>`).join('')}</select></label><span class="vpf2-fleet-bubble-help">Eixo horizontal = horas/voo · vertical = NM/voo · tamanho = quantidade de voos</span></div>`;
+  if(!available.length)return controls+'<p class="vpf2-fleet-empty">Nenhum modelo possui horas e distância suficientes para esta comparação.</p>';
+  const filtered=available.filter(item=>range==='all'||(range==='short'&&item.x<=2)||(range==='medium'&&item.x>2&&item.x<=4)||(range==='long'&&item.x>4));
+  if(!filtered.length)return controls+'<p class="vpf2-fleet-empty">Nenhum modelo com médias positivas pertence a esta faixa de duração. Escolha outro filtro.</p>';
+  const picked=filtered.slice(0,16),maxF=Math.max(1,...picked.map(item=>item.r.flights));
+  const maxX=Math.max(.5,...picked.map(item=>item.x))*1.1;
+  const maxY=Math.max(100,...picked.map(item=>item.y))*1.1;
+  const left=73,right=915,top=22,bottom=290;
+  const pointX=x=>left+x/maxX*(right-left);
+  const pointY=y=>bottom-y/maxY*(bottom-top);
+  const grids=[0,1,2,3,4].map(i=>{
+    const yy=bottom-(bottom-top)*i/4,xx=left+(right-left)*i/4;
+    return `<line x1="${left}" x2="${right}" y1="${yy}" y2="${yy}"/><line x1="${xx}" x2="${xx}" y1="${top}" y2="${bottom}"/><text x="${left-10}" y="${yy+4}" text-anchor="end">${fmtInt.format(maxY*i/4)}</text><text x="${xx}" y="${bottom+24}" text-anchor="middle">${num(maxX*i/4,1)}</text>`;
+  }).join('');
+  // As bolhas maiores são desenhadas primeiro, e a selecionada por último.
+  const sorted=[...picked].sort((a,b)=>(a.r.model===focus?1:0)-(b.r.model===focus?1:0));
+  const circles=sorted.map(({r,x,y})=>{
+    const originalIndex=picked.findIndex(item=>item.r.model===r.model);
+    const color=fleetPalette[originalIndex%fleetPalette.length];
+    const cx=pointX(x),cy=pointY(y),radius=5+Math.sqrt(r.flights/maxF)*11;
+    const selected=focus===r.model,muted=focus!=='all'&&!selected;
+    const title=`${r.model}: ${fmtInt.format(r.flights)} voos; ${num(x,2)} h/voo; ${num(y,1)} NM/voo`;
+    return `<g data-fleet-focus="${esc(r.model)}" role="button" tabindex="0" aria-label="Selecionar ${esc(title)}" aria-pressed="${selected}"><circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${(Math.max(16,radius+6)).toFixed(1)}" fill="transparent"/><circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${radius.toFixed(1)}" fill="${color}" fill-opacity="${muted?'.18':'.66'}" stroke="${selected?'#f3ffff':color}" stroke-width="${selected?'3':'1.5'}"/><title>${esc(title)}</title></g>`;
+  }).join('');
+  const inspected=picked.find(item=>item.r.model===focus);
+  const info=inspected?`<div class="vpf2-fleet-bubble-inspector is-selected"><small>MODELO SELECIONADO</small><strong>${esc(inspected.r.model)}</strong><div><span><b>${fmtInt.format(inspected.r.flights)}</b> voos</span><span><b>${num(inspected.x,2)}</b> h por voo</span><span><b>${num(inspected.y,1)}</b> NM por voo</span></div><p>A seleção também destaca este modelo na rosca, no ranking e na tabela.</p></div>`:
+    `<div class="vpf2-fleet-bubble-inspector"><small>COMO INTERPRETAR</small><strong>Cada ponto é um modelo</strong><p>À direita = voos com maior duração média. Mais acima = maior distância média. Bolhas maiores = mais voos no período. Selecione um modelo abaixo.</p></div>`;
+  const list=picked.map(({r,x,y},i)=>{
+    const color=fleetPalette[i%fleetPalette.length];
+    return `<button type="button" class="vpf2-fleet-bubble-legend-row ${focus===r.model?'is-focused':''}" data-fleet-focus="${esc(r.model)}" aria-pressed="${focus===r.model}" title="Selecionar ${esc(r.model)}"><span class="vpf2-fleet-swatch" style="background:${color}"></span><span class="vpf2-fleet-bubble-legend-main"><b>${esc(r.model)}</b><small>${num(x,2)} h/voo · ${num(y,1)} NM/voo</small></span><strong>${fmtInt.format(r.flights)} voos</strong></button>`;
+  }).join('');
+  return controls+`<div class="vpf2-fleet-bubble-layout"><div class="vpf2-fleet-bubble-scroll"><svg class="vpf2-fleet-bubble-svg" viewBox="0 0 970 355" role="img" aria-label="Perfil operacional por modelo. Horizontal: horas médias por voo; vertical: milhas náuticas médias; círculos dimensionados pelo número de voos"><g class="vpf2-fleet-gridlines">${grids}</g>${circles}<text x="500" y="345" text-anchor="middle" class="vpf2-fleet-axis-title">Duração média por voo (horas)</text><text transform="translate(19 150) rotate(-90)" text-anchor="middle" class="vpf2-fleet-axis-title">Distância média por voo (NM)</text></svg></div><aside class="vpf2-fleet-bubble-side" aria-label="Modelos no gráfico">${info}<div class="vpf2-fleet-bubble-legend" aria-label="Escolha um modelo para destacar">${list}</div></aside></div><p class="vpf2-fleet-note">Exibindo ${picked.length} de ${filtered.length} modelos na faixa escolhida, ordenados por número de voos. As bolhas não contêm nomes sobrepostos; selecione um ponto ou um nome da lista.${filtered.length>16?' Os demais modelos estão disponíveis no detalhamento completo.':''} As médias usam os totais informados pelo endpoint divididos pelos voos.</p>`;
+}
   function fleetFocusCard(rows,focus){
     if(focus==='all')return '';
     const r=rows.find(x=>x.model===focus);
@@ -1316,12 +1356,16 @@
       ['Distância percorrida',num(totalNM,1)+' NM','Total operacional'],
       ['Matrículas identificadas',fmtInt.format(sum('aircraft')),'Soma por modelo; não é total distinto global']
     ];
-    return `<div class="vpf2-fleet-shell"><div class="vpf2-fleet-intro"><span>${ico('plane')} VOLAR FLEET INTELLIGENCE · V2.13.0</span><p>Performance, participação e produtividade dos modelos no período selecionado. Estatísticas reais do D1, sem estimativas de voos ausentes.</p></div><div class="vpf2-fleet-kpis">${kpis.map(([name,value,note])=>`<article><small>${esc(name)}</small><strong>${esc(value)}</strong><span>${esc(note)}</span></article>`).join('')}</div><div class="vpf2-fleet-toolbar" role="group" aria-label="Filtros de Frota e Aeronaves"><label>Métrica de comparação<select id="vpf2-fleet-metric">${Object.entries(fleetMetrics).map(([id,m])=>`<option value="${id}"${key===id?' selected':''}>${esc(m.label)}</option>`).join('')}</select></label><label>Quantidade<select id="vpf2-fleet-top">${['5','10','all'].map(v=>`<option value="${v}"${fleetView.top===v?' selected':''}>${v==='all'?'Todos':`Top ${v}`}</option>`).join('')}</select></label><label>Ordenar<select id="vpf2-fleet-order"><option value="desc"${fleetView.order==='desc'?' selected':''}>Maior → Menor</option><option value="asc"${fleetView.order==='asc'?' selected':''}>Menor → Maior</option></select></label><label>Modelo em destaque<select id="vpf2-fleet-focus"><option value="all">Todos os modelos</option>${rows.map(r=>`<option value="${esc(r.model)}"${fleetView.focus===r.model?' selected':''}>${esc(r.model)}</option>`).join('')}</select></label></div>${fleetFocusCard(rows,fleetView.focus)}<div class="vpf2-fleet-grid"><section class="vpf2-fleet-section"><div class="vpf2-fleet-section-title"><h3>${ico('chart-pie')} Participação da frota</h3><p>Distribuição em ${esc(fleetMetrics[pieMetric].label.toLowerCase())} · modelos por participação.${pieMetric!==key?' Percentuais de médias e ratings não são somáveis, por isso a pizza permanece em voos.':''}</p></div>${fleetPie(rows,pieMetric,fleetView.focus)}</section><section class="vpf2-fleet-section"><div class="vpf2-fleet-section-title"><h3>${ico('chart-bar')} Ranking de modelos</h3><p>${esc(fleetMetrics[key].label)} · ${fleetView.order==='asc'?'do menor para o maior':'do maior para o menor'} · até ${fleetView.top==='all'?'todos os modelos':fleetView.top+' modelos'}.</p></div>${fleetRanking(rows,key,fleetView.top,fleetView.order,fleetView.focus)}</section></div>${fleetPairedExtremes(rows)}<div class="vpf2-fleet-grid"><section class="vpf2-fleet-section"><div class="vpf2-fleet-section-title"><h3>${ico('circle-nodes')} Perfil operacional por modelo</h3><p>Bolhas: média de horas × média de distância; tamanho = número de voos.</p></div>${fleetBubbles(rows,fleetView.focus)}</section><section class="vpf2-fleet-section"><div class="vpf2-fleet-section-title"><h3>${ico('chart-line')} Evolução temporal da frota</h3><p>Todos os modelos juntos, pelos filtros globais de companhia e período. O destaque de modelo não filtra esta série.</p></div><div id="vpf2-fleet-trend" aria-live="polite"></div></section></div><section class="vpf2-fleet-section"><div class="vpf2-fleet-section-title"><h3>${ico('table-list')} Detalhamento completo por modelo</h3><p>Tabela com todos os modelos retornados no período.</p></div>${fleetTable(rows,fleetView.focus)}</section><p class="vpf2-fleet-note">${esc(capNotice)} O endpoint /performance-v2 limita a listagem a 30 modelos, em ordem de voos. Estatísticas médias são calculadas a partir dos totais informados. Modelos sem operações não são classificados como “menos utilizados”.</p></div>`;
+    return `<div class="vpf2-fleet-shell"><div class="vpf2-fleet-intro"><span>${ico('plane')} VOLAR FLEET INTELLIGENCE · V2.13.1</span><p>Performance, participação e produtividade dos modelos no período selecionado. Estatísticas reais do D1, sem estimativas de voos ausentes.</p></div><div class="vpf2-fleet-kpis">${kpis.map(([name,value,note])=>`<article><small>${esc(name)}</small><strong>${esc(value)}</strong><span>${esc(note)}</span></article>`).join('')}</div><div class="vpf2-fleet-toolbar" role="group" aria-label="Filtros de Frota e Aeronaves"><label>Métrica de comparação<select id="vpf2-fleet-metric">${Object.entries(fleetMetrics).map(([id,m])=>`<option value="${id}"${key===id?' selected':''}>${esc(m.label)}</option>`).join('')}</select></label><label>Quantidade<select id="vpf2-fleet-top">${['5','10','all'].map(v=>`<option value="${v}"${fleetView.top===v?' selected':''}>${v==='all'?'Todos':`Top ${v}`}</option>`).join('')}</select></label><label>Ordenar<select id="vpf2-fleet-order"><option value="desc"${fleetView.order==='desc'?' selected':''}>Maior → Menor</option><option value="asc"${fleetView.order==='asc'?' selected':''}>Menor → Maior</option></select></label><label>Modelo em destaque<select id="vpf2-fleet-focus"><option value="all">Todos os modelos</option>${rows.map(r=>`<option value="${esc(r.model)}"${fleetView.focus===r.model?' selected':''}>${esc(r.model)}</option>`).join('')}</select></label></div>${fleetFocusCard(rows,fleetView.focus)}<div class="vpf2-fleet-grid"><section class="vpf2-fleet-section"><div class="vpf2-fleet-section-title"><h3>${ico('chart-pie')} Participação da frota</h3><p>Distribuição em ${esc(fleetMetrics[pieMetric].label.toLowerCase())} · modelos por participação.${pieMetric!==key?' Percentuais de médias e ratings não são somáveis, por isso a pizza permanece em voos.':''}</p></div>${fleetPie(rows,pieMetric,fleetView.focus)}</section><section class="vpf2-fleet-section"><div class="vpf2-fleet-section-title"><h3>${ico('chart-bar')} Ranking de modelos</h3><p>${esc(fleetMetrics[key].label)} · ${fleetView.order==='asc'?'do menor para o maior':'do maior para o menor'} · até ${fleetView.top==='all'?'todos os modelos':fleetView.top+' modelos'}.</p></div>${fleetRanking(rows,key,fleetView.top,fleetView.order,fleetView.focus)}</section></div>${fleetPairedExtremes(rows)}<div class="vpf2-fleet-grid"><section class="vpf2-fleet-section vpf2-fleet-profile-section"><div class="vpf2-fleet-section-title"><h3>${ico('circle-nodes')} Perfil operacional por modelo</h3><p>Compare horas e NM médios por voo. Use o filtro de duração e a lista lateral para identificar cada modelo.</p></div>${fleetBubbles(rows,fleetView.focus)}</section><section class="vpf2-fleet-section vpf2-fleet-timeline-section"><div class="vpf2-fleet-section-title"><h3>${ico('chart-line')} Evolução temporal da frota</h3><p>Todos os modelos juntos, pelos filtros globais de companhia e período. O destaque de modelo não filtra esta série.</p></div><div id="vpf2-fleet-trend" aria-live="polite"></div></section></div><section class="vpf2-fleet-section"><div class="vpf2-fleet-section-title"><h3>${ico('table-list')} Detalhamento completo por modelo</h3><p>Tabela com todos os modelos retornados no período.</p></div>${fleetTable(rows,fleetView.focus)}</section><p class="vpf2-fleet-note">${esc(capNotice)} O endpoint /performance-v2 limita a listagem a 30 modelos, em ordem de voos. Estatísticas médias são calculadas a partir dos totais informados. Modelos sem operações não são classificados como “menos utilizados”.</p></div>`;
   }
   function fleetModule(){return `<div id="vpf2-fleet-content">${fleetContent()}</div>`;}
   function refreshFleetControl(id,value){
     const body=$('vpf2-fleet-content');if(!body)return;
-    const y=window.scrollY;body.innerHTML=fleetContent();renderFleetTrend();
+    const y=window.scrollY;
+    const legendScroll=body.querySelector('.vpf2-fleet-bubble-legend')?.scrollTop??0;
+    body.innerHTML=fleetContent();renderFleetTrend();
+    const newLegend=body.querySelector('.vpf2-fleet-bubble-legend');
+    if(newLegend)newLegend.scrollTop=legendScroll;
     if(id){const next=$(id);if(next){next.focus({preventScroll:true});if(value&&next.tagName==='SELECT')next.value=value;}}
     if(Math.abs(window.scrollY-y)>3)window.scrollTo({top:y,behavior:'auto'});
   }
@@ -1532,7 +1576,7 @@
       state.chartSelection={series:point.dataset.chartPoint,index:Number(point.dataset.pointIndex)};
       syncChartSelection();return;
     }
-    if(state.topic==='fleet'){const bubble=e.target.closest?.('g[data-fleet-focus]');if(bubble){fleetView.focus=bubble.dataset.fleetFocus;refreshFleetControl('vpf2-fleet-focus',fleetView.focus);return;}}
+    if(state.topic==='fleet'){const bubble=e.target.closest?.('g[data-fleet-focus]');if(bubble){fleetView.focus=fleetView.focus===bubble.dataset.fleetFocus?'all':bubble.dataset.fleetFocus;refreshFleetControl('vpf2-fleet-focus',fleetView.focus);return;}}
     // O link usa navegação nativa: teclado, clique do meio e Ctrl+clique funcionam.
     const pilot=e.target.closest('tr[data-pilot-open]');
     if(pilot&&root.contains(pilot)){
@@ -1569,7 +1613,7 @@
   });
   root.addEventListener('keydown',e=>{
     if(e.key!=='Enter'&&e.key!==' ')return;
-    if(state.topic==='fleet'&&e.target.matches?.('g[data-fleet-focus]')){e.preventDefault();fleetView.focus=e.target.dataset.fleetFocus;refreshFleetControl('vpf2-fleet-focus',fleetView.focus);return;}
+    if(state.topic==='fleet'&&e.target.matches?.('g[data-fleet-focus]')){e.preventDefault();fleetView.focus=fleetView.focus===e.target.dataset.fleetFocus?'all':e.target.dataset.fleetFocus;refreshFleetControl('vpf2-fleet-focus',fleetView.focus);return;}
     const point=e.target.closest('.vpf2-point-hit[data-chart-point]');
     if(!point||!root.contains(point))return;
     e.preventDefault();point.dispatchEvent(new MouseEvent('click',{bubbles:true}));
@@ -1583,6 +1627,7 @@
     if(state.topic==='fleet'&&e.target.id==='vpf2-fleet-top'&&['5','10','all'].includes(e.target.value)){fleetView.top=e.target.value;refreshFleetControl(e.target.id,e.target.value);return;}
     if(state.topic==='fleet'&&e.target.id==='vpf2-fleet-order'&&['asc','desc'].includes(e.target.value)){fleetView.order=e.target.value;refreshFleetControl(e.target.id,e.target.value);return;}
     if(state.topic==='fleet'&&e.target.id==='vpf2-fleet-focus'){fleetView.focus=e.target.value;refreshFleetControl(e.target.id,e.target.value);return;}
+    if(state.topic==='fleet'&&e.target.id==='vpf2-fleet-bubble-range'&&['all','short','medium','long'].includes(e.target.value)){fleetView.bubbleRange=e.target.value;refreshFleetControl(e.target.id,e.target.value);return;}
     if(state.topic==='fleet'&&e.target.id==='vpf2-fleet-trend-year'){fleetView.trendYear=e.target.value;renderFleetTrend();return;}
     if(e.target.id==='vpf2-ops-year'&&operationsView.data){operationsView.year=e.target.value;operationsView.bucket=null;refreshOpsChart();$('vpf2-ops-year')?.focus({preventScroll:true});return;}
     if(e.target.id==='vpf2-landing-status'){landingView.status=e.target.value;landingView.page=1;loadLandings();return;}
