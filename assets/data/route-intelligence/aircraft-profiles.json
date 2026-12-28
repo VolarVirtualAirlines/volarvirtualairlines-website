@@ -1,0 +1,349 @@
+{
+  "_note": "Parâmetros heurísticos conservadores para triagem em simuladores, não limites certificados. runwayM e widthM são os mínimos de triagem; rangeNm e cruiseKt são aproximações de planejamento; validar cada modelo e operação no EFB/SimBrief.",
+  "profiles": {
+    "B736": {
+      "runwayM": 2000,
+      "widthM": 30,
+      "rangeNm": 2600,
+      "cruiseKt": 435
+    },
+    "B737": {
+      "runwayM": 2100,
+      "widthM": 30,
+      "rangeNm": 2800,
+      "cruiseKt": 440
+    },
+    "B738": {
+      "runwayM": 2200,
+      "widthM": 45,
+      "rangeNm": 2800,
+      "cruiseKt": 445
+    },
+    "B739": {
+      "runwayM": 2400,
+      "widthM": 45,
+      "rangeNm": 2800,
+      "cruiseKt": 445
+    },
+    "B37M": {
+      "runwayM": 2200,
+      "widthM": 45,
+      "rangeNm": 3100,
+      "cruiseKt": 445
+    },
+    "B38M": {
+      "runwayM": 2300,
+      "widthM": 45,
+      "rangeNm": 3200,
+      "cruiseKt": 445
+    },
+    "B39M": {
+      "runwayM": 2400,
+      "widthM": 45,
+      "rangeNm": 3200,
+      "cruiseKt": 445
+    },
+    "A318": {
+      "runwayM": 1800,
+      "widthM": 30,
+      "rangeNm": 2500,
+      "cruiseKt": 425
+    },
+    "A319": {
+      "runwayM": 1900,
+      "widthM": 30,
+      "rangeNm": 2800,
+      "cruiseKt": 435
+    },
+    "A320": {
+      "runwayM": 2100,
+      "widthM": 45,
+      "rangeNm": 2800,
+      "cruiseKt": 440
+    },
+    "A321": {
+      "runwayM": 2300,
+      "widthM": 45,
+      "rangeNm": 3000,
+      "cruiseKt": 440
+    },
+    "A19N": {
+      "runwayM": 1900,
+      "widthM": 30,
+      "rangeNm": 3200,
+      "cruiseKt": 440
+    },
+    "A20N": {
+      "runwayM": 2100,
+      "widthM": 45,
+      "rangeNm": 3200,
+      "cruiseKt": 445
+    },
+    "A21N": {
+      "runwayM": 2300,
+      "widthM": 45,
+      "rangeNm": 3500,
+      "cruiseKt": 445
+    },
+    "F70": {
+      "runwayM": 1600,
+      "widthM": 30,
+      "rangeNm": 1400,
+      "cruiseKt": 400
+    },
+    "F100": {
+      "runwayM": 1800,
+      "widthM": 30,
+      "rangeNm": 1500,
+      "cruiseKt": 410
+    },
+    "E170": {
+      "runwayM": 1700,
+      "widthM": 30,
+      "rangeNm": 1800,
+      "cruiseKt": 420
+    },
+    "E175": {
+      "runwayM": 1700,
+      "widthM": 30,
+      "rangeNm": 1900,
+      "cruiseKt": 420
+    },
+    "E190": {
+      "runwayM": 1800,
+      "widthM": 30,
+      "rangeNm": 2100,
+      "cruiseKt": 425
+    },
+    "E195": {
+      "runwayM": 2000,
+      "widthM": 30,
+      "rangeNm": 2100,
+      "cruiseKt": 425
+    },
+    "E290": {
+      "runwayM": 1900,
+      "widthM": 30,
+      "rangeNm": 2500,
+      "cruiseKt": 440
+    },
+    "E295": {
+      "runwayM": 2000,
+      "widthM": 30,
+      "rangeNm": 2500,
+      "cruiseKt": 440
+    },
+    "BCS1": {
+      "runwayM": 1800,
+      "widthM": 30,
+      "rangeNm": 3000,
+      "cruiseKt": 440
+    },
+    "BCS3": {
+      "runwayM": 2000,
+      "widthM": 30,
+      "rangeNm": 3000,
+      "cruiseKt": 440
+    },
+    "C750": {
+      "runwayM": 2000,
+      "widthM": 30,
+      "rangeNm": 2800,
+      "cruiseKt": 490
+    },
+    "E55P": {
+      "runwayM": 1500,
+      "widthM": 23,
+      "rangeNm": 1700,
+      "cruiseKt": 400
+    },
+    "AT72": {
+      "runwayM": 1500,
+      "widthM": 23,
+      "rangeNm": 650,
+      "cruiseKt": 275,
+      "phaseMin": 12,
+      "taxiMin": 12
+    },
+    "AT76": {
+      "runwayM": 1500,
+      "widthM": 23,
+      "rangeNm": 650,
+      "cruiseKt": 275,
+      "phaseMin": 12,
+      "taxiMin": 12
+    },
+    "DH8D": {
+      "runwayM": 1500,
+      "widthM": 30,
+      "rangeNm": 900,
+      "cruiseKt": 340,
+      "phaseMin": 12,
+      "taxiMin": 12
+    },
+    "B752": {
+      "runwayM": 2400,
+      "widthM": 45,
+      "rangeNm": 3400,
+      "cruiseKt": 455
+    },
+    "B763": {
+      "runwayM": 2700,
+      "widthM": 45,
+      "rangeNm": 5100,
+      "cruiseKt": 465
+    },
+    "B772": {
+      "runwayM": 3000,
+      "widthM": 45,
+      "rangeNm": 6400,
+      "cruiseKt": 480
+    },
+    "B77W": {
+      "runwayM": 3200,
+      "widthM": 45,
+      "rangeNm": 6800,
+      "cruiseKt": 480
+    },
+    "B788": {
+      "runwayM": 2800,
+      "widthM": 45,
+      "rangeNm": 6500,
+      "cruiseKt": 480
+    },
+    "B789": {
+      "runwayM": 2900,
+      "widthM": 45,
+      "rangeNm": 6900,
+      "cruiseKt": 480
+    },
+    "A332": {
+      "runwayM": 2800,
+      "widthM": 45,
+      "rangeNm": 5900,
+      "cruiseKt": 465
+    },
+    "A333": {
+      "runwayM": 2900,
+      "widthM": 45,
+      "rangeNm": 5100,
+      "cruiseKt": 465
+    },
+    "A339": {
+      "runwayM": 2900,
+      "widthM": 45,
+      "rangeNm": 6500,
+      "cruiseKt": 470
+    },
+    "A359": {
+      "runwayM": 2900,
+      "widthM": 45,
+      "rangeNm": 7000,
+      "cruiseKt": 480
+    },
+    "MD82": {
+      "runwayM": 2300,
+      "widthM": 45,
+      "rangeNm": 1900,
+      "cruiseKt": 435
+    },
+    "MD83": {
+      "runwayM": 2300,
+      "widthM": 45,
+      "rangeNm": 2200,
+      "cruiseKt": 435
+    },
+    "MD11": {
+      "runwayM": 3000,
+      "widthM": 45,
+      "rangeNm": 6000,
+      "cruiseKt": 475
+    },
+    "A388": {
+      "runwayM": 3200,
+      "widthM": 45,
+      "rangeNm": 7200,
+      "cruiseKt": 490
+    },
+    "A346": {
+      "runwayM": 3000,
+      "widthM": 45,
+      "rangeNm": 6200,
+      "cruiseKt": 470
+    },
+    "A35K": {
+      "runwayM": 3000,
+      "widthM": 45,
+      "rangeNm": 7200,
+      "cruiseKt": 480
+    },
+    "B733": {
+      "runwayM": 1900,
+      "widthM": 30,
+      "rangeNm": 1900,
+      "cruiseKt": 410
+    },
+    "B738F": {
+      "runwayM": 2200,
+      "widthM": 45,
+      "rangeNm": 2100,
+      "cruiseKt": 440
+    },
+    "B763F": {
+      "runwayM": 2700,
+      "widthM": 45,
+      "rangeNm": 4500,
+      "cruiseKt": 465
+    },
+    "B772F": {
+      "runwayM": 3000,
+      "widthM": 45,
+      "rangeNm": 4400,
+      "cruiseKt": 480
+    },
+    "B77L": {
+      "runwayM": 3000,
+      "widthM": 45,
+      "rangeNm": 7700,
+      "cruiseKt": 480
+    },
+    "B78X": {
+      "runwayM": 3000,
+      "widthM": 45,
+      "rangeNm": 5800,
+      "cruiseKt": 480
+    },
+    "MD11F": {
+      "runwayM": 3000,
+      "widthM": 45,
+      "rangeNm": 5500,
+      "cruiseKt": 475
+    },
+    "BE58": {
+      "runwayM": 1000,
+      "widthM": 18,
+      "rangeNm": 650,
+      "cruiseKt": 175,
+      "phaseMin": 8,
+      "taxiMin": 8,
+      "routeFactor": 1.07
+    },
+    "C680": {
+      "runwayM": 1600,
+      "widthM": 23,
+      "rangeNm": 2300,
+      "cruiseKt": 430
+    },
+    "GLEX": {
+      "runwayM": 2000,
+      "widthM": 30,
+      "rangeNm": 5500,
+      "cruiseKt": 480
+    }
+  },
+  "defaults": {
+    "routeFactor": 1.1,
+    "phaseMin": 18,
+    "taxiMin": 15
+  }
+}
