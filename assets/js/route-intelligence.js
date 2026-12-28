@@ -5,6 +5,7 @@ const config={fleet:{VVX:'/api/frota',VAX:'/api/frota-vax'},routes:'assets/data/
 let company='',records=[],airports=null,db=null,profiles=null,routes=null,allOrigins=[],comparison=null,controller=null,seq=0,results=[],page=0,selected=null,map=null,mapLayer=null,routeLayer=null,geoPromise=null,searchSeq=0;const pageSize=10;
 let airportLayer=null,selectionLayer=null,mapObserver=null,mapMode='all',mapLimit='all',mapRenderSeq=0,mapKey='',mapAnchor=0,hoverIndex=-1;
 const lineRegistry=new Map();
+let hitCache=null,routeHoverTooltip=null,routeHoverIndex=-1,hoverFrame=0,lastPointerEvent=null;
 let listFiltered=false;
 let expanded=false,nativeFullscreen=false,expandTransition=0,resizeTransition=0,scrollBackup=null;
 const routePalette=['#44d6df','#f3c05f','#b49aff','#62e59a','#ff8e9c','#75aaff','#ffae6d','#e6a0f5','#a5e675','#87d4ff','#f8e078','#ff759d','#84e9d1','#ed9e72','#9894ff','#d2e79b','#edb7cf','#71c4ac','#f7a5ff','#c6b5ff'];
@@ -25,7 +26,7 @@ async function fetchData(url,type,signal){
 }
 async function fetchFleet(c,signal){return E.fleet(await fetchData(config.fleet[c],'json',signal));}
 function profile(){const p=profiles?.profiles[$('aircraft').value];return p?{...profiles.defaults,...p}:null;}
-function clearMapRoutes(){mapRenderSeq++;mapKey='';lineRegistry.clear();hoverIndex=-1;if(routeLayer)routeLayer.clearLayers();if(airportLayer)airportLayer.clearLayers();if(selectionLayer)selectionLayer.clearLayers();if(map)map.closePopup();}
+function clearMapRoutes(){mapRenderSeq++;clearPointerInteraction();invalidateHitCache();mapKey='';lineRegistry.clear();hoverIndex=-1;if(routeLayer)routeLayer.clearLayers();if(airportLayer)airportLayer.clearLayers();if(selectionLayer)selectionLayer.clearLayers();if(map)map.closePopup();}
 function hideResults(){if(expanded)closeExpanded();searchSeq++;clearMapRoutes();results=[];selected=null;listFiltered=false;$('results').hidden=true;$('route-list').replaceChildren();}
 function clearCriteria(){options($('aircraft'),[],'Selecione o modelo');options($('operation'),[['all','Todas as operações do modelo']],null);for(const id of ['country','region','city','origin'])options($(id),[],id==='origin'?'Todos os elegíveis':'Todos');$('origin-info').textContent='Escolha um modelo para localizar a frota.';$('search').disabled=true;}
 async function choose(c){
@@ -110,7 +111,7 @@ async function showMap(){
     // Separate panes guarantee late-arriving land polygons never cover clickable routes.
     for(const [name,z] of [['vri-base',350],['vri-lines',420],['vri-airports',430],['vri-selection',440]]){
       const pane=map.createPane(name);pane.style.zIndex=String(z);
-      if(name!=='vri-lines')pane.style.pointerEvents='none';
+      pane.style.pointerEvents='none';
     }
     mapLayer=L.layerGroup().addTo(map);routeLayer=L.layerGroup().addTo(map);
     airportLayer=L.layerGroup().addTo(map);selectionLayer=L.layerGroup().addTo(map);
@@ -119,6 +120,13 @@ async function showMap(){
       $('map-status').hidden=true;
     }).catch(e=>{$('map-status').textContent='Mapa de contorno indisponível; as rotas ainda podem ser visualizadas.';$('map-status').hidden=false;console.warn(e);});
     map.on('zoomend',refreshOffsets);
+    map.on('moveend resize viewreset',invalidateHitCache);
+    // One permanent hit-test handler for the map, independent of SVG path
+    // ordering, selected labels, tooltip DOM, or the fullscreen layout.
+    map.on('click',handleMapRouteClick);
+    map.on('mousemove',handleMapRouteHover);
+    map.on('mouseout',clearPointerInteraction);
+    map.on('movestart zoomstart',clearPointerInteraction);
     if(typeof ResizeObserver==='function'){mapObserver=new ResizeObserver(()=>{if(map&&$('map').clientWidth&&$('map').clientHeight)map.invalidateSize({pan:true,animate:false,debounceMoveend:true});});mapObserver.observe($('map'));}
   }
   await new Promise(resolve=>requestAnimationFrame(resolve));
@@ -158,7 +166,81 @@ function offsetTrack(raw,offset){
   });
 }
 function refreshOffsets(){
-  for(const e of lineRegistry.values())if(e.offset)e.line.setLatLngs(offsetTrack(e.raw,e.offset));
+  for(const e of lineRegistry.values())if(e.offset){e.drawn=offsetTrack(e.raw,e.offset);e.line.setLatLngs(e.drawn);}
+  invalidateHitCache();
+}
+function invalidateHitCache(){hitCache=null;}
+function clearPointerInteraction(){
+  if(hoverFrame){cancelAnimationFrame(hoverFrame);hoverFrame=0;}
+  lastPointerEvent=null;routeHoverIndex=-1;
+  if(routeHoverTooltip){routeHoverTooltip.remove();routeHoverTooltip=null;}
+  if(map)map.getContainer().style.cursor='';
+  if(hoverIndex!==-1)highlightRoute(-1);
+}
+function segmentDistanceSquared(px,py,a,b){
+  const dx=b.x-a.x,dy=b.y-a.y,len=dx*dx+dy*dy;
+  const t=len?Math.max(0,Math.min(1,((px-a.x)*dx+(py-a.y)*dy)/len)):0;
+  return (px-a.x-t*dx)**2+(py-a.y-t*dy)**2;
+}
+function geometryForHitTest(){
+  if(hitCache)return hitCache;
+  hitCache=[];
+  for(const [index,e] of lineRegistry){
+    const points=(e.drawn||e.raw).map(p=>map.latLngToLayerPoint(p));
+    if(points.length<2)continue;
+    let minX=Infinity,minY=Infinity,maxX=-Infinity,maxY=-Infinity;
+    for(const p of points){minX=Math.min(minX,p.x);maxX=Math.max(maxX,p.x);minY=Math.min(minY,p.y);maxY=Math.max(maxY,p.y);}
+    hitCache.push({index,points,minX,minY,maxX,maxY});
+  }
+  return hitCache;
+}
+function routesAtPoint(event,radius=12){
+  if(!map||!lineRegistry.size)return [];
+  const p=event.layerPoint||(event.latlng?map.latLngToLayerPoint(event.latlng):null);
+  if(!p)return [];
+  const found=[],radius2=radius*radius;
+  for(const g of geometryForHitTest()){
+    if(p.x<g.minX-radius||p.x>g.maxX+radius||p.y<g.minY-radius||p.y>g.maxY+radius)continue;
+    let dist2=Infinity;
+    for(let j=1;j<g.points.length;j++){dist2=Math.min(dist2,segmentDistanceSquared(p.x,p.y,g.points[j-1],g.points[j]));if(dist2===0)break;}
+    if(dist2<=radius2)found.push({index:g.index,distance:Math.sqrt(dist2)});
+  }
+  return found.sort((a,b)=>a.distance-b.distance||a.index-b.index);
+}
+function handleMapRouteClick(event){
+  // Click coordinates are resolved anew every time. In particular, do not use
+  // the previous selection or stored hover target as the click candidate.
+  const radius=(event.originalEvent?.pointerType==='touch'||event.originalEvent?.sourceCapabilities?.firesTouchEvents)?20:12;
+  const hits=routesAtPoint(event,radius);
+  clearPointerInteraction();
+  if(!hits.length)return;
+  const winner=hits[0],entry=lineRegistry.get(winner.index);
+  if(map)map.closePopup();
+  selectMapRoute(winner.index);
+  // At crossings or identical tracks, offer the genuinely ambiguous choices.
+  // A separate visible path is selected immediately, even when a prior result
+  // has already filtered the left-hand card list.
+  const tied=hits.filter(h=>h.distance<=winner.distance+2.25).map(h=>h.index);
+  const candidates=[...new Set([winner.index,...(entry?.group||[]),...tied])];
+  if(candidates.length>1&&event.latlng)showCoincident(candidates,event.latlng);
+}
+function handleMapRouteHover(event){
+  lastPointerEvent=event;
+  if(hoverFrame)return;
+  hoverFrame=requestAnimationFrame(()=>{
+    hoverFrame=0;const e=lastPointerEvent;
+    if(!e||!map)return;
+    const hit=routesAtPoint(e,9)[0];
+    if(!hit){clearPointerInteraction();return;}
+    if(routeHoverIndex!==hit.index){
+      if(routeHoverTooltip)routeHoverTooltip.remove();
+      routeHoverIndex=hit.index;
+      const r=results[hit.index],group=lineRegistry.get(hit.index)?.group||[hit.index];
+      routeHoverTooltip=L.tooltip({direction:'top',offset:[0,-12],interactive:false,opacity:.97,className:'vri-route-tip'}).setLatLng(e.latlng).setContent(routeTooltip(r,hit.index,group)).addTo(map);
+      highlightRoute(hit.index);
+    }else if(routeHoverTooltip)routeHoverTooltip.setLatLng(e.latlng);
+    map.getContainer().style.cursor='pointer';
+  });
 }
 function routeTooltip(r,index,group){
   const box=document.createElement('div');box.innerHTML='<strong>'+esc(r.dep.i+' → '+r.arr.i)+'</strong><br>'+esc(numberLabel(r))+' · '+esc(kind(r))+'<br>'+esc(time(r.duration))+' · '+fmt.format(Math.round(r.nm))+' NM'+(group.length>1?'<small>'+group.length+' voos neste trecho · clique para escolher</small>':'');
@@ -183,7 +265,7 @@ function selectMapRoute(index){
 function showCoincident(group,latlng){
   if(group.length<2||mapMode!=='all')return;
   const content=document.createElement('div');content.className='vri-coincident-list';
-  const heading=document.createElement('div');heading.className='vri-coincident-title';heading.textContent='Voos neste trecho';content.append(heading);
+  const heading=document.createElement('div');heading.className='vri-coincident-title';heading.textContent='Escolha a rota neste ponto';content.append(heading);
   for(const i of group){
     const r=results[i],b=document.createElement('button');b.type='button';b.style.setProperty('--vri-route-color',routeColor(i));
     b.innerHTML='<i class="vri-route-swatch" aria-hidden="true"></i>'+esc(r.dep.i+' → '+r.arr.i)+' · '+esc(numberLabel(r))+' · '+esc(time(r.duration));b.addEventListener('click',()=>{map.closePopup();selectMapRoute(i);});content.append(b);
@@ -200,18 +282,15 @@ function drawSelection(){
   }
 }
 function rebuildMap(indices){
-  routeLayer.clearLayers();airportLayer.clearLayers();selectionLayer.clearLayers();lineRegistry.clear();map.closePopup();
+  clearPointerInteraction();invalidateHitCache();routeLayer.clearLayers();airportLayer.clearLayers();selectionLayer.clearLayers();lineRegistry.clear();map.closePopup();
   mapAnchor=chooseAnchor(indices);
   const groups=new Map(),points=new Map();
   for(const i of indices){const key=pairKey(results[i]);if(!groups.has(key))groups.set(key,[]);groups.get(key).push(i);}
   for(const index of indices){
     const r=results[index],raw=alignTrack(r,mapAnchor),group=groups.get(pairKey(r)),slot=group.indexOf(index)-(group.length-1)/2;
     // Coincident directions get parallel color lanes, fading to the true endpoints.
-    const offset=slot*6*(r.dep.i<=r.arr.i?1:-1),line=L.polyline(offsetTrack(raw,offset),{pane:'vri-lines',color:routeColor(index),weight:3,opacity:.85,dashArray:r.kind==='free'?'9 8':null,lineCap:'round',bubblingMouseEvents:false});
-    line.bindTooltip(routeTooltip(r,index,group),{sticky:true,className:'vri-route-tip',direction:'top'});
-    line.on('mouseover',()=>highlightRoute(index));line.on('mouseout',()=>highlightRoute(-1));
-    line.on('click',e=>{selectMapRoute(index);if(group.length>1)showCoincident(group,e.latlng);});
-    line.addTo(routeLayer);lineRegistry.set(index,{line,raw,offset});
+    const offset=slot*6*(r.dep.i<=r.arr.i?1:-1),drawn=offsetTrack(raw,offset),line=L.polyline(drawn,{pane:'vri-lines',interactive:false,color:routeColor(index),weight:3,opacity:.85,dashArray:r.kind==='free'?'9 8':null,lineCap:'round'});
+    line.addTo(routeLayer);lineRegistry.set(index,{line,raw,drawn,offset,group});
     for(const [a,p] of [[r.dep,raw[0]],[r.arr,raw[raw.length-1]]]){
       const key=a.i+':'+Math.round(p[1]*1000);
       if(!points.has(key))points.set(key,p);
@@ -329,7 +408,7 @@ function setMapMode(mode){
 }
 function clearRouteSelection(){
   // Restore the previous list page and original search results, without refetch.
-  selected=null;listFiltered=false;hoverIndex=-1;
+  clearPointerInteraction();selected=null;listFiltered=false;hoverIndex=-1;
   if(map)map.closePopup();
   if(mapMode==='single')mapMode='all';
   $('detail').innerHTML='<p>Selecione uma rota no mapa ou na lista para visualizar seus detalhes.</p>';
