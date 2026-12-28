@@ -8,14 +8,14 @@
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
 <link rel="stylesheet" href="assets/vendor/leaflet/leaflet.css">
-<link rel="stylesheet" href="assets/css/route-intelligence.css?v=1.1.0">
+<link rel="stylesheet" href="assets/css/route-intelligence.css?v=1.2.0">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Montserrat:wght@600;700;800&display=swap" rel="stylesheet">
 </head>
 <body>
 <header class="navbar"><div class="logo-container"><a href="index.html"><img src="assets/LOGO_WEBSITE.png" alt="Volar Virtual Airlines" class="logo"></a></div><div id="menu-container"></div></header>
 <main id="vri" class="vri" data-company="">
 <div class="vri-wrap">
-  <header class="vri-hero"><div><div class="vri-kicker">VOLAR VIRTUAL AIRLINES · FLIGHT PLANNING</div><h1>Volar <span>Route Intelligence</span></h1><p>Encontre seu próximo voo a partir da frota registrada, da malha aérea e do tempo que deseja voar.</p></div><div class="vri-hero-side"><span class="vri-version">V1.1.0</span><a href="https://ourairports.com/data/" target="_blank" rel="noopener noreferrer" id="vri-source">Base mundial OurAirports</a></div></header>
+  <header class="vri-hero"><div><div class="vri-kicker">VOLAR VIRTUAL AIRLINES · FLIGHT PLANNING</div><h1>Volar <span>Route Intelligence</span></h1><p>Encontre seu próximo voo a partir da frota registrada, da malha aérea e do tempo que deseja voar.</p></div><div class="vri-hero-side"><span class="vri-version">V1.2.0</span><a href="https://ourairports.com/data/" target="_blank" rel="noopener noreferrer" id="vri-source">Base mundial OurAirports</a></div></header>
   <section class="vri-panel" aria-labelledby="vri-company-heading">
     <h2 id="vri-company-heading">Por qual companhia você deseja voar?</h2>
     <div class="vri-company-grid">
@@ -46,10 +46,15 @@
     <div class="vri-stat-grid">
       <div class="vri-stat"><span>Origens elegíveis</span><strong id="vri-stat-origins">0</strong></div><div class="vri-stat"><span>Rotas oficiais</span><strong id="vri-stat-official">0</strong></div><div class="vri-stat" id="vri-reference-stat"><span>Referências VVX</span><strong id="vri-stat-reference">0</strong></div><div class="vri-stat"><span>Free Flights</span><strong id="vri-stat-free">0</strong></div>
     </div>
+    <div id="vri-workspace" class="vri-workspace">
+      <div id="vri-expanded-header" class="vri-expanded-header" hidden>
+        <div class="vri-expanded-brand"><div id="vri-expanded-title" class="vri-expanded-title">Volar <span>Route Intelligence</span></div><span id="vri-expanded-context" class="vri-expanded-context"></span></div>
+        <button id="vri-close-expanded" class="vri-secondary vri-close-expanded" type="button"><i class="fas fa-compress" aria-hidden="true"></i> Sair da tela cheia <kbd>Esc</kbd></button>
+      </div>
     <div class="vri-results-grid">
-      <section class="vri-panel vri-list-panel"><h2 id="vri-results-title">Rotas sugeridas</h2><p id="vri-summary" role="status"></p><div id="vri-route-list" class="vri-route-list"></div><div id="vri-pagination" class="vri-pagination" hidden><button class="vri-secondary" id="vri-prev" type="button">Anterior</button><span id="vri-page">1</span><button class="vri-secondary" id="vri-next" type="button">Próxima</button></div></section>
+      <section class="vri-panel vri-list-panel"><h2 id="vri-results-title">Rotas sugeridas</h2><p id="vri-summary" role="status"></p><div id="vri-selection-bar" class="vri-selection-bar" hidden><span id="vri-selection-count" role="status" aria-live="polite"></span><button type="button" class="vri-clear-selection" id="vri-clear-selection"><i class="fas fa-list" aria-hidden="true"></i> <span>Limpar seleção</span><span class="vri-clear-all"> · Ver todas as rotas</span></button></div><div id="vri-route-list" class="vri-route-list"></div><div id="vri-pagination" class="vri-pagination" hidden><button class="vri-secondary" id="vri-prev" type="button">Anterior</button><span id="vri-page">1</span><button class="vri-secondary" id="vri-next" type="button">Próxima</button></div></section>
       <section class="vri-panel vri-map-panel">
-        <div class="vri-section-head"><div><h2>Mapa de rotas sugeridas</h2><p id="vri-map-caption" aria-live="polite">Selecione uma rota para visualizar.</p></div><button class="vri-secondary" id="vri-world" type="button">Visão mundial</button></div>
+        <div class="vri-section-head"><div><h2>Mapa de rotas sugeridas</h2><p id="vri-map-caption" aria-live="polite">Selecione uma rota para visualizar.</p></div><div class="vri-map-header-actions"><button class="vri-secondary" id="vri-world" type="button">Visão mundial</button><button class="vri-secondary vri-expand" id="vri-expand" type="button" aria-expanded="false" aria-controls="vri-workspace"><i class="fas fa-expand" aria-hidden="true"></i> Expandir mapa</button></div></div>
         <div class="vri-map-controls">
           <div class="vri-map-modes" role="group" aria-label="Modo de visualização"><button type="button" id="vri-map-all" aria-pressed="true">Todas as rotas</button><button type="button" id="vri-map-single" aria-pressed="false">Rota selecionada</button></div>
           <label class="vri-map-limit">Exibir no mapa <select id="vri-map-limit" aria-label="Quantidade de rotas no mapa"><option value="all" selected>Todas</option><option value="10">10 rotas</option><option value="25">25 rotas</option><option value="50">50 rotas</option></select></label>
@@ -62,6 +67,7 @@
         <div id="vri-detail" class="vri-detail" aria-live="polite"></div>
       </section>
     </div>
+    </div>
   </section>
   <footer class="vri-notes">Planejamento exclusivo para simulação. A localização informada é o último aeroporto registrado na frota, não confirma reserva ou disponibilidade em tempo real. A compatibilidade é uma triagem por pistas pavimentadas e alcance estimado, não um cálculo de performance. Duração oficial é a registrada na malha; Free Flights usam estimativas sem vento. Traçados do mapa são geodésicos e não substituem um plano de voo.</footer>
 </div>
@@ -71,5 +77,5 @@
 <script src="assets/js/menu.js"></script><script src="assets/js/footer.js"></script>
 <script src="assets/vendor/leaflet/leaflet.js"></script>
 <script src="assets/js/route-intelligence-engine.js"></script>
-<script src="assets/js/route-intelligence.js?v=1.1.0"></script>
+<script src="assets/js/route-intelligence.js?v=1.2.0"></script>
 </body></html>
