@@ -37,3 +37,66 @@
 .vri .vri-coincident-list button:hover{border-color:var(--vri-route-color)}
 .vri .vri-coincident-list button .vri-route-swatch{display:inline-block;margin-right:7px}
 @media(max-width:640px){.vri .vri-map-controls{gap:8px}.vri .vri-map-modes{width:100%}.vri .vri-map-modes button{flex:1}.vri .vri-map-limit{flex:1}}
+
+/* V1.1.1 — seleção pelo mapa e hierarquia do número oficial do voo. */
+.vri .vri-selection-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 10px;margin:12px 0 4px;padding:9px 11px;border:1px solid var(--edge);border-radius:10px;background:#10263a;color:var(--muted);font-size:12px}
+.vri .vri-selection-bar.is-filtered{background:#143449;border-color:#3b6576;color:#cceff1}
+.vri .vri-selection-bar.is-filtered #vri-selection-count{font-weight:800}
+.vri .vri-clear-selection{display:inline-flex;align-items:center;flex-wrap:wrap;gap:4px;background:transparent;border:0;color:var(--accent);padding:5px 3px;font:700 12px/1.35 Inter,sans-serif;cursor:pointer;text-align:left}
+.vri .vri-clear-selection:hover{text-decoration:underline;text-underline-offset:3px}
+.vri .vri-clear-selection:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:5px}
+.vri .vri-clear-all{display:none}
+.vri .vri-selection-bar.is-filtered .vri-clear-all{display:inline}
+.vri .vri-route-head{flex-wrap:wrap;row-gap:7px}
+.vri .vri-flight-number{display:inline-flex;align-items:center;gap:7px;flex:none;white-space:nowrap;padding:7px 10px;border-radius:8px;background:linear-gradient(120deg,#4c3d2180,#332e2640);border:1px solid #a68a4b85;color:#ffdf8c}
+.vri .vri-flight-number-label{font:700 9px/1.2 Inter,sans-serif;letter-spacing:.06em;color:#e4c686}
+.vri .vri-flight-number-value{font:800 17px/1.15 Montserrat,Inter,sans-serif;letter-spacing:.035em;color:#ffde88;font-variant-numeric:tabular-nums}
+.vri .vri-free-number{font-size:10px;color:var(--muted);letter-spacing:.04em}
+.vri .vri-map-modes button:disabled{opacity:.48;cursor:not-allowed}
+@media(max-width:410px){.vri .vri-flight-number{padding:5px 7px;gap:5px}.vri .vri-flight-number-label{font-size:8px}.vri .vri-flight-number-value{font-size:15px}}
+
+/* V1.2.0 — workspace expandido: os mesmos elementos DOM e o mesmo Leaflet. */
+.vri .vri-map-header-actions{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.vri .vri-expand{background:#164451;border-color:#3a8a94;color:#c6fcff;white-space:nowrap}
+.vri .vri-expand:hover{background:#20616c;border-color:var(--accent)}
+.vri .vri-expand i,.vri .vri-close-expanded i{margin-right:5px}
+.vri.vri-expanded-root{position:relative;z-index:2147483000}
+.vri .vri-workspace.is-expanded{position:fixed;inset:0;z-index:2147483001;display:flex;flex-direction:column;width:100%;height:100vh;height:100dvh;max-width:none;max-height:none;overflow:hidden;padding:12px;gap:10px;background:#081728;color:var(--text);box-sizing:border-box}
+.vri .vri-workspace:fullscreen{width:100%;height:100%;max-width:none;max-height:none;background:#081728}
+.vri .vri-workspace::backdrop{background:#081728}
+.vri .vri-expanded-header{display:flex;align-items:center;justify-content:space-between;gap:10px;flex:none;padding:3px 8px 6px;border-bottom:1px solid var(--edge)}
+.vri .vri-expanded-brand{min-width:0}
+.vri .vri-expanded-title{font:800 clamp(15px,1.55vw,24px)/1.2 Montserrat,Inter,sans-serif;letter-spacing:-.02em;color:var(--text)}
+.vri .vri-expanded-title span{color:var(--accent)}
+.vri .vri-expanded-context{font-size:12px;color:var(--muted);display:block;margin-top:3px}
+.vri .vri-close-expanded{flex:none;white-space:nowrap;padding:9px 12px}
+.vri .vri-close-expanded kbd{font:600 10px Inter,sans-serif;border:1px solid #446176;color:var(--muted);padding:3px 5px;border-radius:4px;margin-left:4px}
+.vri .vri-workspace.is-expanded .vri-results-grid{display:grid;grid-template-columns:clamp(300px,27vw,435px) minmax(0,1fr);grid-template-rows:minmax(0,1fr);gap:12px;flex:1 1 0;min-height:0;align-items:stretch;margin:0}
+.vri .vri-workspace.is-expanded .vri-panel{margin:0;padding:14px;min-width:0;min-height:0;height:100%;border-radius:12px}
+.vri .vri-workspace.is-expanded .vri-list-panel{display:flex;flex-direction:column;overflow:hidden;gap:4px}
+.vri .vri-workspace.is-expanded .vri-list-panel h2,.vri .vri-workspace.is-expanded #vri-summary,.vri .vri-workspace.is-expanded .vri-selection-bar,.vri .vri-workspace.is-expanded .vri-pagination{flex:none}
+.vri .vri-workspace.is-expanded .vri-route-list{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;align-content:start;padding:3px 5px 4px 1px;scrollbar-width:thin;scrollbar-color:#36576c #102338}
+.vri .vri-workspace.is-expanded .vri-map-panel{position:relative;top:auto;display:flex;flex-direction:column;overflow:auto;scrollbar-width:thin}
+.vri .vri-workspace.is-expanded .vri-map-panel>.vri-section-head,.vri .vri-workspace.is-expanded .vri-map-controls,.vri .vri-workspace.is-expanded .vri-map-info,.vri .vri-workspace.is-expanded .vri-map-legend,.vri .vri-workspace.is-expanded .vri-map-status{flex:none}
+.vri .vri-workspace.is-expanded .vri-map-controls{margin:7px 0}
+.vri .vri-workspace.is-expanded #vri-map{flex:1 0 200px;height:auto;min-height:200px;max-height:none;width:100%;margin-top:0}
+.vri .vri-workspace.is-expanded .vri-map-legend{margin:7px 0}
+.vri .vri-workspace.is-expanded .vri-detail{flex:none;max-height:clamp(90px,18vh,185px);overflow:auto;padding:10px 8px 8px;margin-top:2px;scrollbar-width:thin;scrollbar-color:#36576c #102338}
+.vri .vri-workspace.is-expanded .vri-detail-grid{grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:6px}
+.vri .vri-workspace.is-expanded .vri-detail-cell{padding:6px 8px}
+@media(max-width:800px){
+ .vri .vri-workspace.is-expanded{padding:7px;gap:6px}
+ .vri .vri-workspace.is-expanded .vri-results-grid{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(125px,35%) minmax(0,1fr);gap:7px}
+ .vri .vri-workspace.is-expanded .vri-panel{padding:10px}
+ .vri .vri-workspace.is-expanded .vri-map-panel{overflow:auto}
+ .vri .vri-expanded-header{padding:3px 3px 5px}
+ .vri .vri-expanded-context{font-size:10px}
+ .vri .vri-close-expanded{font-size:11px;padding:7px 8px}
+ .vri .vri-close-expanded kbd{display:none}
+ .vri .vri-workspace.is-expanded .vri-detail{max-height:125px}
+ .vri .vri-workspace.is-expanded #vri-map{min-height:180px;flex-basis:180px}
+}
+@media(max-height:480px) and (min-width:801px){
+ .vri .vri-workspace.is-expanded .vri-map-panel{overflow:auto}
+ .vri .vri-workspace.is-expanded #vri-map{min-height:180px}
+}
