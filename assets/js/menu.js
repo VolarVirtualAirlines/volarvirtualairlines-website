@@ -77,10 +77,9 @@ document.addEventListener("DOMContentLoaded", () => {
                         <span class="vpm-icon"><i class="fas fa-chart-line" aria-hidden="true"></i></span>
                         <span class="vpm-item-copy"><strong>Volar Performance Center</strong><small>Indicadores e desempenho</small></span>
                     </a>
-                    <a href="volar_weather_center.html" class="vpm-link vpm-featured-weather" style="--vpm-icon:#78d5fd;--vpm-icon-bg:#123c55">
+                    <a href="volar_weather_center.html" class="vpm-link" style="--vpm-icon:#78d5fd;--vpm-icon-bg:#123c55">
                         <span class="vpm-icon"><i class="fas fa-cloud-sun" aria-hidden="true"></i></span>
                         <span class="vpm-item-copy"><strong>Volar Weather Center</strong><small>METAR e inteligência meteorológica</small></span>
-                        <span class="vpm-status vpm-status-new">NOVO</span>
                     </a>
                     <a href="rotas.html" class="vpm-link" style="--vpm-icon:#80b7ff;--vpm-icon-bg:#162f52">
                         <span class="vpm-icon"><i class="fas fa-route" aria-hidden="true"></i></span>
