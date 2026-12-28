@@ -5,6 +5,8 @@ const config={fleet:{VVX:'/api/frota',VAX:'/api/frota-vax'},routes:'assets/data/
 let company='',records=[],airports=null,db=null,profiles=null,routes=null,allOrigins=[],comparison=null,controller=null,seq=0,results=[],page=0,selected=null,map=null,mapLayer=null,routeLayer=null,geoPromise=null,searchSeq=0;const pageSize=10;
 let airportLayer=null,selectionLayer=null,mapObserver=null,mapMode='all',mapLimit='all',mapRenderSeq=0,mapKey='',mapAnchor=0,hoverIndex=-1;
 const lineRegistry=new Map();
+let listFiltered=false;
+let expanded=false,nativeFullscreen=false,expandTransition=0,resizeTransition=0,scrollBackup=null;
 const routePalette=['#44d6df','#f3c05f','#b49aff','#62e59a','#ff8e9c','#75aaff','#ffae6d','#e6a0f5','#a5e675','#87d4ff','#f8e078','#ff759d','#84e9d1','#ed9e72','#9894ff','#d2e79b','#edb7cf','#71c4ac','#f7a5ff','#c6b5ff'];
 function routeColor(index){if(index<0)return '#44d6df';if(index<routePalette.length)return routePalette[index];const j=index-routePalette.length;return 'hsl('+((j*137.507764+19)%360).toFixed(2)+' '+[76,88,65][j%3]+'% '+[61,73,54,66][Math.floor(j/3)%4]+'%)';}
 const numberLabel=r=>r.kind==='official'?r.company+r.number:r.kind==='reference'?'VVX'+r.number:'SEM Nº OFICIAL';
@@ -24,7 +26,7 @@ async function fetchData(url,type,signal){
 async function fetchFleet(c,signal){return E.fleet(await fetchData(config.fleet[c],'json',signal));}
 function profile(){const p=profiles?.profiles[$('aircraft').value];return p?{...profiles.defaults,...p}:null;}
 function clearMapRoutes(){mapRenderSeq++;mapKey='';lineRegistry.clear();hoverIndex=-1;if(routeLayer)routeLayer.clearLayers();if(airportLayer)airportLayer.clearLayers();if(selectionLayer)selectionLayer.clearLayers();if(map)map.closePopup();}
-function hideResults(){searchSeq++;clearMapRoutes();results=[];selected=null;$('results').hidden=true;$('route-list').replaceChildren();}
+function hideResults(){if(expanded)closeExpanded();searchSeq++;clearMapRoutes();results=[];selected=null;listFiltered=false;$('results').hidden=true;$('route-list').replaceChildren();}
 function clearCriteria(){options($('aircraft'),[],'Selecione o modelo');options($('operation'),[['all','Todas as operações do modelo']],null);for(const id of ['country','region','city','origin'])options($(id),[],id==='origin'?'Todos os elegíveis':'Todos');$('origin-info').textContent='Escolha um modelo para localizar a frota.';$('search').disabled=true;}
 async function choose(c){
   if(controller)controller.abort();controller=new AbortController();const current=++seq;const localController=controller,signal=localController.signal;
@@ -80,13 +82,24 @@ function updateGeo(resetFrom='country'){
 }
 function makeFilters(){return {target:Number($('hours').value)*60+Number($('minutes').value),tolerance:Number($('tolerance').value),country:$('country').value,region:$('region').value,city:$('city').value,origin:$('origin').value,operation:$('operation').value};}
 function timeDelta(r){const d=r.duration-makeFilters().target;return d===0?'Tempo desejado':(d>0?'+':'−')+Math.abs(d)+' min';}
+function flightNumberMarkup(r){
+  if(r.kind==='free')return '<small class="vri-free-number">'+esc(numberLabel(r))+'</small>';
+  const label=r.kind==='reference'?'REF. VVX':'Nº DO VOO';
+  return '<span class="vri-flight-number"><span class="vri-flight-number-label">'+label+'</span><strong class="vri-flight-number-value">'+esc(numberLabel(r))+'</strong></span>';
+}
+function updateListSelection(){
+  $('selection-bar').hidden=!selected;
+  $('selection-count').textContent=listFiltered&&selected?'1 de '+fmt.format(results.length)+' rota(s) · seleção no mapa':'Rota selecionada';
+  $('selection-bar').classList.toggle('is-filtered',listFiltered&&!!selected);
+  $('clear-selection').setAttribute('aria-label',listFiltered?'Limpar seleção do mapa e exibir todas as rotas':'Limpar seleção da rota');
+}
 function renderPage(){
-  const list=$('route-list');list.replaceChildren();const slice=results.slice(page*pageSize,(page+1)*pageSize);
+  const list=$('route-list');list.replaceChildren();const slice=listFiltered&&selected?[selected]:results.slice(page*pageSize,(page+1)*pageSize);
   if(!slice.length){const e=document.createElement('p');e.className='vri-empty';e.textContent='Nenhuma rota atende a todos os critérios. Ajuste a duração, a tolerância ou a região de origem.';list.append(e);}
   for(const r of slice){const index=routeIndex(r),b=document.createElement('button');b.type='button';b.className='vri-route';b.setAttribute('aria-pressed',String(selected===r));b.style.setProperty('--vri-route-color',routeColor(index));
-    b.innerHTML='<div class="vri-route-head"><span class="vri-route-kind"><i class="vri-route-swatch" aria-hidden="true"></i><span class="vri-badge '+esc(r.kind)+'">'+esc(kind(r))+'</span></span><small>'+esc(numberLabel(r))+'</small></div><div class="vri-route-airports"><div><strong>'+esc(r.dep.i)+'</strong><small>'+esc(r.dep.city||r.dep.n)+'</small></div><span class="vri-route-arrow" aria-hidden="true">→</span><div><strong>'+esc(r.arr.i)+'</strong><small>'+esc(r.arr.city||r.arr.n)+'</small></div></div><div class="vri-route-meta"><strong>'+esc(time(r.duration))+'</strong><span>'+fmt.format(Math.round(r.nm))+' NM</span><span>'+esc(timeDelta(r))+'</span><span>'+r.aircraft.length+' aeronave(s)</span></div>';
+    b.innerHTML='<div class="vri-route-head"><span class="vri-route-kind"><i class="vri-route-swatch" aria-hidden="true"></i><span class="vri-badge '+esc(r.kind)+'">'+esc(kind(r))+'</span></span>'+flightNumberMarkup(r)+'</div><div class="vri-route-airports"><div><strong>'+esc(r.dep.i)+'</strong><small>'+esc(r.dep.city||r.dep.n)+'</small></div><span class="vri-route-arrow" aria-hidden="true">→</span><div><strong>'+esc(r.arr.i)+'</strong><small>'+esc(r.arr.city||r.arr.n)+'</small></div></div><div class="vri-route-meta"><strong>'+esc(time(r.duration))+'</strong><span>'+fmt.format(Math.round(r.nm))+' NM</span><span>'+esc(timeDelta(r))+'</span><span>'+r.aircraft.length+' aeronave(s)</span></div>';
     b.addEventListener('click',()=>selectRoute(r));b.addEventListener('pointerenter',()=>highlightRoute(index));b.addEventListener('pointerleave',()=>highlightRoute(-1));list.append(b);b.dataset.index=String(index);}
-  const pages=Math.max(1,Math.ceil(results.length/pageSize));$('pagination').hidden=pages<=1;$('page').textContent=(page+1)+' / '+pages;$('prev').disabled=page===0;$('next').disabled=page+1>=pages;
+  const pages=Math.max(1,Math.ceil(results.length/pageSize));$('pagination').hidden=listFiltered||pages<=1;$('page').textContent=(page+1)+' / '+pages;$('prev').disabled=listFiltered||page===0;$('next').disabled=listFiltered||page+1>=pages;updateListSelection();
 }
 // The map keeps the exact local Natural Earth layer of V1.0.0.
 async function showMap(){
@@ -106,10 +119,10 @@ async function showMap(){
       $('map-status').hidden=true;
     }).catch(e=>{$('map-status').textContent='Mapa de contorno indisponível; as rotas ainda podem ser visualizadas.';$('map-status').hidden=false;console.warn(e);});
     map.on('zoomend',refreshOffsets);
-    if(typeof ResizeObserver==='function'){mapObserver=new ResizeObserver(()=>{if(map&&$('map').clientWidth&&$('map').clientHeight)map.invalidateSize({pan:false,debounceMoveend:true});});mapObserver.observe($('map'));}
+    if(typeof ResizeObserver==='function'){mapObserver=new ResizeObserver(()=>{if(map&&$('map').clientWidth&&$('map').clientHeight)map.invalidateSize({pan:true,animate:false,debounceMoveend:true});});mapObserver.observe($('map'));}
   }
   await new Promise(resolve=>requestAnimationFrame(resolve));
-  map.invalidateSize({pan:false});return true;
+  map.invalidateSize({pan:true,animate:false});return true;
 }
 function visibleRouteIndices(){
   if(mapMode==='single')return selected?[routeIndex(selected)].filter(i=>i>=0):[];
@@ -214,10 +227,11 @@ function fitRoutes(){
 }
 function updateMapControls(){
   $('map-all').setAttribute('aria-pressed',String(mapMode==='all'));$('map-single').setAttribute('aria-pressed',String(mapMode==='single'));
-  $('map-limit').disabled=mapMode==='single';$('fit').disabled=!results.length;
+  $('map-limit').disabled=mapMode==='single';$('map-single').disabled=!selected;$('fit').disabled=!results.length;
   const indices=visibleRouteIndices();
   $('map-count').textContent=fmt.format(indices.length)+' de '+fmt.format(results.length)+' rota(s) no mapa';
   $('map-caption').textContent=selected?selected.dep.i+' → '+selected.arr.i+' · '+kind(selected):'Nenhuma rota selecionada';
+  updateExpandedContext();
 }
 async function renderMap({fit=false}={}){
   const seqBefore=++mapRenderSeq;
@@ -228,17 +242,107 @@ async function renderMap({fit=false}={}){
   drawSelection();highlightRoute(-1);
   if(fit)fitRoutes();
 }
+// V1.2.0: expand the existing workspace; never clone/recreate its map or cards.
+function updateExpandedContext(){
+  $('expanded-context').textContent=[company,$('aircraft').value,fmt.format(results.length)+' rota(s)'].filter(Boolean).join(' · ');
+}
+function refreshExpandedMapSize(){
+  const ticket=++resizeTransition;
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{
+    if(ticket!==resizeTransition||!map||$('results').hidden)return;
+    // Leaflet's pan correction preserves geographical center and existing zoom.
+    map.invalidateSize({pan:true,animate:false,debounceMoveend:true});
+    refreshOffsets();
+  }));
+}
+function applyExpandedUI(active){
+  const workspace=$('workspace'),root=document.getElementById('vri');
+  workspace.classList.toggle('is-expanded',active);
+  root.classList.toggle('vri-expanded-root',active);
+  $('expanded-header').hidden=!active;
+  $('expand').hidden=active;
+  $('expand').setAttribute('aria-expanded',String(active));
+  if(active){
+    workspace.setAttribute('role','dialog');workspace.setAttribute('aria-modal','true');workspace.setAttribute('aria-labelledby','vri-expanded-title');
+    updateExpandedContext();
+  }else{
+    workspace.removeAttribute('role');workspace.removeAttribute('aria-modal');workspace.removeAttribute('aria-labelledby');
+  }
+}
+async function openExpanded(){
+  if(expanded||$('results').hidden)return;
+  const workspace=$('workspace'),ticket=++expandTransition;expanded=true;
+  scrollBackup={body:document.body.style.overflow,html:document.documentElement.style.overflow,x:window.scrollX,y:window.scrollY};
+  document.body.style.overflow='hidden';document.documentElement.style.overflow='hidden';
+  applyExpandedUI(true);
+  $('close-expanded').focus({preventScroll:true});
+  refreshExpandedMapSize();
+  // Native fullscreen is optional. CSS fixed viewport remains fully functional
+  // on browsers/devices that reject or do not implement requestFullscreen().
+  if(typeof workspace.requestFullscreen==='function'&&document.fullscreenEnabled!==false&&!document.fullscreenElement){
+    try{
+      await workspace.requestFullscreen();
+      if(ticket!==expandTransition||!expanded){
+        if(document.fullscreenElement===workspace&&typeof document.exitFullscreen==='function')await document.exitFullscreen();
+        return;
+      }
+      nativeFullscreen=document.fullscreenElement===workspace;
+      refreshExpandedMapSize();
+    }catch(e){if(ticket===expandTransition&&expanded)refreshExpandedMapSize();}
+  }
+}
+async function closeExpanded({exitNative=true}={}){
+  if(!expanded)return;
+  const workspace=$('workspace'),ticket=++expandTransition,backup=scrollBackup;
+  expanded=false;scrollBackup=null;nativeFullscreen=false;
+  if(exitNative&&document.fullscreenElement===workspace&&typeof document.exitFullscreen==='function'){
+    try{await document.exitFullscreen();}catch(e){/* CSS state is restored regardless. */}
+  }
+  if(ticket!==expandTransition||expanded)return;
+  applyExpandedUI(false);
+  if(backup){document.body.style.overflow=backup.body;document.documentElement.style.overflow=backup.html;window.scrollTo({left:backup.x,top:backup.y,behavior:'instant'});}
+  $('expand').focus({preventScroll:true});
+  refreshExpandedMapSize();
+}
+function onFullscreenChange(){
+  if(document.fullscreenElement===$('workspace')){
+    if(!expanded){if(typeof document.exitFullscreen==='function')document.exitFullscreen().catch(()=>{});return;}
+    nativeFullscreen=true;refreshExpandedMapSize();
+  }else if(nativeFullscreen){
+    nativeFullscreen=false;if(expanded)closeExpanded({exitNative:false});
+  }
+}
+function expandedKeydown(e){
+  if(!expanded)return;
+  if(e.key==='Escape'){e.preventDefault();closeExpanded();return;}
+  // Keep keyboard navigation within the expanded workspace, even in CSS fallback.
+  if(e.key!=='Tab')return;
+  const items=[...$('workspace').querySelectorAll('a[href],button,select,input,textarea,[tabindex]')].filter(n=>!n.disabled&&n.tabIndex>=0&&n.getClientRects().length);
+  if(!items.length)return;
+  const first=items[0],last=items[items.length-1],active=document.activeElement;
+  if(e.shiftKey&&(active===first||!$('workspace').contains(active))){e.preventDefault();last.focus();}
+  else if(!e.shiftKey&&(active===last||!$('workspace').contains(active))){e.preventDefault();first.focus();}
+}
 function setMapMode(mode){
+  if(mode==='single'&&!selected)return;
   mapMode=mode;renderMap({fit:true});
+}
+function clearRouteSelection(){
+  // Restore the previous list page and original search results, without refetch.
+  selected=null;listFiltered=false;hoverIndex=-1;
+  if(map)map.closePopup();
+  if(mapMode==='single')mapMode='all';
+  $('detail').innerHTML='<p>Selecione uma rota no mapa ou na lista para visualizar seus detalhes.</p>';
+  renderPage();renderMap();
 }
 function selectRoute(r,{fromMap=false,fit=false}={}){
   const index=routeIndex(r);if(index<0)return;selected=r;
-  if(fromMap&&Math.floor(index/pageSize)!==page){page=Math.floor(index/pageSize);renderPage();}
-  for(const b of $('route-list').querySelectorAll('button')){
-    const isSelected=results[Number(b.dataset.index)]===r;b.setAttribute('aria-pressed',String(isSelected));
-    // Desktop keeps the chosen card visible beside the sticky map; mobile
-    // keeps the user's view on the map instead of jumping up to the list.
-    if(fromMap&&isSelected&&window.matchMedia?.('(min-width: 1001px)').matches)b.scrollIntoView?.({block:'nearest',inline:'nearest',behavior:'smooth'});
+  // A click on the map isolates that result only in the left-hand list.
+  // The list page is deliberately unchanged so clearing restores the previous page.
+  if(fromMap){listFiltered=true;renderPage();}
+  else{
+    for(const b of $('route-list').querySelectorAll('button'))b.setAttribute('aria-pressed',String(results[Number(b.dataset.index)]===r));
+    updateListSelection();
   }
   $('map-caption').textContent=r.dep.i+' → '+r.arr.i+' · '+kind(r);
   const p=profile(),qual=a=>{const runway=a.r.filter(x=>x[0]>=p.runwayM&&x[1]>=p.widthM).sort((x,y)=>y[0]-x[0])[0];return runway?fmt.format(runway[0])+' × '+fmt.format(runway[1])+' m (pavimentada)':'—';};
@@ -257,7 +361,7 @@ async function run(e){
   try{
     const out=E.search({company,aircraft:$('aircraft').value,records,airports,profile:p,routes,filters,includeFree:$('free').checked});
     if(n!==searchSeq)return;
-    clearMapRoutes();results=out.routes;page=0;selected=null;
+    clearMapRoutes();results=out.routes;page=0;selected=null;listFiltered=false;
     for(const [key,value] of Object.entries({origins:out.origins,official:out.officialCount,reference:out.referenceCount,free:out.freeCount}))$('stat-'+key).textContent=fmt.format(value);
     $('reference-stat').hidden=company!=='VAX';
     $('summary').textContent=fmt.format(out.total)+' resultado(s) · faixa '+time(out.lo)+' a '+time(out.hi)+(out.total>results.length?' · '+results.length+' melhores exibidos':'')+'. '+(!out.officialCount&&!out.referenceCount?'Sem rota da malha compatível; pesquisados Free Flights.':'Prioridade para a malha existente.');
@@ -274,7 +378,9 @@ $('operation').addEventListener('change',()=>{hideResults();updateGeo('all');});
 for(const id of ['country','region','city','origin'])$(id).addEventListener('change',()=>{hideResults();updateGeo(id);});
 for(const id of ['hours','minutes','tolerance','free'])$(id).addEventListener('change',hideResults);
 $('reset').addEventListener('click',()=>{$('form').reset();$('hours').value='2';$('minutes').value='0';$('tolerance').value='15';hideResults();setOperation();updateGeo('all');});
-$('form').addEventListener('submit',run);$('prev').addEventListener('click',()=>{if(page>0){page--;renderPage();}});$('next').addEventListener('click',()=>{if((page+1)*pageSize<results.length){page++;renderPage();}});
+$('form').addEventListener('submit',run);$('clear-selection').addEventListener('click',clearRouteSelection);$('prev').addEventListener('click',()=>{if(!listFiltered&&page>0){page--;renderPage();}});$('next').addEventListener('click',()=>{if(!listFiltered&&(page+1)*pageSize<results.length){page++;renderPage();}});
+$('expand').addEventListener('click',openExpanded);$('close-expanded').addEventListener('click',()=>closeExpanded());
+document.addEventListener('fullscreenchange',onFullscreenChange);document.addEventListener('keydown',expandedKeydown);
 $('map-all').addEventListener('click',()=>setMapMode('all'));$('map-single').addEventListener('click',()=>setMapMode('single'));
 $('map-limit').addEventListener('change',()=>{mapLimit=$('map-limit').value;renderMap({fit:true});});
 $('fit').addEventListener('click',()=>fitRoutes());
