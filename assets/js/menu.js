@@ -86,6 +86,11 @@ document.addEventListener("DOMContentLoaded", () => {
                         <span class="vpm-icon"><i class="fas fa-route" aria-hidden="true"></i></span>
                         <span class="vpm-item-copy"><strong>Rotas Oficiais</strong><small>Malha aérea da companhia</small></span>
                     </a>
+                    <a href="volar-route-intelligence.html" class="vpm-link" style="--vpm-icon:#44d6df;--vpm-icon-bg:#123c46">
+                        <span class="vpm-icon"><i class="fas fa-plane-departure" aria-hidden="true"></i></span>
+                        <span class="vpm-item-copy"><strong>Volar Route Intelligence</strong><small>Sugestão inteligente de rotas</small></span>
+                        <span class="vpm-status vpm-status-new">NOVO</span>
+                    </a>
                     <a href="ferramentas.html" class="vpm-link" style="--vpm-icon:#f2c785;--vpm-icon-bg:#423527">
                         <span class="vpm-icon"><i class="fas fa-screwdriver-wrench" aria-hidden="true"></i></span>
                         <span class="vpm-item-copy"><strong>Ferramentas Recomendadas</strong><small>Recursos para sua operação</small></span>
@@ -265,6 +270,7 @@ document.addEventListener("DOMContentLoaded", () => {
         "news.html": "volar",
         "staff.html": "volar",
         "rotas.html": "operacoes",
+        "volar-route-intelligence.html": "operacoes",
         "volar_live_operations.html": "operacoes",
         "volar_performance_center_v2.html": "operacoes",
         "volar_individual_performance.html": "operacoes",
@@ -453,7 +459,7 @@ document.addEventListener("DOMContentLoaded", () => {
         const centrosOperacionais = new Set([
             "volar_live_operations", "volar_performance_center_v2",
             "volar_individual_performance", "volar_pilot_aircraft_intelligence",
-            "volar_weather_center", "volar_pilot_center"
+            "volar_weather_center", "volar_pilot_center", "volar-route-intelligence"
         ]);
         const pagina = window.location.pathname.replace(/^\/+|\/+$/g, "")
             .replace(/\.html$/i, "").toLowerCase() || "index";
@@ -521,7 +527,7 @@ document.addEventListener("DOMContentLoaded", () => {
         // Marcas explícitas do menu e dados ao vivo conhecidos da home.
         const marcas = new Set([
             "Volar News", "Volar Live Operations", "Volar Performance Center",
-            "Volar Weather Center", "Volar Cargo", "Volar Executive",
+            "Volar Weather Center", "Volar Route Intelligence", "Volar Cargo", "Volar Executive",
             "Volar Academy (VAX)"
         ]);
         menu.querySelectorAll(".vpm-item-copy strong").forEach(node => {
