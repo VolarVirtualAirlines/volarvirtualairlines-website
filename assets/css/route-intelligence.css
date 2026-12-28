@@ -100,3 +100,8 @@
  .vri .vri-workspace.is-expanded .vri-map-panel{overflow:auto}
  .vri .vri-workspace.is-expanded #vri-map{min-height:180px}
 }
+
+/* V1.2.1 — tooltip não captura clique; seleção por geometria no mapa. */
+.vri #vri-map .leaflet-tooltip,.vri #vri-map .leaflet-tooltip *{pointer-events:none!important}
+.vri #vri-map .vri-route-tip{width:max-content;min-width:170px;max-width:min(265px,70vw);white-space:normal;overflow-wrap:normal;word-break:normal;line-height:1.55;padding:8px 11px}
+.vri #vri-map .vri-route-tip>div{width:auto;min-width:0;max-width:none}
