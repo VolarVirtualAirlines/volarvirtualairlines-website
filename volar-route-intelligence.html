@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#081728">
+<title>Volar Route Intelligence | Volar Virtual Airlines</title>
+<link rel="icon" href="assets/LOGO_VOLAR_64x64_FAFICON_WEB.png">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
+<link rel="stylesheet" href="assets/vendor/leaflet/leaflet.css">
+<link rel="stylesheet" href="assets/css/route-intelligence.css">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Montserrat:wght@600;700;800&display=swap" rel="stylesheet">
+</head>
+<body>
+<header class="navbar"><div class="logo-container"><a href="index.html"><img src="assets/LOGO_WEBSITE.png" alt="Volar Virtual Airlines" class="logo"></a></div><div id="menu-container"></div></header>
+<main id="vri" class="vri" data-company="">
+<div class="vri-wrap">
+  <header class="vri-hero"><div><div class="vri-kicker">VOLAR VIRTUAL AIRLINES · FLIGHT PLANNING</div><h1>Volar <span>Route Intelligence</span></h1><p>Encontre seu próximo voo a partir da frota registrada, da malha aérea e do tempo que deseja voar.</p></div><div class="vri-hero-side"><span class="vri-version">V1.0.0</span><a href="https://ourairports.com/data/" target="_blank" rel="noopener noreferrer" id="vri-source">Base mundial OurAirports</a></div></header>
+  <section class="vri-panel" aria-labelledby="vri-company-heading">
+    <h2 id="vri-company-heading">Por qual companhia você deseja voar?</h2>
+    <div class="vri-company-grid">
+      <button class="vri-company vri-vvx" type="button" data-cia="VVX" aria-pressed="false"><span class="vri-company-code">VVX</span><span><strong>Volar Virtual Airlines</strong><small>Frota operacional</small></span><span class="vri-check" aria-hidden="true">✓</span></button>
+      <button class="vri-company vri-vax" type="button" data-cia="VAX" aria-pressed="false"><span class="vri-company-code">VAX</span><span><strong>Volar Academy Excellence</strong><small>Frota de treinamento</small></span><span class="vri-check" aria-hidden="true">✓</span></button>
+    </div>
+    <p id="vri-status" class="vri-status" role="status" aria-live="polite">Selecione a companhia para consultar sua frota.</p>
+    <button id="vri-retry" class="vri-secondary" type="button" hidden>Tentar novamente</button>
+  </section>
+  <section id="vri-criteria" class="vri-panel" hidden>
+    <div class="vri-section-head"><div><h2>Critérios do voo</h2><p>A origem será limitada aos aeroportos onde há aeronaves do modelo selecionado registradas.</p></div><button id="vri-refresh" class="vri-secondary" type="button">Atualizar frota</button></div>
+    <form id="vri-form">
+      <div class="vri-fields">
+        <label>Aeronave da companhia <select id="vri-aircraft" required><option value="">Selecione o modelo</option></select></label>
+        <label>Tempo desejado em horas e minutos <div class="vri-time"><select aria-label="Horas" id="vri-hours"></select><select aria-label="Minutos" id="vri-minutes"></select></div></label>
+        <label>Tolerância de duração <select id="vri-tolerance"><option value="0">Exata</option><option value="15" selected>± 15 minutos</option><option value="30">± 30 minutos</option><option value="45">± 45 minutos</option><option value="60">± 1 hora</option></select></label>
+        <label>Tipo de operação <select id="vri-operation"><option value="all">Todas as operações do modelo</option></select></label>
+        <label>País de origem <select id="vri-country"><option value="">Todos</option></select></label>
+        <label>Estado / Região de origem <select id="vri-region"><option value="">Todas</option></select></label>
+        <label>Cidade de origem <select id="vri-city"><option value="">Todas</option></select></label>
+        <label>Aeroporto de origem <select id="vri-origin"><option value="">Todos os elegíveis</option></select></label>
+      </div>
+      <div class="vri-origin-info" id="vri-origin-info" aria-live="polite">Escolha um modelo para localizar a frota.</div>
+      <div class="vri-form-bottom"><label class="vri-checkbox"><input type="checkbox" id="vri-free"> Buscar também Free Flights quando houver rotas da malha</label><div class="vri-actions"><button type="button" id="vri-reset" class="vri-secondary">Limpar filtros</button><button id="vri-search" class="vri-primary" type="submit" disabled>Buscar rotas inteligentes</button></div></div>
+    </form>
+  </section>
+  <section id="vri-results" class="vri-results" hidden aria-labelledby="vri-results-title">
+    <div class="vri-stat-grid">
+      <div class="vri-stat"><span>Origens elegíveis</span><strong id="vri-stat-origins">0</strong></div><div class="vri-stat"><span>Rotas oficiais</span><strong id="vri-stat-official">0</strong></div><div class="vri-stat" id="vri-reference-stat"><span>Referências VVX</span><strong id="vri-stat-reference">0</strong></div><div class="vri-stat"><span>Free Flights</span><strong id="vri-stat-free">0</strong></div>
+    </div>
+    <div class="vri-results-grid">
+      <section class="vri-panel vri-list-panel"><h2 id="vri-results-title">Rotas sugeridas</h2><p id="vri-summary" role="status"></p><div id="vri-route-list" class="vri-route-list"></div><div id="vri-pagination" class="vri-pagination" hidden><button class="vri-secondary" id="vri-prev" type="button">Anterior</button><span id="vri-page">1</span><button class="vri-secondary" id="vri-next" type="button">Próxima</button></div></section>
+      <section class="vri-panel vri-map-panel"><div class="vri-section-head"><div><h2>Mapa do voo</h2><p id="vri-map-caption">Selecione uma rota para visualizar.</p></div><button class="vri-secondary" id="vri-world" type="button">Visão mundial</button></div><div id="vri-map" aria-label="Mapa-múndi interativo das rotas"></div><div class="vri-map-legend"><span><i></i> Rota da malha</span><span><i class="dash"></i> Free Flight</span><span>● Origem / destino</span></div><div id="vri-detail" class="vri-detail" aria-live="polite"></div></section>
+    </div>
+  </section>
+  <footer class="vri-notes">Planejamento exclusivo para simulação. A localização informada é o último aeroporto registrado na frota, não confirma reserva ou disponibilidade em tempo real. A compatibilidade é uma triagem por pistas pavimentadas e alcance estimado, não um cálculo de performance. Duração oficial é a registrada na malha; Free Flights usam estimativas sem vento. Traçados do mapa são geodésicos e não substituem um plano de voo.</footer>
+</div>
+</main>
+<div id="footer-container"></div>
+<button id="vri-top" class="vri-top" type="button" aria-label="Voltar ao topo" hidden>↑</button>
+<script src="assets/js/menu.js"></script><script src="assets/js/footer.js"></script>
+<script src="assets/vendor/leaflet/leaflet.js"></script>
+<script src="assets/js/route-intelligence-engine.js"></script>
+<script src="assets/js/route-intelligence.js"></script>
+</body></html>
