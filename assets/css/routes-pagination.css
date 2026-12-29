@@ -1,0 +1,104 @@
+/* Rotas Oficiais: paginação local, sem modificar os estilos globais. */
+.rotas-premium .rotas-pagination-bar[hidden] { display: none !important; }
+.rotas-premium .rotas-pagination-bar {
+    box-sizing: border-box;
+    max-width: 1400px;
+    margin: 0 auto 12px;
+    padding: 13px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px 20px;
+    border: 1px solid var(--glass-border, #29465b);
+    border-radius: 13px;
+    background: #112539;
+    color: var(--text-main, #e7eff9);
+    font: 600 13px/1.45 Inter, sans-serif;
+    text-align: left;
+}
+.rotas-premium .rotas-pagination-bottom { margin: 12px auto 0; }
+.rotas-premium .rotas-pagination-size,
+.rotas-premium .rotas-pagination-page-label {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 9px;
+    color: var(--text-muted, #adc0d4);
+    white-space: nowrap;
+    font-size: 13px;
+    font-weight: 600;
+}
+.rotas-premium .rotas-pagination-size select,
+.rotas-premium .rotas-pagination-controls select {
+    box-sizing: border-box;
+    min-width: 74px;
+    width: auto;
+    max-width: 100%;
+    height: 38px;
+    padding: 0 9px;
+    border: 1px solid #34536b;
+    border-radius: 8px;
+    background: #0c1d30;
+    color: var(--text-main, #eef5fc);
+    font: inherit;
+    cursor: pointer;
+}
+.rotas-premium .rotas-pagination-bar select option { background: #0c1d30; color: #eef5fc; }
+.rotas-premium .rotas-pagination-summary {
+    color: var(--text-muted, #adc0d4);
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+}
+.rotas-premium .rotas-pagination-controls {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+.rotas-premium .rotas-pagination-controls button {
+    box-sizing: border-box;
+    display: inline-flex;
+    justify-content: center;
+    align-items: center;
+    width: 38px;
+    height: 38px;
+    padding: 0;
+    border: 1px solid #34536b;
+    border-radius: 8px;
+    background: #142e44;
+    color: var(--turquoise, #00e5ff);
+    font: 700 18px/1 Inter, sans-serif;
+    cursor: pointer;
+    transition: background .15s, border-color .15s;
+}
+.rotas-premium .rotas-pagination-controls button:not(:disabled):hover {
+    background: #1d4259;
+    border-color: var(--turquoise, #00e5ff);
+}
+.rotas-premium .rotas-pagination-controls button:disabled,
+.rotas-premium .rotas-pagination-controls select:disabled {
+    opacity: .4;
+    cursor: not-allowed;
+}
+.rotas-premium .rotas-pagination-controls select:focus-visible,
+.rotas-premium .rotas-pagination-size select:focus-visible,
+.rotas-premium .rotas-pagination-controls button:focus-visible {
+    outline: 2px solid var(--turquoise, #00e5ff);
+    outline-offset: 2px;
+}
+.rotas-premium .rotas-pagination-page-label { gap: 6px; }
+.rotas-premium .rotas-pagination-controls select { min-width: 54px; }
+@media (max-width: 700px) {
+    .rotas-premium .rotas-pagination-bar { padding: 12px; gap: 11px; justify-content: center; }
+    .rotas-premium .rotas-pagination-summary { flex-basis: 100%; text-align: center; }
+    .rotas-premium .rotas-pagination-controls { justify-content: center; max-width: 100%; }
+    .rotas-premium .rotas-pagination-controls button { width: 36px; height: 40px; }
+    .rotas-premium .rotas-pagination-controls select { height: 40px; }
+}
+@media (max-width: 360px) {
+    .rotas-premium .rotas-pagination-controls { gap: 4px; }
+    .rotas-premium .rotas-pagination-controls button { width: 32px; }
+    .rotas-premium .rotas-pagination-page-word { display: none; }
+}
+.rotas-premium #rotas-paginacao-topo { scroll-margin-top: 100px; }
