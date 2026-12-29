@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- V1.14.6 — Nome da estação/aeroporto fornecido pela NOAA após o ICAO; preserva V1.14.5. -->
 <!-- V1.14.5 — Card único de maior proa utiliza toda a largura; preserva Multi-Runway e V1.14.4. -->
 <!-- V1.14.4 — Alternativas favoráveis ao vento em todos os aeroportos; preserva o motor Multi-Runway. -->
 <!-- V1.14.3 — Estrutura operacional: METAR/rosa; preferencial/vento; runway intelligence; inventário; guia. -->
@@ -10,7 +11,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="description" content="Volar Weather Center: consulte METARs de aeroportos do mundo todo, com dados oficiais NOAA e interpretação das condições observadas.">
   <meta name="theme-color" content="#071522">
-  <title>Volar Weather Center V1.14.5 | Volar Virtual Airlines</title>
+  <title>Volar Weather Center V1.14.6 | Volar Virtual Airlines</title>
   <link rel="icon" type="image/png" href="assets/LOGO_VOLAR_64x64_FAFICON_WEB.png">
   <link rel="stylesheet" href="style.css">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -70,7 +71,11 @@
     .vwc-panel-head{padding:20px 24px;background:linear-gradient(110deg,#103347,#0c273a);border-bottom:1px solid #2e5064;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px}
     .vwc-panel-kicker{color:#8cdae6;font-size:10px;font-weight:850;letter-spacing:.13em;text-transform:uppercase}
     .vwc-panel-title{font-size:23px;font-weight:800;margin:5px 0 0;line-height:1.2}
-    .vwc-panel-controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+    .vwc-panel-identity{flex:1 1 280px;min-width:0}
+    .vwc-panel-title{overflow-wrap:anywhere}
+    .vwc-panel-airport-name{color:#b9dce8;font-size:.86em;font-weight:650}
+    .vwc-panel-airport-name[hidden]{display:none!important}
+    .vwc-panel-controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap;flex:0 0 auto;max-width:100%}
     .vwc-category{display:inline-flex;align-items:center;gap:8px;border:1px solid #55728a;border-radius:8px;padding:9px 12px;font-size:11px;font-weight:800;color:#dbeefa;background:#183b4d}
     .vwc-category.cat-vfr{border-color:#237966;background:#103d38;color:#95f1c9}
     .vwc-category.cat-mvfr{border-color:#547ea7;background:#173650;color:#a5d6ff}
@@ -390,7 +395,7 @@
 
     <section class="vwc-panel" id="vwc-results" aria-labelledby="vwc-result-title" hidden>
       <div class="vwc-panel-head">
-        <div><div class="vwc-panel-kicker">VOLAR · METAR INTELLIGENCE</div><h2 class="vwc-panel-title" id="vwc-result-title">METAR · —</h2></div>
+        <div class="vwc-panel-identity"><div class="vwc-panel-kicker">VOLAR · METAR INTELLIGENCE</div><h2 class="vwc-panel-title" id="vwc-result-title"><span id="vwc-result-icao">METAR · —</span><span class="vwc-panel-airport-name" id="vwc-airport-name" hidden></span></h2></div>
         <div class="vwc-panel-controls">
           <span class="vwc-category" id="vwc-category" title="Categoria de condições de voo"></span>
           <button type="button" id="vwc-refresh" class="vwc-btn secondary" title="Consultar novamente" aria-label="Consultar METAR novamente"><i class="fas fa-sync-alt" aria-hidden="true"></i> Atualizar</button>
@@ -589,7 +594,13 @@
     }
     function render(data,code,access){
       activeCode=code;activeRecord=data;
-      field('vwc-result-title','METAR · '+code);
+      field('vwc-result-icao','METAR · '+code);
+      // V1.14.6: a própria resposta do METAR contém o nome da estação NOAA.
+      // O texto é tratado como texto puro; respostas antigas continuam compatíveis.
+      const airportName=typeof data.name==='string'?data.name.trim():'';
+      const airportNameEl=$('vwc-airport-name');
+      airportNameEl.textContent=airportName?' — '+airportName:'';
+      airportNameEl.hidden=!airportName;
       field('vwc-observed',dateUTC(data.observed));
       field('vwc-access-time', 'Consultado às '+access);
       field('vwc-raw',data.rawOb);
