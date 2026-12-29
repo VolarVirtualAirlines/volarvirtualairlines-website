@@ -105,3 +105,11 @@
 .vri #vri-map .leaflet-tooltip,.vri #vri-map .leaflet-tooltip *{pointer-events:none!important}
 .vri #vri-map .vri-route-tip{width:max-content;min-width:170px;max-width:min(265px,70vw);white-space:normal;overflow-wrap:normal;word-break:normal;line-height:1.55;padding:8px 11px}
 .vri #vri-map .vri-route-tip>div{width:auto;min-width:0;max-width:none}
+
+/* V1.2.2 – advisory warnings for explicitly authorized official routes. */
+.vri .vri-route-warning{display:flex;align-items:flex-start;gap:7px;color:#f8d58b;font-size:12px;font-weight:700;line-height:1.4;padding-top:10px;margin-top:10px;border-top:1px solid #674f37;overflow-wrap:anywhere}
+.vri .vri-route-warning i{margin-top:2px;flex:none}
+.vri .vri-technical-warning{margin-top:12px;border:1px solid #795b35;border-left:3px solid #e9ac58;border-radius:9px;background:#342b25;padding:10px 12px;color:#f8d58b;font-size:12px;overflow-wrap:anywhere}
+.vri .vri-technical-warning ul{margin:6px 0;padding-left:18px}
+.vri .vri-technical-warning p{color:#eadbc5;margin:5px 0 0;line-height:1.5}
+.vri #vri-map .vri-route-tip .vri-tooltip-warning{color:#f8d58b;font-weight:700}
