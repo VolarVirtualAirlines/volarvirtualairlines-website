@@ -1,4 +1,6 @@
-/* VOLAR LIVE OPERATIONS V7.6.25 — METAR Intelligence
+/* VOLAR METAR INTELLIGENCE — Weather Center V1.14.6
+   Atualização compatível: acrescenta name (nome da estação NOAA).
+   Base VOLAR LIVE OPERATIONS V7.6.25 — METAR Intelligence
    Cloudflare Pages Function. Consulta NOAA AWC sob demanda, sem chave.
    Obs.: NOAA não permite fetch cross-origin pelo browser (CORS); a Function
    consulta o endpoint e devolve apenas os campos necessários ao card. */
@@ -38,7 +40,9 @@ function noaaRow(row,icao){
   if(id!==icao)return null;
   const cloudRows=Array.isArray(row.clouds)?row.clouds.slice(0,9)
     .map(c=>({cover:String(c?.cover||'').slice(0,12),base:c?.base??null})):[];
-  return {icao,rawOb:raw.slice(0,1400),observed:observedAt(row),
+  // A NOAA fornece o nome da estação no mesmo JSON, sem consulta extra.
+  const name=typeof row.name==='string'?row.name.trim().slice(0,250):'';
+  return {icao,name:name||null,rawOb:raw.slice(0,1400),observed:observedAt(row),
     wdir:row.wdir??null,wspd:row.wspd??null,wgst:row.wgst??null,
     visib:row.visib??null,temp:row.temp??null,dewp:row.dewp??null,
     altim:row.altim??null,fltCat:row.fltCat??null,clouds:cloudRows,
