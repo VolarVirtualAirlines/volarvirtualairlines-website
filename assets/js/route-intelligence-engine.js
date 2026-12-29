@@ -1,4 +1,4 @@
-/* Volar Route Intelligence 1.0 — pure engine; simulation only. */
+/* Volar Route Intelligence 1.2.2 — pure engine; simulation only. */
 (function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.VolarRouteEngine=api;})(typeof globalThis!=='undefined'?globalThis:this,function(){
 'use strict';
 const code=v=>String(v??'').trim().toUpperCase();
@@ -41,11 +41,18 @@ function fleet(data){
 function models(records){const m=new Map();for(const x of records){if(!m.has(x.icao))m.set(x.icao,{icao:x.icao,model:x.model,count:0,locations:new Set()});const r=m.get(x.icao);r.count++;if(validICAO(x.location))r.locations.add(x.location);}return [...m.values()].sort((a,b)=>a.icao.localeCompare(b.icao));}
 function catalog(data){if(!data||!Array.isArray(data.airports)||!data.airports.length)throw Error('Base mundial inválida.');const m=new Map();for(const a of data.airports){if(validICAO(a.i)&&Number.isFinite(a.lat)&&Number.isFinite(a.lon)&&Array.isArray(a.r)&&!m.has(a.i))m.set(a.i,a);}return m;}
 function compatible(a,p){if(!a||!p||!Number.isFinite(p.runwayM)||!Number.isFinite(p.widthM))return false;return a.r.some(r=>r[0]>=p.runwayM&&r[1]>=p.widthM&&r[2]==='paved');}
-function origins(records,aircraft,catalog,profile,operation='all'){
+// Only a model explicitly listed by the selected company's active schedule
+// can bypass heuristic checks. Blank airframes and VVX references for VAX
+// retain the standard filter.
+function explicitOfficial(r,company,aircraft){return !!company&&r.company===company&&r.airframes.includes(aircraft);}
+function origins(records,aircraft,catalog,profile,operation='all',{routes=[],company=''}={}){
   const groups=new Map();
+  const authorized=new Set(routes.filter(r=>explicitOfficial(r,company,aircraft)&&r.duration>0&&catalog.has(r.arr)).map(r=>r.dep+'|'+r.type));
   for(const x of records){if(x.icao!==aircraft||!x.purpose||(operation!=='all'&&x.purpose!==operation)||!validICAO(x.location))continue;
-    const a=catalog.get(x.location);if(!compatible(a,profile))continue;
-    if(!groups.has(a.i))groups.set(a.i,{airport:a,aircraft:[]});
+    const a=catalog.get(x.location);if(!a)continue;
+    const strict=compatible(a,profile);
+    if(!strict&&!authorized.has(a.i+'|'+x.purpose))continue;
+    if(!groups.has(a.i))groups.set(a.i,{airport:a,aircraft:[],officialOnly:!strict});
     groups.get(a.i).aircraft.push(x);
   }return [...groups.values()].sort((a,b)=>a.airport.i.localeCompare(b.airport.i));
 }
@@ -53,11 +60,21 @@ function geoFilter(o,f){const a=o.airport;return (!f.country||a.c===f.country)&&
 function distance(a,b){const rad=Math.PI/180,dlat=(b.lat-a.lat)*rad,dlon=(b.lon-a.lon)*rad,x=Math.sin(dlat/2)**2+Math.cos(a.lat*rad)*Math.cos(b.lat*rad)*Math.sin(dlon/2)**2;return 3440.065*2*Math.asin(Math.sqrt(Math.max(0,Math.min(1,x))));}
 function estimate(nm,p){const planned=nm*p.routeFactor;return Math.ceil((planned/p.cruiseKt)*60+p.phaseMin);}
 function routeTypeMatches(r,x){return r.type===x.purpose;}
+function runwayWarning(a,p,role){
+  if(compatible(a,p))return null;
+  const longest=a.r.filter(r=>r[2]==='paved'&&Number.isFinite(r[0])&&Number.isFinite(r[1])).sort((a,b)=>b[0]-a[0]||b[1]-a[1])[0];
+  return {kind:'runway',role,icao:a.i,runway:longest?{length:longest[0],width:longest[1]}:null,minLength:p.runwayM,minWidth:p.widthM};
+}
+function technicalWarnings(dep,arr,nm,p){
+  const warnings=[runwayWarning(dep,p,'origin'),runwayWarning(arr,p,'destination')].filter(Boolean);
+  if(nm*p.routeFactor>p.rangeNm)warnings.push({kind:'range',estimatedNm:nm*p.routeFactor,maxNm:p.rangeNm});
+  return warnings;
+}
 function search({company,aircraft,records,airports,profile,routes,filters,includeFree=false,limit=200}){
   if(!profile||!Array.isArray(routes)||!Array.isArray(records)||!airports?.size)throw Error('Dados de planejamento indisponíveis.');
   if(!Number.isFinite(filters.target)||filters.target<=0||!Number.isFinite(filters.tolerance)||filters.tolerance<0)throw Error('Informe uma duração válida.');
   const lo=Math.max(1,filters.target-filters.tolerance),hi=filters.target+filters.tolerance;
-  const source=origins(records,aircraft,airports,profile,filters.operation).filter(o=>geoFilter(o,filters));
+  const source=origins(records,aircraft,airports,profile,filters.operation,{routes,company}).filter(o=>geoFilter(o,filters));
   const sourceMap=new Map(source.map(o=>[o.airport.i,o]));
   const officialPairs=new Set(routes.map(r=>pair(r.dep,r.arr)));
   const allowed=(d,nm)=>d>=lo&&d<=hi&&nm*profile.routeFactor<=profile.rangeNm;
@@ -65,20 +82,23 @@ function search({company,aircraft,records,airports,profile,routes,filters,includ
   const result=[],free=[];let officialCount=0,referenceCount=0,freeCount=0;
   const eligibleDest=new Map([...airports].filter(([,a])=>compatible(a,profile)));
   for(const r of routes){
-    const o=sourceMap.get(r.dep),dest=eligibleDest.get(r.arr);
+    const o=sourceMap.get(r.dep),dest=airports.get(r.arr);
     if(!o||!dest||!r.duration||(r.airframes.length&&!r.airframes.includes(aircraft)))continue;
+    if(r.duration<lo||r.duration>hi)continue;
+    if(r.company!==company&&!(company==='VAX'&&r.company==='VVX'))continue;
+    const authorized=explicitOfficial(r,company,aircraft);
     const available=o.aircraft.filter(x=>routeTypeMatches(r,x));
     if(!available.length)continue;
     const nm=distance(o.airport,dest);
-    if(!allowed(r.duration,nm))continue;
-    if(r.company!==company&&!(company==='VAX'&&r.company==='VVX'))continue;
+    const warnings=authorized?technicalWarnings(o.airport,dest,nm,profile):[];
+    if(!authorized&&(!compatible(o.airport,profile)||!eligibleDest.has(r.arr)||!allowed(r.duration,nm)))continue;
     const kind=r.company===company?'official':'reference';if(kind==='official')officialCount++;else referenceCount++;
-    result.push({kind,company,sourceCompany:r.company,dep:o.airport,arr:dest,nm,duration:r.duration,number:r.number,type:r.type,aircraft:available});
+    result.push({kind,company,sourceCompany:r.company,dep:o.airport,arr:dest,nm,duration:r.duration,number:r.number,type:r.type,aircraft:available,warnings});
   }
   result.sort((a,b)=>(a.kind==='official'?0:1)-(b.kind==='official'?0:1)||sort(a,b));
   // Never reclassify a direction already on the active schedule as a Free Flight.
   if(includeFree||!result.length){
-    for(const o of source)for(const [icao,dest] of eligibleDest){
+    for(const o of source.filter(o=>!o.officialOnly))for(const [icao,dest] of eligibleDest){
       if(icao===o.airport.i||officialPairs.has(pair(o.airport.i,icao)))continue;
       const nm=distance(o.airport,dest);if(nm<10)continue;
       const duration=estimate(nm,profile);if(!allowed(duration,nm))continue;

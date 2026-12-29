@@ -59,7 +59,7 @@ function setOperation(){const model=$('aircraft').value;const list=[...new Set(r
 function unique(items,mapper){const m=new Map();for(const item of items){const [key,label]=mapper(item);if(key&&!m.has(key))m.set(key,label||key);}return [...m].sort((a,b)=>a[1].localeCompare(b[1],'pt-BR'));}
 function updateGeo(resetFrom='country'){
   const p=profile(),model=$('aircraft').value,operation=$('operation').value;
-  allOrigins=p&&model?E.origins(records,model,airports,p,operation):[];
+  allOrigins=p&&model?E.origins(records,model,airports,p,operation,{routes,company}):[];
   const keep={country:$('country').value,region:$('region').value,city:$('city').value,origin:$('origin').value};
   if(resetFrom==='all'){for(const k in keep)keep[k]='';}
   if(resetFrom==='country'){keep.region='';keep.city='';keep.origin='';}
@@ -71,13 +71,13 @@ function updateGeo(resetFrom='country'){
   filtered=filtered.filter(o=>!$('region').value||o.airport.s===$('region').value);
   options($('city'),unique(filtered,o=>[o.airport.city,o.airport.city]),'Todas',keep.city);
   filtered=filtered.filter(o=>!$('city').value||o.airport.city===$('city').value);
-  options($('origin'),filtered.map(o=>[o.airport.i,o.airport.i+' — '+o.airport.n+' ('+o.aircraft.length+')']),'Todos os elegíveis',keep.origin);
+  options($('origin'),filtered.map(o=>[o.airport.i,o.airport.i+' — '+o.airport.n+' ('+o.aircraft.length+')'+(o.officialOnly?' · somente malha oficial (alerta de pista)':'')]),'Todos os elegíveis',keep.origin);
   filtered=filtered.filter(o=>!$('origin').value||o.airport.i===$('origin').value);
   const n=filtered.reduce((s,o)=>s+o.aircraft.length,0);
   if(!model)$('origin-info').textContent='Escolha um modelo para localizar a frota.';
   else if(!p)$('origin-info').textContent='Modelo disponível na frota, mas ainda sem perfil técnico de triagem. É necessário cadastrar seus parâmetros antes de sugerir rotas.';
-  else if(!filtered.length)$('origin-info').textContent='Nenhuma aeronave deste modelo e operação está registrada em aeroporto compatível com os filtros e dados de pista disponíveis.';
-  else $('origin-info').textContent=fmt.format(n)+' aeronaves registradas · '+fmt.format(filtered.length)+' aeroportos elegíveis para partida. Localização não confirma reserva em tempo real.';
+  else if(!filtered.length)$('origin-info').textContent='Nenhuma aeronave deste modelo e operação está registrada em aeroporto elegível pelos filtros e pela malha ou triagem técnica.';
+  else $('origin-info').textContent=fmt.format(n)+' aeronaves registradas · '+fmt.format(filtered.length)+' aeroportos elegíveis para partida. Localização não confirma reserva em tempo real.'+(filtered.some(o=>o.officialOnly)?' Origens com alerta de pista: somente rotas oficiais que autorizam expressamente o modelo.':'');
   $('search').disabled=!model||!p||!filtered.length;
   for(const id of ['country','region','city','origin'])$(id).disabled=!allOrigins.length;
 }
@@ -87,6 +87,23 @@ function flightNumberMarkup(r){
   if(r.kind==='free')return '<small class="vri-free-number">'+esc(numberLabel(r))+'</small>';
   const label=r.kind==='reference'?'REF. VVX':'Nº DO VOO';
   return '<span class="vri-flight-number"><span class="vri-flight-number-label">'+label+'</span><strong class="vri-flight-number-value">'+esc(numberLabel(r))+'</strong></span>';
+}
+function warningLabel(r){
+  const warnings=r.warnings||[],codes=[...new Set(warnings.filter(w=>w.kind==='runway').map(w=>w.icao))];
+  const parts=[];
+  if(codes.length)parts.push('Pista: '+codes.join(', '));
+  if(warnings.some(w=>w.kind==='range'))parts.push('Alcance');
+  return parts.length?'Atenção à triagem · '+parts.join(' · '):'';
+}
+function warningText(w){
+  if(w.kind==='range')return 'Alcance: distância estimada de '+fmt.format(Math.round(w.estimatedNm))+' NM excede o parâmetro de '+fmt.format(w.maxNm)+' NM.';
+  const role=w.role==='origin'?'Origem':'Destino';
+  const available=w.runway?'Maior pista pavimentada registrada: '+fmt.format(w.runway.length)+' × '+fmt.format(w.runway.width)+' m.':'Sem dados de dimensões de pista pavimentada na base.';
+  return role+' '+w.icao+': '+available+' Nenhuma pista atende aos parâmetros de triagem de '+fmt.format(w.minLength)+' × '+fmt.format(w.minWidth)+' m.';
+}
+function warningDetail(r){
+  if(!r.warnings?.length)return '';
+  return '<div class="vri-technical-warning"><strong><i class="fas fa-exclamation-triangle" aria-hidden="true"></i> Atenção à triagem técnica</strong><ul>'+r.warnings.map(w=>'<li>'+esc(warningText(w))+'</li>').join('')+'</ul><p>Modelo autorizado na malha oficial. A sugestão não comprova performance operacional; valide as condições no simulador, EFB ou planejador antes de voar.</p></div>';
 }
 function updateListSelection(){
   $('selection-bar').hidden=!selected;
@@ -98,7 +115,7 @@ function renderPage(){
   const list=$('route-list');list.replaceChildren();const slice=listFiltered&&selected?[selected]:results.slice(page*pageSize,(page+1)*pageSize);
   if(!slice.length){const e=document.createElement('p');e.className='vri-empty';e.textContent='Nenhuma rota atende a todos os critérios. Ajuste a duração, a tolerância ou a região de origem.';list.append(e);}
   for(const r of slice){const index=routeIndex(r),b=document.createElement('button');b.type='button';b.className='vri-route';b.setAttribute('aria-pressed',String(selected===r));b.style.setProperty('--vri-route-color',routeColor(index));
-    b.innerHTML='<div class="vri-route-head"><span class="vri-route-kind"><i class="vri-route-swatch" aria-hidden="true"></i><span class="vri-badge '+esc(r.kind)+'">'+esc(kind(r))+'</span></span>'+flightNumberMarkup(r)+'</div><div class="vri-route-airports"><div><strong>'+esc(r.dep.i)+'</strong><small>'+esc(r.dep.city||r.dep.n)+'</small></div><span class="vri-route-arrow" aria-hidden="true">→</span><div><strong>'+esc(r.arr.i)+'</strong><small>'+esc(r.arr.city||r.arr.n)+'</small></div></div><div class="vri-route-meta"><strong>'+esc(time(r.duration))+'</strong><span>'+fmt.format(Math.round(r.nm))+' NM</span><span>'+esc(timeDelta(r))+'</span><span>'+r.aircraft.length+' aeronave(s)</span></div>';
+    b.innerHTML='<div class="vri-route-head"><span class="vri-route-kind"><i class="vri-route-swatch" aria-hidden="true"></i><span class="vri-badge '+esc(r.kind)+'">'+esc(kind(r))+'</span></span>'+flightNumberMarkup(r)+'</div><div class="vri-route-airports"><div><strong>'+esc(r.dep.i)+'</strong><small>'+esc(r.dep.city||r.dep.n)+'</small></div><span class="vri-route-arrow" aria-hidden="true">→</span><div><strong>'+esc(r.arr.i)+'</strong><small>'+esc(r.arr.city||r.arr.n)+'</small></div></div><div class="vri-route-meta"><strong>'+esc(time(r.duration))+'</strong><span>'+fmt.format(Math.round(r.nm))+' NM</span><span>'+esc(timeDelta(r))+'</span><span>'+r.aircraft.length+' aeronave(s)</span></div>'+(warningLabel(r)?'<span class="vri-route-warning"><i class="fas fa-exclamation-triangle" aria-hidden="true"></i> '+esc(warningLabel(r))+'</span>':'');
     b.addEventListener('click',()=>selectRoute(r));b.addEventListener('pointerenter',()=>highlightRoute(index));b.addEventListener('pointerleave',()=>highlightRoute(-1));list.append(b);b.dataset.index=String(index);}
   const pages=Math.max(1,Math.ceil(results.length/pageSize));$('pagination').hidden=listFiltered||pages<=1;$('page').textContent=(page+1)+' / '+pages;$('prev').disabled=listFiltered||page===0;$('next').disabled=listFiltered||page+1>=pages;updateListSelection();
 }
@@ -243,7 +260,7 @@ function handleMapRouteHover(event){
   });
 }
 function routeTooltip(r,index,group){
-  const box=document.createElement('div');box.innerHTML='<strong>'+esc(r.dep.i+' → '+r.arr.i)+'</strong><br>'+esc(numberLabel(r))+' · '+esc(kind(r))+'<br>'+esc(time(r.duration))+' · '+fmt.format(Math.round(r.nm))+' NM'+(group.length>1?'<small>'+group.length+' voos neste trecho · clique para escolher</small>':'');
+  const box=document.createElement('div');box.innerHTML='<strong>'+esc(r.dep.i+' → '+r.arr.i)+'</strong><br>'+esc(numberLabel(r))+' · '+esc(kind(r))+'<br>'+esc(time(r.duration))+' · '+fmt.format(Math.round(r.nm))+' NM'+(warningLabel(r)?'<small class="vri-tooltip-warning">'+esc(warningLabel(r))+'</small>':'')+(group.length>1?'<small>'+group.length+' voos neste trecho · clique para escolher</small>':'');
   return box;
 }
 function highlightRoute(index){
@@ -424,9 +441,9 @@ function selectRoute(r,{fromMap=false,fit=false}={}){
     updateListSelection();
   }
   $('map-caption').textContent=r.dep.i+' → '+r.arr.i+' · '+kind(r);
-  const p=profile(),qual=a=>{const runway=a.r.filter(x=>x[0]>=p.runwayM&&x[1]>=p.widthM).sort((x,y)=>y[0]-x[0])[0];return runway?fmt.format(runway[0])+' × '+fmt.format(runway[1])+' m (pavimentada)':'—';};
-  const cells=[['Origem',r.dep.i+' · '+r.dep.n],['Destino',r.arr.i+' · '+r.arr.n],['Pista elegível na origem',qual(r.dep)],['Pista elegível no destino',qual(r.arr)],['Distância direta',fmt.format(Math.round(r.nm))+' NM'],[r.kind==='free'?'Flight Time estimado':'Duração cadastrada na malha',time(r.duration)],['Block Time',r.kind==='free'?time(r.block):'Não informado pela malha'],['Operação',types[r.type]||r.type]];
-  $('detail').innerHTML='<h3 class="vri-detail-title" style="--vri-route-color:'+routeColor(index)+'"><i class="vri-route-swatch" aria-hidden="true"></i>'+esc(r.dep.i+' → '+r.arr.i)+'</h3><div class="vri-detail-grid">'+cells.map(([l,v])=>'<div class="vri-detail-cell"><span>'+esc(l)+'</span><strong>'+esc(v)+'</strong></div>').join('')+'</div><strong>'+r.aircraft.length+' aeronave(s) registrada(s) na origem · '+esc($('aircraft').value)+'</strong><div class="vri-regs">'+r.aircraft.map(x=>'<span class="vri-reg">'+esc(x.name.split(' - ')[0]||x.id||'Sem matrícula')+'</span>').join('')+'</div><p>Triagem de pista e alcance para simulação. Não confirma disponibilidade real nem performance em condições específicas.</p>';
+  const p=profile(),qual=a=>{const paved=a.r.filter(x=>x[2]==='paved').sort((x,y)=>y[0]-x[0]);const runway=paved.find(x=>x[0]>=p.runwayM&&x[1]>=p.widthM),known=runway||paved[0];return known?fmt.format(known[0])+' × '+fmt.format(known[1])+' m'+(runway?' (atende à triagem)':' (fora da triagem)'):'Dados de pista indisponíveis';};
+  const cells=[['Origem',r.dep.i+' · '+r.dep.n],['Destino',r.arr.i+' · '+r.arr.n],['Pista na origem',qual(r.dep)],['Pista no destino',qual(r.arr)],['Distância direta',fmt.format(Math.round(r.nm))+' NM'],[r.kind==='free'?'Flight Time estimado':'Duração cadastrada na malha',time(r.duration)],['Block Time',r.kind==='free'?time(r.block):'Não informado pela malha'],['Operação',types[r.type]||r.type]];
+  $('detail').innerHTML='<h3 class="vri-detail-title" style="--vri-route-color:'+routeColor(index)+'"><i class="vri-route-swatch" aria-hidden="true"></i>'+esc(r.dep.i+' → '+r.arr.i)+'</h3>'+warningDetail(r)+'<div class="vri-detail-grid">'+cells.map(([l,v])=>'<div class="vri-detail-cell"><span>'+esc(l)+'</span><strong>'+esc(v)+'</strong></div>').join('')+'</div><strong>'+r.aircraft.length+' aeronave(s) registrada(s) na origem · '+esc($('aircraft').value)+'</strong><div class="vri-regs">'+r.aircraft.map(x=>'<span class="vri-reg">'+esc(x.name.split(' - ')[0]||x.id||'Sem matrícula')+'</span>').join('')+'</div><p>Triagem de pista e alcance para simulação. Não confirma disponibilidade real nem performance em condições específicas.</p>';
   renderMap({fit:fit||mapMode==='single'});
 }
 async function run(e){
