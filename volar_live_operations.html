@@ -1,4 +1,6 @@
 <!DOCTYPE html>
+<!-- V7.6.61 — Compact Map Controls: menu de camadas junto às companhias; barra unificada de filtros, rastreamento, zoom e fullscreen. -->
+<!-- V7.6.60 — Consulta rápida METAR: exibe o nome da estação NOAA após o ICAO, como no Weather Center V1.14.6. -->
 <!-- V7.6.59 — Volar Stream Connect: canais cadastrados por ID NewSky/nome, nos cards normal e fullscreen; preserva V7.6.58. -->
 <!-- V7.6.58 — Compact Aircraft Popup: rota ICAO em linha própria, sem quebra; preserva V7.6.57. -->
 <!-- V7.6.57 — Compact Aircraft Popup: informações da aeronave IVAO em duas colunas alinhadas, preserva V7.6.56. -->
@@ -1389,7 +1391,11 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
 .vlo-metar-head{display:flex;align-items:center;justify-content:space-between;gap:15px;
   padding:15px 18px;background:linear-gradient(110deg,#113a4d,#10253b);border-bottom:1px solid #35586d}
 .vlo-metar-kicker{font-size:10px;font-weight:800;letter-spacing:.09em;color:#8ddde5}
-.vlo-metar-head h2{font:800 20px/1.25 Montserrat,Inter,sans-serif;margin:4px 0 0;color:#fff}
+.vlo-metar-head h2{font:800 20px/1.25 Montserrat,Inter,sans-serif;margin:4px 0 0;color:#fff;overflow-wrap:anywhere}
+/* V7.6.60 — Nome da estação, com o mesmo tratamento visual do Weather Center. */
+.vlo-metar-identity{flex:1 1 auto;min-width:0}
+.vlo-metar-airport-name{color:#b9dce8;font-size:.86em;font-weight:650}
+.vlo-metar-airport-name[hidden]{display:none!important}
 .vlo-metar-close{flex:0 0 auto;display:grid;place-items:center;width:36px;height:36px;
   border:1px solid #56829c;border-radius:9px;background:#163d53;color:white;
   font-size:22px;cursor:pointer}
@@ -1676,6 +1682,169 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
 .vlo .vlo-stream-link:hover{background:#235062;border-color:currentColor;text-decoration:none}
 .vlo .vlo-stream-link:focus-visible{outline:2px solid #66e8e9;outline-offset:2px;text-decoration:none}
 
+
+/* ============================================================
+   V7.6.61 — Compact Map Controls
+   Camadas recolhidas; o menu usa os mesmos elementos e listeners.
+   Fullscreen: filtros, seguir, zoom nativo e sair em uma só barra.
+   ============================================================ */
+.vlo .vlo-toolbar-left{display:flex;align-items:stretch;flex-wrap:wrap;gap:9px;min-width:0;max-width:100%;position:relative}
+.vlo .vlo-layer-menu{position:relative;min-width:0;display:flex;align-items:stretch}
+.vlo .vlo-layer-toggle{
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  min-height:44px;padding:9px 13px;border:1px solid #365a70;border-radius:11px;
+  background:#102b40;color:#e9faff;font:750 12px/1.35 Inter,system-ui,sans-serif;
+  white-space:nowrap;cursor:pointer;
+}
+.vlo .vlo-layer-toggle>i:first-child{color:#53e4eb;font-size:14px}
+.vlo .vlo-layer-count{font:800 10px/1 Inter,system-ui,sans-serif;min-width:18px;height:18px;
+  padding:0 4px;display:grid;place-items:center;border:1px solid #347a85;border-radius:5px;
+  background:#153f4c;color:#a7fcf0;font-variant-numeric:tabular-nums}
+.vlo .vlo-layer-chevron{font-size:10px;color:#9dc2d6;transition:transform .15s}
+.vlo .vlo-layer-toggle:hover,.vlo .vlo-layer-toggle[aria-expanded="true"]{background:#19425a;border-color:#21d6d7}
+.vlo .vlo-layer-toggle[aria-expanded="true"] .vlo-layer-chevron{transform:rotate(180deg)}
+.vlo .vlo-layer-toggle:focus-visible,.vlo .vlo-map-command-row button:focus-visible{
+  outline:2px solid #59e2e8;outline-offset:2px
+}
+/* Eleva apenas a barra que possui um menu aberto; não cria uma faixa extra. */
+.vlo .toolbar:has(#vlo-layer-toggle[aria-expanded="true"]){position:relative;z-index:1500}
+.vlo .route-options.vlo-layer-panel{
+  position:absolute;top:calc(100% + 8px);left:0;z-index:1510;
+  width:min(460px,calc(100vw - 32px));max-height:min(72dvh,610px);
+  box-sizing:border-box;display:flex;flex-direction:column;align-items:stretch;gap:10px;
+  margin:0;padding:12px;border:1px solid #41657b;border-radius:12px;
+  background:#081b2cf8;box-shadow:0 16px 40px #000b;
+  overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#416a80 #10273b;
+}
+.vlo .vlo-layer-panel[hidden]{display:none!important}
+.vlo .vlo-layer-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;min-width:0}
+.vlo .vlo-layer-grid>.route-option{
+  display:flex;align-items:center;min-width:0;min-height:38px;
+  gap:6px;padding:7px 9px;border:1px solid #29495f;border-radius:8px;background:#0d2a3e;
+  font-size:11px;line-height:1.3;overflow-wrap:anywhere;
+}
+.vlo .vlo-layer-grid>.route-option:hover{border-color:#3a9aaa}
+.vlo .vlo-layer-grid .route-option input{flex:0 0 15px;width:15px;height:15px;margin:0}
+.vlo .vlo-layer-grid .route-key{flex-shrink:0}
+.vlo .vlo-layer-grid .ivao-option-status{min-width:0;overflow-wrap:anywhere}
+.vlo .vlo-layer-grid .route-option:has(input:disabled){opacity:.48;cursor:not-allowed}
+.vlo .vlo-layer-panel .vlo-wx-controls,.vlo .vlo-layer-panel .vlo-wind-controls{flex:none;width:100%;box-sizing:border-box}
+.vlo .vlo-layer-panel .vlo-wx-head,.vlo .vlo-layer-panel .vlo-wx-status,
+.vlo .vlo-layer-panel .vlo-wind-head,.vlo .vlo-layer-panel .vlo-wind-status{flex:1 0 100%}
+.vlo .vlo-layer-panel .vlo-wxp-tip{margin:0;padding:5px 3px}
+@media(max-width:900px){
+  .vlo .vlo-layer-menu{position:static}
+  .vlo .route-options.vlo-layer-panel{left:0;width:min(460px,calc(100vw - 32px))}
+}
+@media(max-width:480px){
+  .vlo .vlo-toolbar-left{width:100%;gap:7px}
+  .vlo .vlo-layer-menu{min-height:40px}
+  .vlo .vlo-layer-toggle{min-height:40px;padding:7px 10px;font-size:11px;gap:7px}
+  .vlo .route-options.vlo-layer-panel{padding:9px;max-height:67dvh;width:min(460px,100%)}
+  .vlo .vlo-layer-grid{gap:5px}
+  .vlo .vlo-layer-grid>.route-option{padding:6px;gap:5px;font-size:10.5px}
+}
+@media(max-width:350px){.vlo .vlo-layer-grid{grid-template-columns:1fr}}
+/* A barra compartilha a borda direita e não intercepta o mapa nos vãos. */
+.vlo .map-wrap{--vlo-control-size:40px;--vlo-command-inset:12px;--vlo-commandbar-height:82px}
+.vlo .map-wrap .vlo-map-commandbar{
+  position:absolute;top:var(--vlo-command-inset);right:var(--vlo-command-inset);z-index:1450;
+  display:flex;flex-direction:column;align-items:flex-end;gap:7px;max-width:calc(100% - 2 * var(--vlo-command-inset));
+  pointer-events:none;
+}
+.vlo .map-wrap .vlo-map-command-row{
+  position:relative;z-index:2;display:flex;flex-direction:column;align-items:flex-end;gap:6px;
+  max-width:100%;pointer-events:none;
+}
+.vlo .map-wrap .vlo-map-commandbar .vlo-map-fullscreen-btn,
+.vlo .map-wrap .vlo-map-commandbar .vlo-map-follow-btn{
+  position:static;flex:0 0 var(--vlo-control-size);width:var(--vlo-control-size);height:var(--vlo-control-size);
+  margin:0;pointer-events:auto;
+}
+.vlo .map-wrap .vlo-map-commandbar .vlo-map-fullscreen-btn{order:-1}
+.vlo .map-wrap .vlo-map-commandbar .vlo-fs-filters{position:static;min-width:0;max-width:none;z-index:auto;pointer-events:auto}
+.vlo .map-wrap .vlo-fs-zoom-slot,.vlo .map-wrap .vlo-fs-command-status{display:none}
+.vlo .map-wrap:is(:fullscreen,:-webkit-full-screen,.vlo-map-fullscreen-fallback) .vlo-map-command-row{
+  flex-direction:row;align-items:center;justify-content:flex-end;
+}
+.vlo .map-wrap:is(:fullscreen,:-webkit-full-screen,.vlo-map-fullscreen-fallback) .vlo-map-commandbar .vlo-map-fullscreen-btn{order:0}
+.vlo .map-wrap:is(:fullscreen,:-webkit-full-screen,.vlo-map-fullscreen-fallback) .vlo-map-commandbar .vlo-fs-filters{
+  position:static;display:block;max-width:none;flex:0 1 auto;
+}
+.vlo .map-wrap .vlo-map-commandbar .vlo-fs-filters-toggle{
+  height:var(--vlo-control-size);min-height:var(--vlo-control-size);box-sizing:border-box;
+  padding:0 12px;gap:7px;flex-wrap:nowrap;white-space:nowrap;
+}
+.vlo .map-wrap .vlo-map-commandbar .vlo-fs-filters-panel{
+  position:absolute;top:calc(100% + 8px);right:0;left:auto;margin:0;
+  width:min(410px,calc(100vw - 2 * var(--vlo-command-inset)));
+  max-height:min(74dvh,565px);box-sizing:border-box;z-index:3;pointer-events:auto;
+}
+.vlo .map-wrap:is(:fullscreen,:-webkit-full-screen,.vlo-map-fullscreen-fallback) .vlo-fs-zoom-slot:not([hidden]){
+  display:flex;align-items:center;flex:0 0 auto;pointer-events:auto
+}
+.vlo .map-wrap .vlo-fs-zoom-slot[hidden]{display:none!important}
+.vlo .vlo-fs-zoom-slot .leaflet-control-zoom{
+  display:flex;align-items:stretch;float:none;margin:0!important;
+  height:var(--vlo-control-size);max-height:var(--vlo-control-size);box-sizing:border-box;
+  border:1px solid #42718c;border-radius:10px;background:#102b40;
+  box-shadow:0 4px 14px #0009;overflow:hidden;pointer-events:auto;
+}
+.vlo .vlo-fs-zoom-slot .leaflet-control-zoom a{
+  display:grid;place-items:center;width:calc(var(--vlo-control-size) - 4px);height:100%;min-width:0;
+  line-height:1;border:0;border-radius:0;margin:0;font-size:20px;font-weight:800;
+}
+.vlo .vlo-fs-zoom-slot .leaflet-control-zoom a:first-child{border-right:1px solid #426579}
+.vlo .vlo-fs-zoom-slot .leaflet-control-zoom a:focus-visible{outline:2px solid #59e2e8;outline-offset:-3px}
+.vlo .map-wrap:is(:fullscreen,:-webkit-full-screen,.vlo-map-fullscreen-fallback) .vlo-fs-command-status{
+  display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:5px;
+  max-width:min(450px,100%);pointer-events:none;position:relative;z-index:1;
+}
+.vlo .map-wrap .vlo-map-commandbar .vlo-fs-refresh{
+  position:static;top:auto;left:auto;transform:none;z-index:auto;max-width:100%;
+  box-sizing:border-box;gap:5px;padding:6px 9px;border-radius:8px;font-size:10px;
+  white-space:normal;text-align:right;line-height:1.25;
+}
+.vlo .map-wrap .vlo-fs-command-status .vlo-wx-badge,.vlo .map-wrap .vlo-fs-command-status .vlo-wind-badge{
+  background:#0a2236f2;box-shadow:0 3px 10px #0006;padding:5px 7px;line-height:1;
+}
+.vlo .map-wrap:is(:fullscreen,:-webkit-full-screen,.vlo-map-fullscreen-fallback) .vlo-flight-cards{
+  top:calc(var(--vlo-command-inset) + var(--vlo-commandbar-height) + 9px);right:var(--vlo-command-inset);
+  max-height:min(68dvh,710px,calc(100% - var(--vlo-command-inset) - var(--vlo-commandbar-height) - 24px));
+}
+.vlo .map-wrap:is(:fullscreen,:-webkit-full-screen,.vlo-map-fullscreen-fallback) .map-note{
+  top:calc(var(--vlo-command-inset) + var(--vlo-commandbar-height) + 9px);left:14px;right:auto;
+  max-width:min(440px,calc(100% - 28px));
+}
+.vlo .map-wrap .vlo-wxp-map-tip{
+  position:absolute;left:12px;bottom:64px;z-index:660;pointer-events:none;
+  padding:5px 9px;border:1px solid #3d768a;border-radius:7px;background:#092337ed;
+  font-size:10px;max-width:calc(100% - 24px);color:#a7eff8;
+}
+.vlo .map-wrap:is(:fullscreen,:-webkit-full-screen,.vlo-map-fullscreen-fallback).vlo-telemetry-open .vlo-wxp-map-tip{
+  left:calc(var(--vlo-telemetry-width) + 16px)
+}
+@media(max-width:760px){
+  .vlo .map-wrap{--vlo-command-inset:10px;--vlo-control-size:37px}
+  .vlo .map-wrap .vlo-map-commandbar .vlo-fs-filters-toggle{padding:0 9px;gap:5px;font-size:11px}
+  .vlo .map-wrap .vlo-map-commandbar .vlo-fs-filters-panel{width:min(410px,calc(100vw - 20px));max-height:67dvh}
+  .vlo .map-wrap:is(:fullscreen,:-webkit-full-screen,.vlo-map-fullscreen-fallback).vlo-telemetry-open .vlo-telemetry-sidebar{
+    top:calc(var(--vlo-command-inset) + var(--vlo-commandbar-height) + 9px)
+  }
+  .vlo .map-wrap:is(:fullscreen,:-webkit-full-screen,.vlo-map-fullscreen-fallback).vlo-telemetry-open .vlo-wxp-map-tip{
+    left:12px
+  }
+}
+@media(max-width:640px){
+  .vlo .map-wrap:is(:fullscreen,:-webkit-full-screen,.vlo-map-fullscreen-fallback) .vlo-flight-cards{
+    top:auto;bottom:46px;right:9px;max-height:min(35dvh,calc(100% - var(--vlo-commandbar-height) - 70px))
+  }
+}
+@media(max-width:360px){
+  .vlo .map-wrap .vlo-map-commandbar .vlo-fs-filter-label{display:none}
+  .vlo .map-wrap .vlo-map-command-row{gap:5px}
+}
+
 </style>
   <link rel="stylesheet" href="assets/js/raov-modal.css">
   <script src="assets/js/volar-runway-wind.js?v=1.8.0" defer></script>
@@ -1733,22 +1902,18 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
     <article class="stat"><div class="label">Aeronaves NewSky com posição</div><div class="num" id="stat-mapped">—</div></article>
   </section>
   <div class="toolbar">
-    <div class="filters" role="group" aria-label="Filtrar companhia">
+    <div class="vlo-toolbar-left">
+      <div class="filters" role="group" aria-label="Filtrar companhia">
       <button class="filter active" data-airline="ALL" aria-pressed="true">Todos os voos</button>
       <button class="filter" data-airline="VVX" aria-pressed="false">VVX</button>
       <button class="filter" data-airline="VAX" aria-pressed="false">VAX</button>
-    </div>
-    <div class="right-actions">
-      <div class="vlo-refresh-status">
-        <span class="status" id="last-updated" role="status" aria-live="polite">Aguardando atualização...</span>
-        <span class="vlo-refresh-next" id="vlo-refresh-next" aria-live="off">Próxima em --s</span>
       </div>
-      <button class="btn" id="fit-map" type="button">Enquadrar aeronaves</button>
-      <button class="btn" id="refresh" type="button">↻ Atualizar agora</button>
-    </div>
-  </div>
-  <div class="route-options" aria-label="Camadas de navegação">
-    <strong>CAMADAS DO MAPA</strong>
+      <div class="vlo-layer-menu" id="vlo-layer-menu">
+        <button type="button" class="vlo-layer-toggle" id="vlo-layer-toggle" aria-expanded="false" aria-controls="vlo-layer-panel" aria-label="Camadas do mapa" title="Mostrar ou ocultar camadas do radar">
+          <i class="fas fa-layer-group" aria-hidden="true"></i><span>Camadas do mapa</span><span id="vlo-layer-count" class="vlo-layer-count" aria-hidden="true">4</span><i class="fas fa-chevron-down vlo-layer-chevron" aria-hidden="true"></i>
+        </button>
+        <div class="route-options vlo-layer-panel" id="vlo-layer-panel" role="region" aria-label="Camadas do mapa" hidden>
+      <div class="vlo-layer-grid" role="group" aria-label="Camadas de navegação">
     <label class="route-option"><input id="show-planned" type="checkbox" checked><span class="route-key"></span> Plano SimBrief</label>
     <label class="route-option"><input id="show-actual" type="checkbox" checked><span class="route-key actual"></span> Trajeto percorrido</label>
     <label class="route-option" title="Ativa os nomes dos fixos; os pontos permanecem visíveis com a rota SimBrief."><input id="show-fixes" type="checkbox" checked> Mostrar fixos</label>
@@ -1759,8 +1924,8 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
     <label class="route-option vlo-wx-option" title="Exibir radar de precipitação observado (RainViewer)"><input id="show-weather-radar" type="checkbox"><i class="fas fa-cloud-rain" aria-hidden="true"></i> Radar meteorológico</label>
     <label class="route-option vlo-wind-option" title="Exibir vetores de vento do modelo meteorológico (Open-Meteo)"><input id="show-wind-layer" type="checkbox"><i class="fas fa-wind" aria-hidden="true"></i> Ventos</label>
     <label class="route-option vlo-wxp-option" title="Consultar estimativa meteorológica ao clicar no mapa"><input id="show-weather-point" type="checkbox"><i class="fas fa-map-marker-alt" aria-hidden="true"></i> Consultar meteorologia por ponto</label>
+      </div>
     <span class="vlo-wxp-tip" data-vlo-wxp-tip hidden>Clique em um ponto livre do mapa para consultar.</span>
-    <span class="route-help">Passe o mouse: resumo do voo · Clique: rota e telemetria</span>
     <div class="vlo-wx-controls" data-vlo-wx-controls hidden>
         <span class="vlo-wx-head"><i class="fas fa-cloud-rain" aria-hidden="true"></i> Weather Intelligence</span>
         <span class="vlo-wx-status notranslate" translate="no" data-vlo-wx-status role="status" aria-live="polite">Radar meteorológico desativado.</span>
@@ -1795,13 +1960,27 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
         </span>
         <p class="vlo-wind-note">Fonte: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> · Grade amostral do modelo. Setas apontam para onde o vento sopra; rótulos indicam direção de origem (°) e velocidade (kt). Níveis de voo aproximados por pressão. Apenas para simulação.</p>
       </div>
+        </div>
+      </div>
+    </div>
+    <div class="right-actions">
+      <div class="vlo-refresh-status">
+        <span class="status" id="last-updated" role="status" aria-live="polite">Aguardando atualização...</span>
+        <span class="vlo-refresh-next" id="vlo-refresh-next" aria-live="off">Próxima em --s</span>
+      </div>
+      <button class="btn" id="fit-map" type="button">Enquadrar aeronaves</button>
+      <button class="btn" id="refresh" type="button">↻ Atualizar agora</button>
+    </div>
   </div>
   <section class="operations" aria-label="Mapa e relação de voos">
     <div class="map-wrap" id="vlo-map-fullscreen-target">
+      <!-- V7.6.61 — barra de comandos única; controles reais, sem novo mapa. -->
+      <div class="vlo-map-commandbar" id="vlo-map-commandbar">
+        <div class="vlo-map-command-row" role="group" aria-label="Controles do radar">
       <!-- V7.6.12 · Filtros contextuais do radar em tela cheia, sincronizados com a barra original. -->
       <div class="vlo-fs-filters" id="vlo-fs-filters">
-        <button type="button" class="vlo-fs-filters-toggle" id="vlo-fs-filters-toggle" aria-expanded="false" aria-controls="vlo-fs-filters-panel" title="Mostrar ou ocultar filtros do radar">
-          <i class="fas fa-sliders-h" aria-hidden="true"></i> Filtros do mapa <span id="vlo-wx-fs-badge" class="vlo-wx-badge notranslate" translate="no" hidden></span> <span id="vlo-wind-fs-badge" class="vlo-wind-badge notranslate" translate="no" hidden></span> <i class="fas fa-chevron-down vlo-fs-chevron" aria-hidden="true"></i>
+        <button type="button" class="vlo-fs-filters-toggle" id="vlo-fs-filters-toggle" aria-expanded="false" aria-controls="vlo-fs-filters-panel" title="Mostrar ou ocultar filtros do radar" aria-label="Filtros do mapa">
+          <i class="fas fa-sliders-h" aria-hidden="true"></i> <span class="vlo-fs-filter-label">Filtros do mapa</span> <i class="fas fa-chevron-down vlo-fs-chevron" aria-hidden="true"></i>
         </button>
         <div class="vlo-fs-filters-panel" id="vlo-fs-filters-panel" aria-label="Filtros do radar em tela cheia" hidden>
           <strong class="vlo-fs-filters-heading">Companhia</strong>
@@ -1861,7 +2040,16 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
           <p class="vlo-fs-filters-note">Os mesmos filtros da página principal. Ajustes aplicados imediatamente ao mapa.</p>
         </div>
       </div>
-      <div id="flight-map" class="notranslate" translate="no" aria-label="Mapa de posições atuais das aeronaves"></div>
+      <button type="button" id="vlo-map-follow" class="vlo-map-follow-btn" title="Rastrear aeronave selecionada" aria-label="Rastrear aeronave selecionada" aria-pressed="false" hidden>
+        <i class="fas fa-crosshairs" aria-hidden="true"></i>
+      </button>
+          <div class="vlo-fs-zoom-slot" id="vlo-fs-zoom-slot" role="group" aria-label="Zoom do mapa" hidden></div>
+      <button type="button" id="vlo-map-fullscreen" class="vlo-map-fullscreen-btn"
+        title="Expandir radar em tela cheia" aria-label="Expandir radar em tela cheia" aria-pressed="false">
+        <i class="fas fa-expand" aria-hidden="true"></i>
+      </button>
+        </div>
+        <div class="vlo-fs-command-status">
       <!-- V7.6.24 · Indicador discreto visível apenas em tela cheia. -->
       <div class="vlo-fs-refresh" id="vlo-fs-refresh" aria-live="off" aria-label="Status da atualização do radar">
         <i class="fas fa-sync-alt" aria-hidden="true"></i>
@@ -1869,6 +2057,10 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
         <span class="vlo-fs-refresh-divider" aria-hidden="true">·</span>
         <span class="vlo-fs-next" id="vlo-fs-next">Próxima em --s</span>
       </div>
+          <span id="vlo-wx-fs-badge" class="vlo-wx-badge notranslate" translate="no" hidden></span> <span id="vlo-wind-fs-badge" class="vlo-wind-badge notranslate" translate="no" hidden></span>
+        </div>
+      </div>
+      <div id="flight-map" class="notranslate" translate="no" aria-label="Mapa de posições atuais das aeronaves"></div>
       <!-- V7.2 · Painel contextual apenas no radar em tela cheia. -->
       <aside id="vlo-telemetry-sidebar" class="vlo-telemetry-sidebar" aria-label="Telemetria da aeronave selecionada" hidden>
         <div class="vlo-ts-head">
@@ -1887,19 +2079,13 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
         <div id="vlo-fc-list" class="vlo-fc-list"></div>
         <div id="vlo-fc-foot" class="vlo-fc-foot">Selecione um voo para consultar a telemetria.</div>
       </aside>
-      <button type="button" id="vlo-map-fullscreen" class="vlo-map-fullscreen-btn"
-        title="Expandir radar em tela cheia" aria-label="Expandir radar em tela cheia" aria-pressed="false">
-        <i class="fas fa-expand" aria-hidden="true"></i>
-      </button>
-      <button type="button" id="vlo-map-follow" class="vlo-map-follow-btn" title="Rastrear aeronave selecionada" aria-label="Rastrear aeronave selecionada" aria-pressed="false" hidden>
-        <i class="fas fa-crosshairs" aria-hidden="true"></i>
-      </button>
       <div id="map-note" class="map-note notranslate" translate="no"><strong>Inicializando mapa...</strong> Carregando os dados das duas companhias.</div>
       <div class="map-legend"><span><i class="legend-dot vvx-dot"></i> VVX</span><span><i class="legend-dot vax-dot"></i> VAX</span></div>
       <div id="vlo-map-scale" class="vlo-map-scale notranslate" translate="no" aria-label="Escala cartográfica em milhas náuticas" hidden>
         <span id="vlo-map-scale-line" class="vlo-map-scale-line" aria-hidden="true"></span>
         <span id="vlo-map-scale-label" class="vlo-map-scale-label"></span>
       </div>
+      <div class="vlo-wxp-map-tip vlo-wxp-tip" data-vlo-wxp-tip hidden><i class="fas fa-map-marker-alt" aria-hidden="true"></i> Clique em um ponto livre do mapa para consultar.</div>
       <div id="route-hint" class="route-hint notranslate" translate="no" aria-live="polite">Passe o mouse: resumo do voo.<br>Clique: rota, fixos e telemetria.</div>
     </div>
     <aside class="list-panel" aria-label="Voos em andamento">
@@ -5526,9 +5712,9 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
     const overlay=document.createElement('div');
     overlay.className='vlo-metar-backdrop';overlay.hidden=true;
     overlay.innerHTML=`<section class="vlo-metar-dialog" role="dialog" aria-modal="true" `+
-      `aria-labelledby="vlo-metar-title"><div class="vlo-metar-head"><div>`+
+      `aria-labelledby="vlo-metar-title"><div class="vlo-metar-head"><div class="vlo-metar-identity">`+
       `<div class="vlo-metar-kicker">VOLAR · WEATHER INTELLIGENCE</div>`+
-      `<h2 id="vlo-metar-title">METAR</h2></div>`+
+      `<h2 id="vlo-metar-title"><span id="vlo-metar-icao">METAR</span><span class="vlo-metar-airport-name" id="vlo-metar-airport-name" hidden></span></h2></div>`+
       `<button type="button" class="vlo-metar-close" aria-label="Fechar METAR" title="Fechar">×</button>`+
       `</div><div class="vlo-metar-body" id="vlo-metar-body"></div>`+
       `<div class="vlo-metar-foot">Fonte: NOAA Aviation Weather Center · consulta sob demanda · `+
@@ -5596,6 +5782,15 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
         `<p class="vlo-metar-warning">⚠ Esta observação tem mais de 2 horas. Confira o horário antes de utilizá-la.</p>`:'')+
       `<p class="vlo-metar-warning">Meteorologia observada (NOAA), não necessariamente igual à do simulador.</p>`;
   }
+  // V7.6.60 — A API compartilhada com o Weather Center já devolve metar.name.
+  // Reset imediato ao mudar de ICAO e renderização por textContent (sem HTML externo).
+  function setVloMetarTitle(dialog,code,metar=null){
+    dialog.querySelector('#vlo-metar-icao').textContent='METAR · '+code;
+    const name=typeof metar?.name==='string'?metar.name.trim():'';
+    const nameElement=dialog.querySelector('#vlo-metar-airport-name');
+    nameElement.textContent=name?' — '+name:'';
+    nameElement.hidden=!name;
+  }
   async function openVloMetar(icao,focusElement){
     const code=String(icao||'').trim().toUpperCase();
     if(!/^[A-Z0-9]{4}$/.test(code))return;
@@ -5605,7 +5800,7 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
       document.querySelector('.map-wrap.vlo-map-fullscreen-fallback')||document.body;
     if(dialog.parentElement!==root)root.appendChild(dialog);
     vloMetarReturnFocus=focusElement||document.activeElement;
-    dialog.querySelector('#vlo-metar-title').textContent='METAR · '+code;
+    setVloMetarTitle(dialog,code);
     dialog.querySelector('#vlo-metar-body').innerHTML='<p class="vlo-metar-sub">Consultando NOAA...</p>';
     dialog.hidden=false;
     dialog.querySelector('.vlo-metar-close').focus();
@@ -5621,6 +5816,7 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
         vloMetarCache.set(code,data);
       }
       if(requestId!==vloMetarRequest||dialog.hidden)return;
+      setVloMetarTitle(dialog,code,data.value);
       dialog.querySelector('#vlo-metar-body').innerHTML=vloMetarRender(data.value,code);
       // V7.6.39 — aprimoramento visual isolado; falha não bloqueia o METAR ou as pistas.
       if(data.value?.rawOb){
@@ -5847,7 +6043,47 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
     const fsFiltersPanel=el('vlo-fs-filters-panel');
     const fsFiltersToggle=el('vlo-fs-filters-toggle');
     const fsLayerIds=['show-planned','show-actual','show-fixes','show-hubs','show-ivao','show-ivao-logos','show-ivao-atc','show-weather-radar','show-weather-point','show-wind-layer'];
+    // V7.6.61 — Recolhe apenas a apresentação dos controles originais.
+    const layerMenu=el('vlo-layer-menu'),layerPanel=el('vlo-layer-panel'),layerToggle=el('vlo-layer-toggle');
+    const layerCount=el('vlo-layer-count');
+    const commandbar=el('vlo-map-commandbar'),zoomSlot=el('vlo-fs-zoom-slot');
+    let nativeZoomHome=null,nativeZoomNext=null;
+    function setNormalLayersOpen(open){
+      if(!layerPanel||!layerToggle)return;
+      layerPanel.hidden=!open;
+      layerToggle.setAttribute('aria-expanded',String(open));
+      if(open)syncFullscreenMapFilters();
+    }
+    function syncNormalLayerCount(){
+      if(!layerCount)return;
+      const count=fsLayerIds.filter(id=>{const origin=el(id);return origin?.checked&&!origin.disabled;}).length;
+      layerCount.textContent=String(count);
+      layerToggle?.setAttribute('aria-label','Camadas do mapa, '+count+' ativas');
+    }
+    function syncFullscreenZoom(expanded){
+      if(!zoomSlot)return;
+      const zoom=map?.zoomControl?.getContainer?.();
+      if(!zoom){zoomSlot.hidden=true;return;}
+      // Move a própria instância Leaflet: mesmos botões, limites, eventos e estado.
+      if(expanded&&zoom.parentElement!==zoomSlot&&zoom.parentElement){
+        nativeZoomHome=zoom.parentElement;nativeZoomNext=zoom.nextSibling;
+        zoomSlot.appendChild(zoom);
+      }else if(!expanded&&zoom.parentElement===zoomSlot&&nativeZoomHome){
+        nativeZoomHome.insertBefore(zoom,nativeZoomNext?.parentNode===nativeZoomHome?nativeZoomNext:null);
+      }
+      zoomSlot.hidden=!expanded||zoom.parentElement!==zoomSlot;
+    }
+    function syncCommandbarSize(){
+      if(commandbar?.offsetHeight)wrap.style.setProperty('--vlo-commandbar-height',commandbar.offsetHeight+'px');
+    }
+    if(commandbar&&typeof ResizeObserver!=='undefined'){
+      const observer=new ResizeObserver(syncCommandbarSize);observer.observe(commandbar);
+    }
+    layerToggle?.addEventListener('click',event=>{
+      event.stopPropagation();setNormalLayersOpen(Boolean(layerPanel?.hidden));
+    });
     function syncFullscreenMapFilters(){
+      syncNormalLayerCount();
       for(const input of fsFilters?.querySelectorAll('[data-vlo-fs-layer]')||[]){
         const origin=el(input.dataset.vloFsLayer);
         if(!origin)continue;
@@ -5891,6 +6127,7 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
       L.DomEvent.disableScrollPropagation(fsFilters);
     }
     document.addEventListener('pointerdown',event=>{
+      if(layerPanel&&!layerPanel.hidden&&!layerMenu?.contains(event.target))setNormalLayersOpen(false);
       if(fsFiltersPanel&&!fsFiltersPanel.hidden&&!fsFilters?.contains(event.target))setFullscreenFiltersOpen(false);
     });
 
@@ -5901,7 +6138,10 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
       button.setAttribute('aria-label',label);
       button.setAttribute('aria-pressed',String(expanded));
       if(!expanded)setFullscreenFiltersOpen(false);
-      else syncFullscreenMapFilters();
+      else setNormalLayersOpen(false);
+      syncFullscreenMapFilters();
+      syncFullscreenZoom(expanded);
+      syncCommandbarSize();
       if(icon){
         icon.classList.toggle('fa-expand',!expanded);
         icon.classList.toggle('fa-compress',expanded);
@@ -5971,7 +6211,8 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
     document.addEventListener('webkitfullscreenchange',onFullscreenChange);
     document.addEventListener('keydown',event=>{
       if(event.key==='Escape'){
-        if(fsFiltersPanel&&!fsFiltersPanel.hidden)setFullscreenFiltersOpen(false);
+        if(layerPanel&&!layerPanel.hidden){setNormalLayersOpen(false);layerToggle?.focus();}
+        else if(fsFiltersPanel&&!fsFiltersPanel.hidden){setFullscreenFiltersOpen(false);fsFiltersToggle?.focus();}
         else if(fallback)exitFallback();
       }
     });
