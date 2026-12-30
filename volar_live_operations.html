@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- V7.6.63 — Volar Traffic Awareness Visual: preenchimento vermelho pulsante no TCAS, destino tracejado preenchido e seleção IVAO em branco. -->
 <!-- V7.6.62 — Volar Traffic Awareness: TCAS visual horizontal até 20 NM e tráfego com o mesmo destino, NewSky/IVAO, camadas independentes. -->
 <!-- V7.6.61 — Compact Map Controls: menu de camadas junto às companhias; barra unificada de filtros, rastreamento, zoom e fullscreen. -->
 <!-- V7.6.60 — Consulta rápida METAR: exibe o nome da estação NOAA após o ICAO, como no Weather Center V1.14.6. -->
@@ -1855,7 +1856,8 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
   display:inline-block;width:15px;height:15px;flex:0 0 15px;border-radius:50%;
   border:1.5px solid #dd727c;box-sizing:border-box;
 }
-.vlo .vlo-awareness-key.destination{border-style:dashed;border-width:1.3px}
+.vlo .vlo-awareness-key.nearby{background:rgba(227,74,85,.32)}
+.vlo .vlo-awareness-key.destination{border-style:dashed;border-width:1.3px;background:rgba(227,74,85,.085)}
 .vlo .vlo-awareness-status{
   margin:0;padding:7px 9px;border:1px solid #365467;border-radius:7px;
   background:#0c2638;color:#bddbe8;font-size:11px;line-height:1.45;
@@ -1863,26 +1865,44 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
 }
 .vlo .vlo-awareness-status[hidden]{display:none!important}
 .vlo .vlo-fs-filters-panel .vlo-awareness-status{margin:9px 0 0}
+/* V7.6.63 — A aeronave fica acima da cor, para manter seu símbolo legível.
+   O anel TCAS é fixo e somente o preenchimento/halo pulsam. */
+.vlo .leaflet-marker-icon:is(.vlo-awareness-nearby,.vlo-awareness-destination,.vlo-ivao-selected)>:is(.plane-marker,.ivao-plane-marker){
+  position:relative;z-index:1;
+}
 .vlo .leaflet-marker-icon.vlo-awareness-nearby::before,
-.vlo .leaflet-marker-icon.vlo-awareness-destination::after{
-  content:"";position:absolute;display:block;box-sizing:border-box;
-  pointer-events:none;user-select:none;border-radius:50%;inset:-7px;
-  background:transparent;transform-origin:50% 50%;
+.vlo .leaflet-marker-icon.vlo-awareness-destination::after,
+.vlo .leaflet-marker-icon.vlo-ivao-selected::after{
+  content:"";position:absolute;display:block;box-sizing:border-box;z-index:0;
+  pointer-events:none;user-select:none;border-radius:50%;inset:-10px;
+  transform-origin:50% 50%;
 }
 .vlo .leaflet-marker-icon.vlo-awareness-nearby::before{
-  border:1.6px solid #ec727b;opacity:.78;background:rgba(212,74,88,.025);
+  border:1.8px solid #f16a73;background-color:rgba(227,74,85,.32);
+  box-shadow:0 0 0 5px rgba(227,74,85,.09);
   animation:vloAwarenessPulse 2s ease-in-out infinite;
 }
 .vlo .leaflet-marker-icon.vlo-awareness-destination::after{
-  border:1.3px dashed #db6975;opacity:.9;inset:-7px;
+  border:1.5px dashed #ed6973;background-color:rgba(227,74,85,.085);
+  opacity:.96;inset:-10px;
 }
-.vlo .leaflet-marker-icon.vlo-awareness-nearby.vlo-awareness-destination::after{inset:-13px}
+.vlo .leaflet-marker-icon.vlo-awareness-nearby.vlo-awareness-destination::after{
+  inset:-17px;background-color:transparent;
+}
+/* Seleção IVAO independente das duas camadas; branco neutro, sem pulsação. */
+.vlo .leaflet-marker-icon.vlo-ivao-selected::after{
+  inset:-8px;border:1.7px solid #f1f7fa;background:rgba(228,242,250,.055);
+  box-shadow:0 0 0 3px rgba(232,243,250,.08);
+  opacity:.94;animation:none;
+}
 @keyframes vloAwarenessPulse{
-  0%,100%{transform:scale(.98);opacity:.8}
-  50%{transform:scale(1.13);opacity:.38}
+  0%,100%{background-color:rgba(227,74,85,.22);box-shadow:0 0 0 2px rgba(227,74,85,.11)}
+  50%{background-color:rgba(227,74,85,.43);box-shadow:0 0 0 9px rgba(227,74,85,.025)}
 }
 @media(prefers-reduced-motion:reduce){
-  .vlo .leaflet-marker-icon.vlo-awareness-nearby::before{animation:none;opacity:.78;transform:none}
+  .vlo .leaflet-marker-icon.vlo-awareness-nearby::before{
+    animation:none;background-color:rgba(227,74,85,.32);box-shadow:0 0 0 5px rgba(227,74,85,.08)
+  }
 }
 
 </style>
@@ -4116,6 +4136,7 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
      NewSky mantém prioridade por callsign perante a IVAO. */
   const VLO_TCAS_RADIUS_NM=20;
   let awarenessFrame=null,awarenessPainted=new Set(),awarenessLastStatus='';
+  let awarenessSelectedIvaoNode=null;
   function awarenessIcao(raw){
     const code=String(raw??'').trim().toUpperCase();
     return /^[A-Z]{4}$/.test(code)&&!['ZZZZ','XXXX','UNKN','NONE','NULL'].includes(code)?code:'';
@@ -4187,7 +4208,20 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
     }
     awarenessPainted.clear();
   }
+  // V7.6.63 — O círculo branco indica somente a seleção do marcador IVAO.
+  // Continua funcionando com TCAS e mesmo destino desligados, e acompanha
+  // o elemento atualizado pelo Leaflet após troca de ícone ou reenquadramento.
+  function syncIvaoSelectionHighlight(){
+    const marker=map&&ivaoSelected&&el('show-ivao')?.checked?ivaoMarkersById.get(ivaoSelected.id):null;
+    const next=marker?.getElement?.()||null;
+    if(awarenessSelectedIvaoNode!==next){
+      awarenessSelectedIvaoNode?.classList.remove('vlo-ivao-selected');
+      awarenessSelectedIvaoNode=next;
+    }
+    next?.classList.add('vlo-ivao-selected');
+  }
   function syncTrafficAwareness(){
+    syncIvaoSelectionHighlight();
     const nearEnabled=!!el('show-tcas')?.checked;
     const destinationEnabled=!!el('show-same-destination')?.checked;
     if(!map||(!nearEnabled&&!destinationEnabled)){
