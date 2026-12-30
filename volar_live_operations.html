@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- V7.6.64 — Seleção persistente e lixeira contextual nos dois modos do radar. -->
 <!-- V7.6.63 — Volar Traffic Awareness Visual: preenchimento vermelho pulsante no TCAS, destino tracejado preenchido e seleção IVAO em branco. -->
 <!-- V7.6.62 — Volar Traffic Awareness: TCAS visual horizontal até 20 NM e tráfego com o mesmo destino, NewSky/IVAO, camadas independentes. -->
 <!-- V7.6.61 — Compact Map Controls: menu de camadas junto às companhias; barra unificada de filtros, rastreamento, zoom e fullscreen. -->
@@ -1759,9 +1760,20 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
   max-width:100%;pointer-events:none;
 }
 .vlo .map-wrap .vlo-map-commandbar .vlo-map-fullscreen-btn,
-.vlo .map-wrap .vlo-map-commandbar .vlo-map-follow-btn{
+.vlo .map-wrap .vlo-map-commandbar .vlo-map-follow-btn,
+.vlo .map-wrap .vlo-map-commandbar .vlo-map-clear-selection-btn{
   position:static;flex:0 0 var(--vlo-control-size);width:var(--vlo-control-size);height:var(--vlo-control-size);
   margin:0;pointer-events:auto;
+}
+/* V7.6.64 — Lixeira contextual, com a mesma dimensão dos demais controles. */
+.vlo .map-wrap .vlo-map-clear-selection-btn{
+  display:grid;place-items:center;border:1px solid #6e4954;border-radius:10px;
+  background:#102b40ed;color:#ef9aa4;font-size:16px;box-shadow:0 4px 14px #0009;
+  backdrop-filter:blur(5px);cursor:pointer;transition:background .15s,border-color .15s,color .15s;
+}
+.vlo .map-wrap .vlo-map-clear-selection-btn[hidden]{display:none!important}
+.vlo .map-wrap .vlo-map-clear-selection-btn:hover,.vlo .map-wrap .vlo-map-clear-selection-btn:focus-visible{
+  background:#512c39;border-color:#e57d8a;color:#fff;
 }
 .vlo .map-wrap .vlo-map-commandbar .vlo-map-fullscreen-btn{order:-1}
 .vlo .map-wrap .vlo-map-commandbar .vlo-fs-filters{position:static;min-width:0;max-width:none;z-index:auto;pointer-events:auto}
@@ -1842,7 +1854,7 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
     top:auto;bottom:46px;right:9px;max-height:min(35dvh,calc(100% - var(--vlo-commandbar-height) - 70px))
   }
 }
-@media(max-width:360px){
+@media(max-width:390px){
   .vlo .map-wrap .vlo-map-commandbar .vlo-fs-filter-label{display:none}
   .vlo .map-wrap .vlo-map-command-row{gap:5px}
 }
@@ -2108,6 +2120,9 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
       </div>
       <button type="button" id="vlo-map-follow" class="vlo-map-follow-btn" title="Rastrear aeronave selecionada" aria-label="Rastrear aeronave selecionada" aria-pressed="false" hidden>
         <i class="fas fa-crosshairs" aria-hidden="true"></i>
+      </button>
+      <button type="button" id="vlo-map-clear-selection" class="vlo-map-clear-selection-btn" title="Limpar seleção da aeronave" aria-label="Limpar seleção da aeronave" hidden>
+        <i class="fas fa-trash-alt" aria-hidden="true"></i>
       </button>
           <div class="vlo-fs-zoom-slot" id="vlo-fs-zoom-slot" role="group" aria-label="Zoom do mapa" hidden></div>
       <button type="button" id="vlo-map-fullscreen" class="vlo-map-fullscreen-btn"
@@ -4291,6 +4306,16 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
   function syncFlightTrackingButton(){
     const target=trackingSelection(),btn=el('vlo-map-follow');
     if(trackedFlightKey&&trackedFlightKey!==target?.key)trackedFlightKey=null;
+    // A lixeira não depende de posição válida nem de rastreamento ativo.
+    // A mesma instância permanece na barra ao alternar o fullscreen.
+    const clearButton=el('vlo-map-clear-selection');
+    if(clearButton){
+      clearButton.hidden=!target||!map;
+      const clearLabel=target?'Limpar seleção de '+target.callsign:'Limpar seleção da aeronave';
+      if(clearButton.title!==clearLabel){
+        clearButton.title=clearLabel;clearButton.setAttribute('aria-label',clearLabel);
+      }
+    }
     if(!btn)return target;
     const active=!!target&&trackedFlightKey===target.key;
     btn.hidden=!target||!map||(!active&&!validTrackingPosition(target.position));
@@ -4302,6 +4327,20 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
     return target;
   }
   function stopFlightTracking(){if(trackedFlightKey)flightCameraEpoch++;trackedFlightKey=null;syncFlightTrackingButton();}
+  // Limpa somente a seleção, nunca as camadas, os voos nem os dados em cache.
+  function clearAircraftSelection(){
+    if(pinnedFlightId===null&&!ivaoSelected)return;
+    flightCameraEpoch++; // invalida reenquadramentos assíncronos da seleção anterior
+    stopFlightTracking();
+    pinnedFlightId=null;
+    clearIvaoSelection();
+    el('selected-panel').hidden=true;
+    drawSelectedRoute();
+    // Retira imediatamente o destaque branco e os anéis de tráfego associado.
+    syncTrafficAwareness();
+    updateFullscreenTelemetry();
+    updateFullscreenFlightCards();
+  }
   function recenterTrackedFlight(){
     const target=syncFlightTrackingButton();
     if(!map||!target||trackedFlightKey!==target.key||!validTrackingPosition(target.position))return;
@@ -4480,17 +4519,21 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
       followButton.addEventListener('click',event=>{event.stopPropagation();toggleFlightTracking();});
       syncFlightTrackingButton();
     }
+    const clearButton=el('vlo-map-clear-selection');
+    if(clearButton){
+      L.DomEvent.disableClickPropagation(clearButton);
+      clearButton.addEventListener('click',event=>{event.stopPropagation();clearAircraftSelection();});
+    }
     map.on('moveend',()=>{
       if(el('show-ivao').checked)renderIvaoTraffic();
       if(el('show-ivao-logos').checked)renderIvaoLogos();
       if(el('show-ivao-atc').checked)renderIvaoAtc();
     });
+    // Clique em área livre nunca desfaz a seleção. A meteorologia por ponto
+    // continua respondendo ao mesmo clique sem modificar o voo selecionado.
     map.on('click',event=>{
-      if(wxpEnabled()){wxpOpen(event.latlng);return;}
-      pinnedFlightId=null;
-      clearIvaoSelection();
-      stopFlightTracking();
-      el('selected-panel').hidden=true;drawSelectedRoute();updateFullscreenTelemetry();updateFullscreenFlightCards();});
+      if(wxpEnabled())wxpOpen(event.latlng);
+    });
     // V6.3: quando o Grid muda de tamanho, atualiza a projeção interna do Leaflet.
     // O ResizeObserver também cobre redimensionamentos que não disparam window.resize.
     const mapElement=el('flight-map');
@@ -4545,8 +4588,11 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
   // Nunca é incluído nos voos, filtros, cards ou estatísticas VVX/VAX.
   function clearIvaoSelection(){
     if(trackedFlightKey?.startsWith('ivao:'))trackedFlightKey=null;
+    const previous=ivaoSelected;
     ivaoSelected=null;
     if(ivaoRouteLayer)ivaoRouteLayer.clearLayers();
+    // Fecha apenas o popup da aeronave anterior, não o de meteorologia ou hub.
+    if(previous)ivaoMarkersById.get(previous.id)?.closePopup();
   }
 
   function ivaoStatus(text,isError=false){
@@ -4782,6 +4828,7 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
     pinnedFlightId=null;
     el('selected-panel').hidden=true;
     drawSelectedRoute();
+    if(ivaoSelected&&ivaoSelected.id!==p.id)clearIvaoSelection();
     ivaoSelected=p;
     updateFullscreenTelemetry(true);
     updateFullscreenFlightCards();
@@ -4867,7 +4914,7 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
         const latest=marker._vloIvaoPilot;
         marker._vloIvaoPopupSignature=ivaoPopupSignature(latest,ivaoFlightKind(latest));
         return ivaoPopupHtml(latest);
-      },{className:'ivao-popup ivao-aircraft-popup',maxWidth:300});
+      },{className:'ivao-popup ivao-aircraft-popup',maxWidth:300,closeOnClick:false});
       marker.on('click',e=>{
         if(e.originalEvent)L.DomEvent.stopPropagation(e.originalEvent);
         // Usa a posição mais recente, mesmo quando o marcador foi atualizado.
