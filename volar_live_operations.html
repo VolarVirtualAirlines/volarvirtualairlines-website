@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- V7.6.57 — Compact Aircraft Popup: informações da aeronave IVAO em duas colunas alinhadas, preserva V7.6.56. -->
 <!-- V7.6.56 — Nautical Map Scale: escala cartográfica dinâmica em NM no rodapé central normal/fullscreen; V7.6.55 preservada. -->
 <!-- V7.6.55 — Flight Distance Intelligence + Follow Aircraft: milhas NM nas barras e rastreamento opt-in no radar normal/fullscreen. -->
 <!-- V7.6.54 — Flight Card Data Stability: telemetria retida com validade, atualização automática complementar e cards normal/fullscreen sincronizados. -->
@@ -698,6 +699,23 @@ main.vlo{
 .vlo .ivao-popup-line{color:#bdd3e3}
 .vlo .ivao-popup-line strong{color:#f2f9ff}
 .vlo .ivao-popup-note{border-top:1px solid #2d4a60;padding-top:6px;margin-top:7px;color:#8ec6eb;font-size:10px}
+/* V7.6.57 — Apenas o popup das AERONAVES IVAO: ATC, hubs e outros popups intactos. */
+.vlo .leaflet-popup.ivao-aircraft-popup .leaflet-popup-content{margin:10px 15px 11px;min-width:0;line-height:1.42}
+.vlo .ivao-aircraft-popup .ivao-popup-title{padding-right:7px;margin-bottom:8px}
+.vlo .ivao-aircraft-popup .ivao-popup-title>span:first-child{min-width:0;overflow-wrap:anywhere}
+.vlo .ivao-aircraft-popup .ivao-popup-network{flex:0 0 auto;white-space:nowrap}
+.vlo .ivao-aircraft-popup .ivao-popup-grid{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);
+  gap:13px;align-items:start;width:min(300px,calc(100vw - 58px));max-width:100%}
+.vlo .ivao-aircraft-popup .ivao-popup-column{display:grid;grid-template-columns:minmax(0,max-content) minmax(0,1fr);
+  column-gap:6px;row-gap:4px;align-items:baseline;margin:0;min-width:0}
+.vlo .ivao-aircraft-popup .ivao-popup-column dt{margin:0;color:#f2f9ff;font-weight:750;overflow-wrap:anywhere}
+.vlo .ivao-aircraft-popup .ivao-popup-column dd{margin:0;min-width:0;color:#bdd3e3;overflow-wrap:anywhere;
+  font-variant-numeric:tabular-nums;text-align:left}
+.vlo .ivao-aircraft-popup .ivao-popup-note{margin-top:8px;padding-top:6px;max-width:100%;overflow-wrap:anywhere}
+@media(max-width:380px){
+  .vlo .ivao-aircraft-popup .ivao-popup-grid{gap:9px;font-size:11px}
+  .vlo .ivao-aircraft-popup .ivao-popup-column{column-gap:5px;row-gap:3px}
+}
 .vlo .leaflet-tooltip.ivao-tooltip{background:#0c2336;color:#f0f9ff;border:1px solid #3763a0;border-radius:8px;box-shadow:0 5px 15px #0007;font:11px/1.5 Inter,system-ui,sans-serif}
 .vlo .leaflet-tooltip-top.ivao-tooltip:before{border-top-color:#0c2336}
 
@@ -4265,12 +4283,17 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
     const speed=p.speed===null?dynLabel('nd','N/D'):safe(textNumber(p.speed)+' kt');
     const kind=ivaoFlightKind(p);
     const tag=kind==='ivao'?'IVAO':kind.toUpperCase()+' · IVAO';
+    const row=(key,label,value)=>`<dt>${dynLabel(key,label)}:</dt><dd>${value}</dd>`;
     return `<div class="ivao-popup-title"><span>${show(p.callsign)}</span><span class="ivao-popup-network ${kind}">${safe(tag)}</span></div>`+
-      `<div class="ivao-popup-line"><strong>${dynLabel('aircraft','Aeronave')}:</strong> ${show(p.aircraft)}</div>`+
-      `<div class="ivao-popup-line"><strong>${dynLabel('route','Rota')}:</strong> ${show(p.dep)} → ${show(p.arr)}</div>`+
-      `<div class="ivao-popup-line"><strong>${dynLabel('altitude','Altitude')}:</strong> ${alt}</div>`+
-      `<div class="ivao-popup-line"><strong>${dynLabel('speed','Velocidade')}:</strong> ${speed}</div>`+
-      `<div class="ivao-popup-line"><strong>${dynLabel('heading','Heading')}:</strong> ${textNumber(p.heading)}°</div>`+
+      `<div class="ivao-popup-grid">`+
+        `<dl class="ivao-popup-column">`+
+          row('aircraft','Aeronave',show(p.aircraft))+
+          row('route','Rota',show(p.dep)+' → '+show(p.arr))+
+        `</dl><dl class="ivao-popup-column">`+
+          row('altitude','Altitude',alt)+
+          row('speed','Velocidade',speed)+
+          row('heading','Heading',safe(textNumber(p.heading)+'°'))+
+        `</dl></div>`+
       `<div class="ivao-popup-note">${dynLabel('ivao_note','Rota simplificada no mapa · não representa histórico voado')}</div>`;
   }
 
@@ -4401,7 +4424,7 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
         const latest=marker._vloIvaoPilot;
         marker._vloIvaoPopupSignature=ivaoPopupSignature(latest,ivaoFlightKind(latest));
         return ivaoPopupHtml(latest);
-      },{className:'ivao-popup',maxWidth:300});
+      },{className:'ivao-popup ivao-aircraft-popup',maxWidth:300});
       marker.on('click',e=>{
         if(e.originalEvent)L.DomEvent.stopPropagation(e.originalEvent);
         // Usa a posição mais recente, mesmo quando o marcador foi atualizado.
