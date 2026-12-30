@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- V7.6.58 — Compact Aircraft Popup: rota ICAO em linha própria, sem quebra; preserva V7.6.57. -->
 <!-- V7.6.57 — Compact Aircraft Popup: informações da aeronave IVAO em duas colunas alinhadas, preserva V7.6.56. -->
 <!-- V7.6.56 — Nautical Map Scale: escala cartográfica dinâmica em NM no rodapé central normal/fullscreen; V7.6.55 preservada. -->
 <!-- V7.6.55 — Flight Distance Intelligence + Follow Aircraft: milhas NM nas barras e rastreamento opt-in no radar normal/fullscreen. -->
@@ -711,6 +712,10 @@ main.vlo{
 .vlo .ivao-aircraft-popup .ivao-popup-column dt{margin:0;color:#f2f9ff;font-weight:750;overflow-wrap:anywhere}
 .vlo .ivao-aircraft-popup .ivao-popup-column dd{margin:0;min-width:0;color:#bdd3e3;overflow-wrap:anywhere;
   font-variant-numeric:tabular-nums;text-align:left}
+/* V7.6.58 — O terceiro dado à esquerda ocupa toda a coluna, como a linha de heading à direita. */
+.vlo .ivao-aircraft-popup .ivao-popup-column .ivao-popup-route-label,
+.vlo .ivao-aircraft-popup .ivao-popup-column .ivao-popup-route-value{grid-column:1/-1}
+.vlo .ivao-aircraft-popup .ivao-popup-column .ivao-popup-route-value{white-space:nowrap;overflow-wrap:normal;overflow:hidden;text-overflow:ellipsis}
 .vlo .ivao-aircraft-popup .ivao-popup-note{margin-top:8px;padding-top:6px;max-width:100%;overflow-wrap:anywhere}
 @media(max-width:380px){
   .vlo .ivao-aircraft-popup .ivao-popup-grid{gap:9px;font-size:11px}
@@ -4288,7 +4293,8 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
       `<div class="ivao-popup-grid">`+
         `<dl class="ivao-popup-column">`+
           row('aircraft','Aeronave',show(p.aircraft))+
-          row('route','Rota',show(p.dep)+' → '+show(p.arr))+
+          `<dt class="ivao-popup-route-label">${dynLabel('route','Rota')}:</dt>`+
+          `<dd class="ivao-popup-route-value" title="${safe(String(p.dep||'N/D')+' → '+String(p.arr||'N/D'))}">${show(p.dep)} → ${show(p.arr)}</dd>`+
         `</dl><dl class="ivao-popup-column">`+
           row('altitude','Altitude',alt)+
           row('speed','Velocidade',speed)+
