@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- V7.6.55 — Flight Distance Intelligence + Follow Aircraft: milhas NM nas barras e rastreamento opt-in no radar normal/fullscreen. -->
 <!-- V7.6.54 — Flight Card Data Stability: telemetria retida com validade, atualização automática complementar e cards normal/fullscreen sincronizados. -->
 <!-- V7.6.53 — Wind Level Update Feedback: aviso de atualização do nível sincronizado normal/fullscreen, sem novas consultas. -->
 <!-- V7.6.52 — Wind Vector Labels: rótulo de direção meteorológica e velocidade em kt, preservando a consulta validada na V7.6.51. -->
@@ -805,6 +806,26 @@ main.vlo{
 .vlo .map-wrap .vlo-map-fullscreen-btn[aria-pressed="true"]{
   background:#12445b;border-color:#34dce5;color:#fff;
 }
+/* V7.6.55 — Controle contextual da aeronave selecionada. */
+.vlo .map-wrap .vlo-map-follow-btn{
+  position:absolute;top:60px;right:12px;z-index:1250;display:grid;place-items:center;
+  width:40px;height:40px;border:1px solid #42718c;border-radius:10px;
+  background:#102b40ed;color:#b5d9e9;font-size:18px;box-shadow:0 4px 14px #0009;
+  backdrop-filter:blur(5px);cursor:pointer;transition:background .15s,border-color .15s,color .15s;
+}
+.vlo .map-wrap .vlo-map-follow-btn[hidden]{display:none!important}
+.vlo .map-wrap .vlo-map-follow-btn:hover,.vlo .map-wrap .vlo-map-follow-btn:focus-visible{background:#1b4660;border-color:#21d6d7;color:#fff}
+.vlo .map-wrap .vlo-map-follow-btn[aria-pressed="true"]{background:#0c545d;color:#7ffbf5;border-color:#21d6d7;box-shadow:0 0 0 2px #21d6d748,0 4px 14px #0009}
+.vlo .map-wrap .vlo-map-follow-btn:disabled{opacity:.5;cursor:not-allowed}
+.vlo .map-wrap:fullscreen .vlo-map-follow-btn,
+.vlo .map-wrap:-webkit-full-screen .vlo-map-follow-btn,
+.vlo .map-wrap.vlo-map-fullscreen-fallback .vlo-map-follow-btn{top:92px;right:57px}
+@media(max-width:640px){
+  .vlo .map-wrap .vlo-map-follow-btn{top:54px;right:10px;width:37px;height:37px}
+  .vlo .map-wrap:fullscreen .vlo-map-follow-btn,
+  .vlo .map-wrap:-webkit-full-screen .vlo-map-follow-btn,
+  .vlo .map-wrap.vlo-map-fullscreen-fallback .vlo-map-follow-btn{top:95px;right:54px}
+}
 .vlo .map-wrap:fullscreen,
 .vlo .map-wrap:-webkit-full-screen,
 .vlo .map-wrap.vlo-map-fullscreen-fallback{
@@ -1215,6 +1236,14 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
 .vlo .vlo-card-progress-fill.vax{background:#b58cff}
 .vlo .vlo-fc-card .vlo-card-progress{margin-top:8px;padding-top:7px}
 .vlo .vlo-fc-card .vlo-card-progress-head{font-size:9px}
+/* V7.6.55 — Uma única linha de distâncias geográficas em NM. */
+.vlo .vlo-progress-distances{display:flex;align-items:center;justify-content:space-between;gap:6px;
+  margin-top:5px;color:#afcddd;font:700 10px/1.3 Inter,system-ui,sans-serif;
+  letter-spacing:0;font-variant-numeric:tabular-nums;white-space:nowrap}
+.vlo .vlo-progress-distances>span{display:inline-flex;align-items:center;gap:5px}
+.vlo .vlo-progress-distances i{color:#87b8c9;font-size:10px}
+.vlo .vlo-flight-progress .vlo-progress-distances{margin-top:7px;font-size:11px}
+.vlo .vlo-flight-progress .vlo-progress-distances i{font-size:11px}
 /* ETA e percentual ficam unidos, inclusive nos cards compactos. */
 .vlo .vlo-flight-progress-head strong,.vlo .vlo-card-progress-head strong{white-space:nowrap;flex-shrink:0}
 @media(prefers-reduced-motion:reduce){.vlo .vlo-card-progress-fill{transition:none}}
@@ -1272,6 +1301,8 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
     .vlo .flights .vlo-ofp-card-shell>.vlo-ofp-trigger .vlo-ofp-full-label{display:none}
     .vlo .flights .vlo-ofp-card-shell>.vlo-ofp-trigger .vlo-ofp-short-label{display:inline}
   }
+  /* V7.6.55 — Preserva o espaço reservado ao botão OFP quando há milhas sob a barra. */
+  .vlo .flights .vlo-ofp-card-shell:has(.vlo-card-progress-slot .vlo-progress-distances)>.vlo-ofp-trigger{bottom:67px}
   /* Modal é inserido no body, ou dentro do elemento fullscreen nativo. */
   .vlo-ofp-backdrop[hidden]{display:none!important}
   .vlo-ofp-backdrop{position:fixed;inset:0;z-index:2147483640;
@@ -1794,6 +1825,9 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
         title="Expandir radar em tela cheia" aria-label="Expandir radar em tela cheia" aria-pressed="false">
         <i class="fas fa-expand" aria-hidden="true"></i>
       </button>
+      <button type="button" id="vlo-map-follow" class="vlo-map-follow-btn" title="Rastrear aeronave selecionada" aria-label="Rastrear aeronave selecionada" aria-pressed="false" hidden>
+        <i class="fas fa-crosshairs" aria-hidden="true"></i>
+      </button>
       <div id="map-note" class="map-note notranslate" translate="no"><strong>Inicializando mapa...</strong> Carregando os dados das duas companhias.</div>
       <div class="map-legend"><span><i class="legend-dot vvx-dot"></i> VVX</span><span><i class="legend-dot vax-dot"></i> VAX</span></div>
       <div id="route-hint" class="route-hint notranslate" translate="no" aria-live="polite">Passe o mouse: resumo do voo.<br>Clique: rota, fixos e telemetria.</div>
@@ -2109,6 +2143,9 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
   let routeLayer = null;
   let waypointLabelMarkers = []; // V7.6.22: pontos acompanham a rota; nomes opcionais e adaptáveis ao zoom
   let pinnedFlightId = null;
+  // V7.6.55 — Apenas opt-in; identidade do voo, nunca referência antiga do objeto.
+  let trackedFlightKey = null;
+  let flightCameraEpoch = 0; // evita reenquadramento de uma consulta assíncrona após sair do rastreamento
   let airportIndex = null;
   let airportLoading = null;
   let airportError = null;
@@ -2395,6 +2432,31 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
     const iso=arrival.toISOString();
     return {label:iso.slice(11,16)+'Z',date:iso.slice(0,10),cachedSpeed};
   }
+  // Afastamento (origem -> posição) e distância restante (posição -> destino).
+  // São ortodrômicas e independentes do percentual projetado, sem nova consulta.
+  function newskyFlightDistances(f){
+    const valid=p=>pointValid(p)&&num(p.lat)!==null&&num(p.lon)!==null;
+    if(!valid(f?.position))return null;
+    const detail=detailCached(f.id);
+    const origin=valid(detail?.airports?.dep?.position)?detail.airports.dep.position:airportOf(f,'dep');
+    const destination=valid(detail?.airports?.arr?.position)?detail.airports.arr.position:airportOf(f,'arr');
+    if(!valid(origin)||!valid(destination))return null;
+    const awayNm=newskyAngularDistance(origin,f.position)*3440.065;
+    const remainingNm=newskyAngularDistance(f.position,destination)*3440.065;
+    if(!Number.isFinite(awayNm)||!Number.isFinite(remainingNm))return null;
+    const format=nm=>Math.round(nm).toLocaleString('pt-BR')+' NM';
+    return {away:format(awayNm),remaining:format(remainingNm),stale:!!f.sourceStale};
+  }
+  function newskyProgressDistancesHtml(progress){
+    const d=progress.distances;
+    if(!d)return '';
+    const suffix=d.stale?' · última posição NewSky conhecida':'';
+    const awayTitle='Afastamento direto da origem: '+d.away+suffix;
+    const remainingTitle='Distância direta restante ao destino: '+d.remaining+suffix;
+    return `<span class="vlo-progress-distances notranslate" translate="no">`+
+      `<span title="${safe(awayTitle)}" aria-label="${safe(awayTitle)}"><i class="fas fa-plane-departure" aria-hidden="true"></i>${safe(d.away)}</span>`+
+      `<span title="${safe(remainingTitle)}" aria-label="${safe(remainingTitle)}"><i class="fas fa-plane-arrival" aria-hidden="true"></i>${safe(d.remaining)}</span></span>`;
+  }
   function newskyProgressPresentation(f){
     const percent=newskyFlightProgress(f);
     if(percent===null)return null;
@@ -2402,7 +2464,9 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
     const value=(eta?.label||'--:--Z')+(eta?.cachedSpeed?'*':'')+' - '+percent+'%';
     const etaText=eta?'ETA: '+eta.label+' ('+eta.date+' UTC) · distância direta restante / '+(eta.cachedSpeed?'última velocidade solo válida em cache (*)':'velocidade solo atual'):
       'ETA indisponível · sem telemetria de voo suficiente ou atualizada';
-    return {percent,value,etaText,ariaSuffix:'; progresso estimado: '+percent+'%; ETA: '+(eta?.label||'indisponível')};
+    const distances=newskyFlightDistances(f);
+    const distanceAria=distances?'; afastamento: '+distances.away+'; restante: '+distances.remaining:'';
+    return {percent,value,etaText,distances,ariaSuffix:'; progresso estimado: '+percent+'%; ETA: '+(eta?.label||'indisponível')+distanceAria};
   }
   function newskyProgressHeadValue(progress){
     return `<strong class="notranslate" translate="no" title="${safe(progress.etaText)}">${safe(progress.value)}</strong>`;
@@ -2414,13 +2478,13 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
     const company=f.airline==='VAX'?'vax':'vvx';
     const note=f.sourceStale?'Última posição NewSky conhecida · estimativa geográfica':
       'Estimativa geográfica com a posição NewSky';
-    return `<div class="vlo-flight-progress">`+
+    return `<div class="vlo-flight-progress" title="${safe(note)}">`+
       `<div class="vlo-flight-progress-head"><span>PROGRESSO ESTIMADO DO VOO</span>${newskyProgressHeadValue(progress)}</div>`+
       `<div class="vlo-flight-progress-track" role="progressbar" aria-label="Progresso geográfico estimado do voo" `+
         `aria-valuemin="0" aria-valuemax="100" aria-valuenow="${percent}" `+
         `aria-valuetext="${safe(percent+'% estimado entre origem e destino · '+progress.etaText)}">`+
         `<span class="vlo-flight-progress-fill ${company}" style="width:${percent}%"></span>`+
-      `</div><span class="vlo-flight-progress-note">${note}</span></div>`;
+      `</div>${newskyProgressDistancesHtml(progress)}</div>`;
   }
 
   // V7.4.8 — Mesma origem do cálculo dos painéis, sem API adicional.
@@ -2438,7 +2502,7 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
         `aria-valuemin="0" aria-valuemax="100" aria-valuenow="${percent}" `+
         `aria-valuetext="${safe(percent+'% estimado entre origem e destino · '+progress.etaText)}">`+
         `<span class="vlo-card-progress-fill ${company}" style="width:${percent}%"></span>`+
-      `</span></span>`;
+      `</span>${newskyProgressDistancesHtml(progress)}</span>`;
   }
   // As coordenadas de aeroportos e os detalhes NewSky podem chegar após os cards.
   // Atualizamos só o pequeno trecho necessário, sem recriar botões nem perder scroll/foco.
@@ -2458,7 +2522,7 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
         slot.hidden=!html;
         slot.innerHTML=html;
         // O botão é a unidade de interação; inclui o progresso em seu nome acessível.
-        const base=card.getAttribute('aria-label')?.replace(/; progresso estimado: [0-9]+%(?:; ETA: (?:[0-9]{2}:[0-9]{2}Z|indisponível))?$/,'')||'';
+        const base=card.getAttribute('aria-label')?.replace(/; progresso estimado: [0-9]+%(?:; ETA: (?:[0-9]{2}:[0-9]{2}Z|indisponível))?(?:; afastamento: [\d.]+ NM; restante: [\d.]+ NM)?$/,'')||'';
         card.setAttribute('aria-label',base+(progress?.ariaSuffix||''));
       }
     }
@@ -2550,6 +2614,7 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
   }
   function focusRoute(f){
     if(!map)return;
+    if(trackedFlightKey==='newsky:'+f.id){recenterTrackedFlight();return;}
     const points=routeBounds(f);
     if(points.length>=2)map.fitBounds(L.latLngBounds(points),fullscreenRouteOptions());
     else if(points.length===1)flyToVisiblePosition(points[0],7);
@@ -2754,10 +2819,12 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
     drawSelectedRoute();
     focusRoute(f);
     showSelectedPanel(f);
+    const cameraEpoch=flightCameraEpoch;
     fetchDetails(f).then(()=>{
       if(pinnedFlightId!==f.id)return;
       drawSelectedRoute();
-      focusRoute(f);
+      if(trackedFlightKey==='newsky:'+f.id)recenterTrackedFlight();
+      else if(cameraEpoch===flightCameraEpoch)focusRoute(f);
     });
   }
   function unwrap(data){
@@ -3736,6 +3803,55 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
     wxpToggle();
   }
 
+  function trackingSelection(){
+    const f=pinnedFlightId?visibleFlights().find(item=>item.id===pinnedFlightId):null;
+    if(f)return {key:'newsky:'+f.id,position:f.position,callsign:f.callsign,stale:!!f.sourceStale};
+    if(ivaoSelected&&el('show-ivao')?.checked){
+      const p=ivaoSelected;
+      return {key:'ivao:'+p.id,position:{lat:p.lat,lon:p.lon},callsign:p.callsign,stale:!ivaoFeedVerified()};
+    }
+    return null;
+  }
+  function validTrackingPosition(p){return pointValid(p)&&num(p.lat)!==null&&num(p.lon)!==null;}
+  function syncFlightTrackingButton(){
+    const target=trackingSelection(),btn=el('vlo-map-follow');
+    if(trackedFlightKey&&trackedFlightKey!==target?.key)trackedFlightKey=null;
+    if(!btn)return target;
+    const active=!!target&&trackedFlightKey===target.key;
+    btn.hidden=!target||!map||(!active&&!validTrackingPosition(target.position));
+    btn.disabled=!target||(!active&&!validTrackingPosition(target.position));
+    btn.setAttribute('aria-pressed',String(active));
+    const text=active?'Desativar rastreamento de '+target.callsign+(target.stale?' · última posição conhecida':''):
+      target?'Rastrear '+target.callsign:'Rastrear aeronave selecionada';
+    btn.title=text;btn.setAttribute('aria-label',text);
+    return target;
+  }
+  function stopFlightTracking(){if(trackedFlightKey)flightCameraEpoch++;trackedFlightKey=null;syncFlightTrackingButton();}
+  function recenterTrackedFlight(){
+    const target=syncFlightTrackingButton();
+    if(!map||!target||trackedFlightKey!==target.key||!validTrackingPosition(target.position))return;
+    const zoom=map.getZoom(),center=map.getCenter();
+    const lat=Number(target.position.lat);
+    // Escolhe a cópia do mundo mais próxima do centro atual (inclusive antimeridiano).
+    const rawLon=Number(target.position.lon),lon=rawLon+360*Math.round((center.lng-rawLon)/360);
+    const plane=map.project(L.latLng(lat,lon),zoom);
+    const offset=(fullscreenSidebarWidth()-fullscreenCardsWidth())/2;
+    const camera=plane.subtract(L.point(offset,0));
+    const previous=map.project(center,zoom);
+    // Não gera moveend repetidamente para a mesma posição.
+    if(camera.distanceTo(previous)<1)return;
+    map.panTo(map.unproject(camera,zoom),{animate:false});
+  }
+  function toggleFlightTracking(){
+    const target=syncFlightTrackingButton();
+    if(!target||!map)return;
+    if(trackedFlightKey===target.key){stopFlightTracking();return;}
+    if(!validTrackingPosition(target.position))return;
+    trackedFlightKey=target.key;
+    flightCameraEpoch++;
+    map.stop(); // encerra um eventual enquadramento anterior e mantém o zoom atual
+    recenterTrackedFlight();
+  }
   function initMap(){
     if(typeof L==='undefined'){
       el('map-note').innerHTML=statusMessage('map_unavailable','Mapa indisponível.','map_error','Não foi possível carregar a biblioteca Leaflet. A lista de voos continuará disponível.');
@@ -3786,6 +3902,15 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
     markerLayer=L.layerGroup().addTo(map);
     // Zoom/pan podem mudar o espaço disponível para etiquetas sem refazer a rota.
     map.on('moveend',updateWaypointLabels);
+    // Pan manual permite exploração livre; zoom manual continua rastreando no novo nível.
+    map.on('dragstart',()=>{if(trackedFlightKey)stopFlightTracking();});
+    map.on('zoomend',()=>{if(trackedFlightKey)recenterTrackedFlight();});
+    const followButton=el('vlo-map-follow');
+    if(followButton){
+      L.DomEvent.disableClickPropagation(followButton);
+      followButton.addEventListener('click',event=>{event.stopPropagation();toggleFlightTracking();});
+      syncFlightTrackingButton();
+    }
     map.on('moveend',()=>{
       if(el('show-ivao').checked)renderIvaoTraffic();
       if(el('show-ivao-logos').checked)renderIvaoLogos();
@@ -3795,6 +3920,7 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
       if(wxpEnabled()){wxpOpen(event.latlng);return;}
       pinnedFlightId=null;
       clearIvaoSelection();
+      stopFlightTracking();
       el('selected-panel').hidden=true;drawSelectedRoute();updateFullscreenTelemetry();updateFullscreenFlightCards();});
     // V6.3: quando o Grid muda de tamanho, atualiza a projeção interna do Leaflet.
     // O ResizeObserver também cobre redimensionamentos que não disparam window.resize.
@@ -3808,6 +3934,7 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
           resizeQueued=false;
           if(map && mapElement.clientWidth>0 && mapElement.clientHeight>0){
             map.invalidateSize({pan:false,animate:false});
+            if(trackedFlightKey)recenterTrackedFlight();
           }
         });
       });
@@ -3848,6 +3975,7 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
   // ======================= V6.8 · TRÁFEGO IVAO =======================
   // Nunca é incluído nos voos, filtros, cards ou estatísticas VVX/VAX.
   function clearIvaoSelection(){
+    if(trackedFlightKey?.startsWith('ivao:'))trackedFlightKey=null;
     ivaoSelected=null;
     if(ivaoRouteLayer)ivaoRouteLayer.clearLayers();
   }
@@ -4067,6 +4195,7 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
     }
     el('route-hint').innerHTML=`<strong style="color:${routeColor}">${safe(p.callsign)} · IVAO</strong><br>${safe(p.dep)} → ${safe(p.arr)}<br>${(dep||arr)?dynLabel('ivao_schematic','Rota esquemática: origem · posição · destino'):dynLabel('ivao_awaiting','Posição atual · aguardando coordenadas dos aeroportos')}`;
     if(zoom){
+      if(trackedFlightKey==='ivao:'+p.id){recenterTrackedFlight();return;}
       if(routePts.length>1)map.fitBounds(L.latLngBounds(routePts),fullscreenRouteOptions());
       else flyToVisiblePosition(here,7);
     }
@@ -4083,8 +4212,11 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
     drawIvaoRoute(true);
     // Aproveita o índice de aeroportos já existente no Live Operations.
     if(!airportIndex){
+      const cameraEpoch=flightCameraEpoch;
       void loadAirports().then(()=>{
-        if(ivaoSelected?.id===p.id && el('show-ivao').checked)drawIvaoRoute(true);
+        if(ivaoSelected?.id!==p.id||!el('show-ivao').checked)return;
+        drawIvaoRoute(cameraEpoch===flightCameraEpoch&&!trackedFlightKey);
+        if(trackedFlightKey==='ivao:'+p.id)recenterTrackedFlight();
       });
     }
   }
@@ -4739,8 +4871,10 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
       }
       updateFullscreenTelemetry();
       updateFullscreenFlightCards();
+      if(trackedFlightKey?.startsWith('ivao:'))recenterTrackedFlight();
     }catch(error){
       ivaoFeedHealthy=false;
+      syncFlightTrackingButton();
       // Retira badges NewSky cuja "exclusividade" deixou de estar confirmada.
       if(el('show-ivao-logos').checked)renderIvaoLogos();
       if(el('show-ivao').checked)ivaoStatus('Indisponível',true);
@@ -4902,6 +5036,7 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
   function updateFullscreenTelemetry(reopen=false){
     const sidebar=el('vlo-telemetry-sidebar'),content=el('vlo-telemetry-content');
     const wrap=el('vlo-map-fullscreen-target');
+    syncFlightTrackingButton();
     if(!sidebar||!content||!wrap)return;
     if(reopen)telemetrySidebarDismissed=false;
     const currentNewsky=pinnedFlightId?flights.find(f=>f.id===pinnedFlightId):null;
@@ -5449,6 +5584,7 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
         map.invalidateSize({pan:false,animate:false});
         // Ao expandir com uma aeronave previamente selecionada, reposiciona a rota
         // na área visível à direita do painel, sem esconder o avião selecionado.
+        if(trackedFlightKey){recenterTrackedFlight();return;}
         if(!active() || !fullscreenSidebarWidth())return;
         const f=flights.find(item=>item.id===pinnedFlightId);
         if(f?.position)focusRoute(f);
@@ -5509,19 +5645,21 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
       fullscreenCardsCollapsed=!fullscreenCardsCollapsed;
       updateFullscreenFlightCards();
       const f=flights.find(item=>item.id===pinnedFlightId);
-      if(f?.position)focusRoute(f);
+      if(trackedFlightKey)recenterTrackedFlight();
+      else if(f?.position)focusRoute(f);
       else if(ivaoSelected)drawIvaoRoute(true);
     });
     el('vlo-telemetry-close')?.addEventListener('click',event=>{
       event.stopPropagation();
       telemetrySidebarDismissed=true;
       updateFullscreenTelemetry();
+      if(trackedFlightKey)recenterTrackedFlight();
     });
     syncButton();
   }
 
   function fitMap(){
-    if(!map)return;
+    if(!map||trackedFlightKey)return;
     const positions=visibleFlights().filter(f=>f.position).map(f=>[f.position.lat,f.position.lon]);
     // V7.4.2: incluir aeronaves VVX/VAX exclusivas IVAO quando a camada
     // estiver habilitada, respeitando a mesma pesquisa e seleção dos cards.
@@ -5538,6 +5676,7 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
     markerLayer.clearLayers();markersById.clear();
     // Depois de 60s, a rota fixada acompanha a nova posição (sem dar zoom novamente).
     if(pinnedFlightId && !visibleFlights().some(f=>f.id===pinnedFlightId)){pinnedFlightId=null;el('selected-panel').hidden=true;}
+    syncFlightTrackingButton();
     const shown=visibleFlights();
     const plotted=shown.filter(f=>f.position);
     for(const f of plotted){
@@ -5556,7 +5695,7 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
     const ivaoOnlyCount=fullscreenFlightEntries().filter(entry=>entry.source==='ivao').length;
     if(plotted.length>0||ivaoOnlyCount>0){
       msg.classList.add('hidden');
-      if(recenter||!hasCenteredMap)fitMap();
+      if(!trackedFlightKey&&(recenter||!hasCenteredMap))fitMap();
     }else{
       msg.classList.remove('hidden');
       if(shown.length===0){msg.innerHTML=statusMessage('no_flights','Nenhum voo encontrado.','no_flights_desc','Não há voos que correspondam ao filtro atual (ou as companhias estão sem operações).');}
@@ -5572,6 +5711,7 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
     }
     updateFullscreenTelemetry();
     updateFullscreenFlightCards();
+    if(trackedFlightKey)recenterTrackedFlight();
   }
 
   /* V7.3.2 — Telemetria nos cards normais de "Voos em andamento".
@@ -5895,7 +6035,7 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
   el('show-ivao').addEventListener('change',toggleIvaoTraffic);
   el('show-ivao-logos').addEventListener('change',toggleIvaoLogos);
   el('show-ivao-atc').addEventListener('change',toggleIvaoAtc);
-  el('fit-map').addEventListener('click',fitMap);
+  el('fit-map').addEventListener('click',()=>{stopFlightTracking();fitMap();});
   el('refresh').addEventListener('click',refresh);
   // Mensagens já são geradas no idioma corrente. Sem observar mutações
   // contínuas do DOM: atualiza somente quando o idioma efetivo muda.
