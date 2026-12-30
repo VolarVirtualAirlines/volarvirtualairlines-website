@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- V7.6.62 — Volar Traffic Awareness: TCAS visual horizontal até 20 NM e tráfego com o mesmo destino, NewSky/IVAO, camadas independentes. -->
 <!-- V7.6.61 — Compact Map Controls: menu de camadas junto às companhias; barra unificada de filtros, rastreamento, zoom e fullscreen. -->
 <!-- V7.6.60 — Consulta rápida METAR: exibe o nome da estação NOAA após o ICAO, como no Weather Center V1.14.6. -->
 <!-- V7.6.59 — Volar Stream Connect: canais cadastrados por ID NewSky/nome, nos cards normal e fullscreen; preserva V7.6.58. -->
@@ -1845,6 +1846,45 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
   .vlo .map-wrap .vlo-map-command-row{gap:5px}
 }
 
+
+/* V7.6.62 — VOLAR TRAFFIC AWARENESS.
+   Círculos estritamente visuais em torno dos ícones existentes (pixels, não
+   áreas de proteção). O critério de proximidade é a distância real em NM. */
+.vlo .vlo-awareness-option{color:#e2c3c8}
+.vlo .vlo-awareness-key{
+  display:inline-block;width:15px;height:15px;flex:0 0 15px;border-radius:50%;
+  border:1.5px solid #dd727c;box-sizing:border-box;
+}
+.vlo .vlo-awareness-key.destination{border-style:dashed;border-width:1.3px}
+.vlo .vlo-awareness-status{
+  margin:0;padding:7px 9px;border:1px solid #365467;border-radius:7px;
+  background:#0c2638;color:#bddbe8;font-size:11px;line-height:1.45;
+  overflow-wrap:anywhere;
+}
+.vlo .vlo-awareness-status[hidden]{display:none!important}
+.vlo .vlo-fs-filters-panel .vlo-awareness-status{margin:9px 0 0}
+.vlo .leaflet-marker-icon.vlo-awareness-nearby::before,
+.vlo .leaflet-marker-icon.vlo-awareness-destination::after{
+  content:"";position:absolute;display:block;box-sizing:border-box;
+  pointer-events:none;user-select:none;border-radius:50%;inset:-7px;
+  background:transparent;transform-origin:50% 50%;
+}
+.vlo .leaflet-marker-icon.vlo-awareness-nearby::before{
+  border:1.6px solid #ec727b;opacity:.78;background:rgba(212,74,88,.025);
+  animation:vloAwarenessPulse 2s ease-in-out infinite;
+}
+.vlo .leaflet-marker-icon.vlo-awareness-destination::after{
+  border:1.3px dashed #db6975;opacity:.9;inset:-7px;
+}
+.vlo .leaflet-marker-icon.vlo-awareness-nearby.vlo-awareness-destination::after{inset:-13px}
+@keyframes vloAwarenessPulse{
+  0%,100%{transform:scale(.98);opacity:.8}
+  50%{transform:scale(1.13);opacity:.38}
+}
+@media(prefers-reduced-motion:reduce){
+  .vlo .leaflet-marker-icon.vlo-awareness-nearby::before{animation:none;opacity:.78;transform:none}
+}
+
 </style>
   <link rel="stylesheet" href="assets/js/raov-modal.css">
   <script src="assets/js/volar-runway-wind.js?v=1.8.0" defer></script>
@@ -1924,7 +1964,10 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
     <label class="route-option vlo-wx-option" title="Exibir radar de precipitação observado (RainViewer)"><input id="show-weather-radar" type="checkbox"><i class="fas fa-cloud-rain" aria-hidden="true"></i> Radar meteorológico</label>
     <label class="route-option vlo-wind-option" title="Exibir vetores de vento do modelo meteorológico (Open-Meteo)"><input id="show-wind-layer" type="checkbox"><i class="fas fa-wind" aria-hidden="true"></i> Ventos</label>
     <label class="route-option vlo-wxp-option" title="Consultar estimativa meteorológica ao clicar no mapa"><input id="show-weather-point" type="checkbox"><i class="fas fa-map-marker-alt" aria-hidden="true"></i> Consultar meteorologia por ponto</label>
+    <label class="route-option vlo-awareness-option" title="Destaca aeronaves a até 20 NM de distância horizontal da seleção. Recurso visual para simulação, sem alerta de colisão."><input id="show-tcas" type="checkbox"><span class="vlo-awareness-key nearby" aria-hidden="true"></span> TCAS · até 20 NM</label>
+    <label class="route-option vlo-awareness-option" title="Destaca aeronaves com o mesmo ICAO de destino da seleção, mesmo distante."><input id="show-same-destination" type="checkbox"><span class="vlo-awareness-key destination" aria-hidden="true"></span> Mesmo destino</label>
       </div>
+      <p class="vlo-awareness-status notranslate" translate="no" data-vlo-awareness-status role="status" aria-live="polite" hidden></p>
     <span class="vlo-wxp-tip" data-vlo-wxp-tip hidden>Clique em um ponto livre do mapa para consultar.</span>
     <div class="vlo-wx-controls" data-vlo-wx-controls hidden>
         <span class="vlo-wx-head"><i class="fas fa-cloud-rain" aria-hidden="true"></i> Weather Intelligence</span>
@@ -2001,7 +2044,10 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
             <label class="vlo-wx-option"><input type="checkbox" data-vlo-fs-layer="show-weather-radar">Radar meteorológico</label>
             <label class="vlo-wind-option"><input type="checkbox" data-vlo-fs-layer="show-wind-layer">Ventos</label>
             <label class="vlo-wxp-option"><input type="checkbox" data-vlo-fs-layer="show-weather-point">Consultar meteorologia por ponto</label>
+            <label class="vlo-awareness-option" title="Destaque visual de tráfego até 20 NM horizontais. Não é um alerta de colisão."><input type="checkbox" data-vlo-fs-layer="show-tcas"><span class="vlo-awareness-key nearby" aria-hidden="true"></span> TCAS · até 20 NM</label>
+            <label class="vlo-awareness-option" title="Aeronaves com o mesmo ICAO de destino da seleção."><input type="checkbox" data-vlo-fs-layer="show-same-destination"><span class="vlo-awareness-key destination" aria-hidden="true"></span> Mesmo destino</label>
           </div>
+          <p class="vlo-awareness-status notranslate" translate="no" data-vlo-awareness-status role="status" aria-live="polite" hidden></p>
           <div class="vlo-wx-controls" data-vlo-wx-controls hidden>
         <span class="vlo-wx-head"><i class="fas fa-cloud-rain" aria-hidden="true"></i> Weather Intelligence</span>
         <span class="vlo-wx-status notranslate" translate="no" data-vlo-wx-status role="status" aria-live="polite">Radar meteorológico desativado.</span>
@@ -4063,6 +4109,141 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
     wxpToggle();
   }
 
+
+  /* V7.6.62 — VOLAR TRAFFIC AWARENESS.
+     Proximidade horizontal de até 20 NM, sem separação vertical ou avisos
+     TCAS reais. Somente dados frescos já recebidos pelo radar, sem fetch.
+     NewSky mantém prioridade por callsign perante a IVAO. */
+  const VLO_TCAS_RADIUS_NM=20;
+  let awarenessFrame=null,awarenessPainted=new Set(),awarenessLastStatus='';
+  function awarenessIcao(raw){
+    const code=String(raw??'').trim().toUpperCase();
+    return /^[A-Z]{4}$/.test(code)&&!['ZZZZ','XXXX','UNKN','NONE','NULL'].includes(code)?code:'';
+  }
+  function awarenessNewskyContact(f){
+    return {key:'newsky:'+f.id,callsign:flightCallsignKey(f.callsign),display:f.callsign,
+      destination:awarenessIcao(f.arr),position:f.position??null,fresh:!f.sourceStale};
+  }
+  function awarenessIvaoContact(p,fresh=ivaoFeedVerified()){
+    return {key:'ivao:'+p.id,callsign:flightCallsignKey(p.callsign),display:p.callsign,
+      destination:awarenessIcao(p.arr),position:{lat:p.lat,lon:p.lon},fresh};
+  }
+  function awarenessSelection(){
+    const f=pinnedFlightId?visibleFlights().find(item=>item.id===pinnedFlightId):null;
+    if(f)return awarenessNewskyContact(f);
+    if(ivaoSelected&&el('show-ivao')?.checked){
+      // A referência acompanha a amostra mais recente, não o objeto do clique.
+      const p=ivaoPilots.find(item=>String(item.id)===String(ivaoSelected.id));
+      if(p&&!flights.some(item=>flightCallsignKey(item.callsign)&&flightCallsignKey(item.callsign)===flightCallsignKey(p.callsign)))
+        return awarenessIvaoContact(p);
+    }
+    return null;
+  }
+  function awarenessContacts(){
+    const contacts=new Map();
+    for(const f of visibleFlights()){
+      const contact=awarenessNewskyContact(f);
+      if(contact.fresh&&validTrackingPosition(contact.position))contacts.set(contact.key,contact);
+    }
+    if(el('show-ivao')?.checked&&ivaoFeedVerified()){
+      const newskyKeys=new Set(flights.map(f=>flightCallsignKey(f.callsign)).filter(Boolean));
+      for(const p of ivaoPilots){
+        const contact=awarenessIvaoContact(p,true);
+        if(newskyKeys.has(contact.callsign)||!validTrackingPosition(contact.position))continue;
+        contacts.set(contact.key,contact);
+      }
+    }
+    return contacts.values();
+  }
+  function awarenessMatches(reference,contacts,nearEnabled,destinationEnabled){
+    const nearby=new Set(),sameDestination=new Set();
+    if(!reference?.fresh)return {nearby,sameDestination};
+    const canMeasure=nearEnabled&&validTrackingPosition(reference.position);
+    const targetDestination=destinationEnabled?reference.destination:'';
+    if(!canMeasure&&!targetDestination)return {nearby,sameDestination};
+    for(const contact of contacts){
+      if(!contact.fresh||!validTrackingPosition(contact.position)||contact.key===reference.key||
+        (reference.callsign&&contact.callsign===reference.callsign))continue;
+      if(canMeasure){
+        const nm=newskyAngularDistance(reference.position,contact.position)*3440.065;
+        // A tolerância mínima é somente para erro numérico do ponto flutuante.
+        if(Number.isFinite(nm)&&nm<=VLO_TCAS_RADIUS_NM+1e-9)nearby.add(contact.key);
+      }
+      if(targetDestination&&contact.destination===targetDestination)sameDestination.add(contact.key);
+    }
+    return {nearby,sameDestination};
+  }
+  function awarenessFeedback(text){
+    if(text===awarenessLastStatus)return;
+    awarenessLastStatus=text;
+    for(const node of document.querySelectorAll('[data-vlo-awareness-status]')){
+      node.hidden=!text;
+      node.textContent=text;
+    }
+  }
+  function awarenessClearHighlights(){
+    for(const node of awarenessPainted){
+      node.classList.remove('vlo-awareness-nearby','vlo-awareness-destination');
+    }
+    awarenessPainted.clear();
+  }
+  function syncTrafficAwareness(){
+    const nearEnabled=!!el('show-tcas')?.checked;
+    const destinationEnabled=!!el('show-same-destination')?.checked;
+    if(!map||(!nearEnabled&&!destinationEnabled)){
+      awarenessClearHighlights();awarenessFeedback('');return;
+    }
+    const reference=awarenessSelection();
+    if(!reference||!reference.fresh){
+      awarenessClearHighlights();
+      awarenessFeedback(reference?'Seleção com dados desatualizados. Aguardando atualização.':
+        'Selecione uma aeronave no radar para destacar o tráfego.');
+      return;
+    }
+    const match=awarenessMatches(reference,awarenessContacts(),nearEnabled,destinationEnabled);
+    const nextPainted=new Set();
+    function paint(key,marker){
+      const node=marker?.getElement?.();
+      if(!node)return;
+      const near=match.nearby.has(key),dest=match.sameDestination.has(key);
+      // Não recomeça a animação se o marcador e a condição não mudaram.
+      if(near||dest){
+        node.classList.toggle('vlo-awareness-nearby',near);
+        node.classList.toggle('vlo-awareness-destination',dest);
+        nextPainted.add(node);
+      }
+    }
+    // Só pinta ícones que efetivamente pertencem às camadas atuais do radar.
+    for(const [id,marker] of markersById)paint('newsky:'+id,marker);
+    if(el('show-ivao')?.checked)for(const [id,marker] of ivaoMarkersById)paint('ivao:'+id,marker);
+    for(const node of awarenessPainted){
+      if(!nextPainted.has(node))node.classList.remove('vlo-awareness-nearby','vlo-awareness-destination');
+    }
+    awarenessPainted=nextPainted;
+    const parts=[];
+    if(nearEnabled)parts.push(validTrackingPosition(reference.position)?
+      'Até 20 NM: '+match.nearby.size+' voo(s)':'TCAS: posição da seleção indisponível');
+    if(destinationEnabled)parts.push(reference.destination?
+      'Destino '+reference.destination+': '+match.sameDestination.size+' voo(s)':'Destino da seleção não informado');
+    awarenessFeedback((reference.display||'Aeronave selecionada')+' · '+parts.join(' · '));
+  }
+  function scheduleTrafficAwareness(){
+    if(awarenessFrame!==null)return;
+    awarenessFrame=requestAnimationFrame(()=>{
+      awarenessFrame=null;
+      try{syncTrafficAwareness();}
+      catch(error){awarenessClearHighlights();awarenessFeedback('Destaques temporariamente indisponíveis.');
+        console.warn('[Volar Traffic Awareness]',error);}
+    });
+  }
+  function initTrafficAwareness(){
+    for(const id of ['show-tcas','show-same-destination']){
+      const control=el(id);if(!control)continue;
+      if(!map){control.checked=false;control.disabled=true;}
+      control.addEventListener('change',scheduleTrafficAwareness);
+    }
+  }
+
   function trackingSelection(){
     const f=pinnedFlightId?visibleFlights().find(item=>item.id===pinnedFlightId):null;
     if(f)return {key:'newsky:'+f.id,position:f.position,callsign:f.callsign,stale:!!f.sourceStale};
@@ -4670,6 +4851,7 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
     }
     }finally{
       ivaoTrafficRendering=false;
+      scheduleTrafficAwareness();
     }
   }
 
@@ -5236,6 +5418,7 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
     }catch(error){
       ivaoFeedHealthy=false;
       syncFlightTrackingButton();
+      scheduleTrafficAwareness();
       // Retira badges NewSky cuja "exclusividade" deixou de estar confirmada.
       if(el('show-ivao-logos').checked)renderIvaoLogos();
       if(el('show-ivao').checked)ivaoStatus('Indisponível',true);
@@ -5266,6 +5449,7 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
     // V7.4.2: ao ativar/desativar IVAO, sincronizar também a lista normal.
     renderNormalFlightCards();
     updateFullscreenFlightCards();
+    scheduleTrafficAwareness();
     if(!visibleFlights().some(f=>f.position))updateMap(false);
   }
   // ====================== FIM · CAMADA IVAO ======================
@@ -5398,6 +5582,7 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
     const sidebar=el('vlo-telemetry-sidebar'),content=el('vlo-telemetry-content');
     const wrap=el('vlo-map-fullscreen-target');
     syncFlightTrackingButton();
+    scheduleTrafficAwareness();
     if(!sidebar||!content||!wrap)return;
     if(reopen)telemetrySidebarDismissed=false;
     const currentNewsky=pinnedFlightId?flights.find(f=>f.id===pinnedFlightId):null;
@@ -6042,7 +6227,7 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
     const fsFilters=el('vlo-fs-filters');
     const fsFiltersPanel=el('vlo-fs-filters-panel');
     const fsFiltersToggle=el('vlo-fs-filters-toggle');
-    const fsLayerIds=['show-planned','show-actual','show-fixes','show-hubs','show-ivao','show-ivao-logos','show-ivao-atc','show-weather-radar','show-weather-point','show-wind-layer'];
+    const fsLayerIds=['show-planned','show-actual','show-fixes','show-hubs','show-ivao','show-ivao-logos','show-ivao-atc','show-weather-radar','show-weather-point','show-wind-layer','show-tcas','show-same-destination'];
     // V7.6.61 — Recolhe apenas a apresentação dos controles originais.
     const layerMenu=el('vlo-layer-menu'),layerPanel=el('vlo-layer-panel'),layerToggle=el('vlo-layer-toggle');
     const layerCount=el('vlo-layer-count');
@@ -6626,7 +6811,7 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
       window.VolarDynamicLanguage.watch(el(id),{protect:true,observe:false});
     }
   }
-  initMap();wxInit();wxpInit();
+  initMap();wxInit();wxpInit();initTrafficAwareness();
   try{windInit();}catch(error){console.warn('[Volar Wind Intelligence] Inicialização indisponível:',error.message);const windControl=el('show-wind-layer');if(windControl){windControl.checked=false;windControl.disabled=true;}}
   syncIvaoLogoControl();setupMapFullscreen();
   updateRefreshCountdown();
