@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- V7.6.59 — Volar Stream Connect: canais cadastrados por ID NewSky/nome, nos cards normal e fullscreen; preserva V7.6.58. -->
 <!-- V7.6.58 — Compact Aircraft Popup: rota ICAO em linha própria, sem quebra; preserva V7.6.57. -->
 <!-- V7.6.57 — Compact Aircraft Popup: informações da aeronave IVAO em duas colunas alinhadas, preserva V7.6.56. -->
 <!-- V7.6.56 — Nautical Map Scale: escala cartográfica dinâmica em NM no rodapé central normal/fullscreen; V7.6.55 preservada. -->
@@ -1643,6 +1644,38 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
 .vlo .vlo-wind-arrow.calm{font-size:12px}
 .vlo .vlo-wind-speed{font:800 10px/11px Inter,Arial,sans-serif;color:var(--wind-color);font-variant-numeric:tabular-nums;white-space:nowrap;text-shadow:0 1px 2px #000,0 0 4px #000}
 @media(max-width:540px){.vlo .vlo-wind-controls{gap:8px 10px}.vlo .vlo-wind-badge{font-size:9px;padding:1px 3px}.vlo .vlo-wind-status{flex:1 0 100%}.vlo .vlo-fs-filters-toggle:has(.vlo-wind-badge:not([hidden])){flex-wrap:wrap;justify-content:flex-start;max-width:100%;padding:5px 8px}}
+
+/* V7.6.59 — Volar Stream Connect: ícones compactos junto ao piloto.
+   A cor identifica a plataforma, nunca o estado de uma transmissão. */
+.vlo .vlo-stream-pilot,
+.vlo .vlo-fc-meta.vlo-stream-pilot{
+  display:flex;align-items:center;justify-content:flex-start;gap:5px;min-width:0;
+}
+.vlo .vlo-stream-pilot-name{min-width:0}
+.vlo .vlo-fc-meta .vlo-stream-pilot-name,
+.vlo .vlo-stream-pilot:has(.vlo-stream-slot:not(:empty)) .vlo-stream-pilot-name{
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.vlo .vlo-stream-slot{
+  display:inline-flex;align-items:center;gap:4px;flex:0 0 auto;
+  max-width:52%;min-width:0;flex-wrap:wrap;
+}
+.vlo .vlo-stream-slot:empty{display:none}
+.vlo .vlo-stream-link{
+  display:inline-flex;align-items:center;justify-content:center;
+  width:21px;height:21px;flex:0 0 21px;border-radius:5px;
+  border:1px solid #467085;background:#102b3c;
+  color:#d6f5ff;text-decoration:none;font-size:12px;line-height:1;
+  cursor:pointer;transition:background .15s,border-color .15s;
+}
+.vlo .vlo-fc-card .vlo-stream-link{width:19px;height:19px;flex-basis:19px;font-size:11px}
+.vlo .vlo-stream-link.youtube{color:#ff535b;border-color:#90434e}
+.vlo .vlo-stream-link.tiktok{color:#f2f9ff;border-color:#397580;text-shadow:-.7px 0 #25f4ee,.7px 0 #ff4268}
+.vlo .vlo-stream-link.twitch{color:#c3a4ff;border-color:#7657b1}
+.vlo .vlo-stream-link.kick{color:#8bec4b;border-color:#4b8540}
+.vlo .vlo-stream-link:hover{background:#235062;border-color:currentColor;text-decoration:none}
+.vlo .vlo-stream-link:focus-visible{outline:2px solid #66e8e9;outline-offset:2px;text-decoration:none}
+
 </style>
   <link rel="stylesheet" href="assets/js/raov-modal.css">
   <script src="assets/js/volar-runway-wind.js?v=1.8.0" defer></script>
@@ -3142,6 +3175,9 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
       verticalSpeedFpm:num(row?.lastState?.speed?.vs ?? row?.lastState?.vs),
       aglFt:num(row?.lastState?.location?.agl),
       pilot:firstText(row?.pilot?.fullname,row?.pilot?.name,row?.pilotName,'Piloto não informado'),
+      // V7.6.59: identidade independente do número/callsign do voo.
+      pilotId:firstText(row?.pilot?._id,row?.pilot?.id,row?.pilotId,row?.pilot_id,
+        typeof row?.pilot==='string'&&/^[a-f0-9]{24}$/i.test(row.pilot)?row.pilot:''),
       dep:firstText(row?.dep?.icao,row?.departure?.icao,'---'),arr:firstText(row?.arr?.icao,row?.arrival?.icao,'---'),
       aircraft:firstText(row?.aircraft?.airframe?.ident,row?.aircraft?.ident,row?.aircraft?.type,'N/D'),
 
@@ -5265,6 +5301,153 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
       label==='NEWSKY'?'rede-newsky':'rede-outra';
     return {label,cssClass};
   }
+
+  /* V7.6.59 — Volar Stream Connect.
+     CSV público local, sem APIs das plataformas: links para canais, não status LIVE.
+     ID NewSky prioritário; nome completo apenas quando o ID não foi fornecido.
+     Sem inferência por callsign/VID da IVAO e sem alteração do ciclo de telemetria. */
+  const PILOT_STREAMS_URL='/assets/data/streaming/volar_pilot_streams.csv';
+  const PILOT_STREAMS_TTL_MS=5*60*1000;
+  const PILOT_STREAMS_RETRY_MS=60*1000;
+  const STREAM_PLATFORMS={
+    YOUTUBE:{label:'YouTube',icon:'fa-brands fa-youtube',hosts:['youtube.com','youtu.be']},
+    TIKTOK:{label:'TikTok',icon:'fa-brands fa-tiktok',hosts:['tiktok.com']},
+    TWITCH:{label:'Twitch',icon:'fa-brands fa-twitch',hosts:['twitch.tv']},
+    KICK:{label:'Kick',icon:'fa-solid fa-play',hosts:['kick.com']}
+  };
+  let pilotStreamDirectory={byId:new Map(),byName:new Map()};
+  let pilotStreamRaw=null,pilotStreamNextFetch=0,pilotStreamPending=false;
+  function streamPilotId(raw){
+    const value=String(raw??'').trim().toLowerCase();
+    return /^[a-f0-9]{24}$/.test(value)?value:'';
+  }
+  function streamPilotName(raw){
+    return String(raw??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'')
+      .toLocaleLowerCase('pt-BR').trim().replace(/\s+/g,' ');
+  }
+  function parsePilotStreamCsv(raw){
+    const input=String(raw??'').replace(/^\uFEFF/,'');
+    const header=input.split(/\r?\n/,1)[0];
+    const delimiter=header.includes(';')?';':',';
+    const rows=[];let row=[],field='',quoted=false,closed=false;
+    const pushField=()=>{row.push(field);field='';closed=false;};
+    const pushRow=()=>{pushField();if(row.some(value=>value.trim()!==''))rows.push(row);row=[];};
+    for(let i=0;i<input.length;i++){
+      const c=input[i];
+      if(quoted){
+        if(c==='"'){
+          if(input[i+1]==='"'){field+='"';i++;}
+          else{quoted=false;closed=true;}
+        }else field+=c;
+      }else if(c===delimiter)pushField();
+      else if(c==='\r'||c==='\n'){if(c==='\r'&&input[i+1]==='\n')i++;pushRow();}
+      else if(c==='"'&&!field&&!closed)quoted=true;
+      else if(closed&&/\s/.test(c)){/* espaços após campo fechado */}
+      else if(closed||c==='"')throw Error('CSV de canais inválido');
+      else field+=c;
+    }
+    if(quoted)throw Error('CSV de canais com aspas não fechadas');
+    if(field||row.length||closed)pushRow();
+    const columns=(rows.shift()||[]).map(value=>value.trim().toLowerCase());
+    const required=['pilot_id','pilot_name','airlines','platform','stream_url','active'];
+    if(required.some(key=>columns.indexOf(key)===-1)||new Set(columns).size!==columns.length)
+      throw Error('Cabeçalho do CSV de canais inválido');
+    return rows.map(values=>{
+      if(values.length!==columns.length)throw Error('Linha do CSV de canais inválida');
+      return Object.fromEntries(columns.map((key,i)=>[key,String(values[i]??'').trim()]));
+    });
+  }
+  function validPilotStreamUrl(raw,platform){
+    const config=STREAM_PLATFORMS[platform];
+    if(!config)return null;
+    try{
+      const url=new URL(raw);
+      if(url.protocol!=='https:'||url.username||url.password||url.port)return null;
+      const host=url.hostname.toLowerCase();
+      if(!config.hosts.some(base=>host===base||host.endsWith('.'+base)))return null;
+      return url.href;
+    }catch{return null;}
+  }
+  function buildPilotStreamDirectory(raw){
+    const byId=new Map(),byName=new Map();
+    for(const record of parsePilotStreamCsv(raw)){
+      const id=streamPilotId(record.pilot_id),name=streamPilotName(record.pilot_name);
+      if(!id||!name)continue;
+      // Inclui também pilotos sem canal ativo para impedir fallback ambíguo de homônimos.
+      if(!byId.has(id))byId.set(id,[]);
+      if(!byName.has(name))byName.set(name,new Set());
+      byName.get(name).add(id);
+      if(!['SIM','YES','TRUE','1'].includes(record.active.toUpperCase()))continue;
+      const platform=record.platform.toUpperCase();
+      if(!Object.prototype.hasOwnProperty.call(STREAM_PLATFORMS,platform))continue;
+      const url=validPilotStreamUrl(record.stream_url,platform);
+      if(!url)continue;
+      const channels=byId.get(id);
+      // Duplicidade só é removida DENTRO do mesmo piloto. Canal compartilhado é permitido.
+      if(!channels.some(channel=>channel.platform===platform&&channel.url===url))
+        channels.push({platform,url});
+    }
+    return {byId,byName};
+  }
+  function pilotStreamsForFlight(f,directory=pilotStreamDirectory){
+    if(!f)return [];
+    const rawId=String(f.pilotId??'').trim(),id=streamPilotId(rawId);
+    if(id)return directory.byId.get(id)||[];
+    // Um valor de identidade explícito porém inesperado não autoriza trocar de piloto.
+    if(rawId)return [];
+    const ids=directory.byName.get(streamPilotName(f.pilot));
+    return ids?.size===1?(directory.byId.get(ids.values().next().value)||[]):[];
+  }
+  function pilotStreamLinksHtml(f){
+    return pilotStreamsForFlight(f).map(channel=>{
+      const config=STREAM_PLATFORMS[channel.platform];
+      const title='Abrir canal de '+f.pilot+' no '+config.label+' (nova aba)';
+      return '<a class="vlo-stream-link '+channel.platform.toLowerCase()+'" href="'+safe(channel.url)+
+        '" target="_blank" rel="noopener noreferrer" title="'+safe(title)+'" aria-label="'+safe(title)+'">'+
+        '<i class="'+config.icon+'" aria-hidden="true"></i></a>';
+    }).join('');
+  }
+  function pilotStreamSlotHtml(f){
+    return '<span class="vlo-stream-slot">'+pilotStreamLinksHtml(f)+'</span>';
+  }
+  function syncPilotStreamCards(){
+    const byFlight=new Map(flights.map(f=>[f.id,f]));
+    // Atualiza só os links quando a consulta ao CSV termina, sem redesenhar os cards,
+    // selecionar aeronave, disparar telemetria ou perder a posição da lista.
+    for(const [listId,attr,prefix] of [['flight-list','data-flight-id',''],['vlo-fc-list','data-flight-key','newsky:']]){
+      const list=el(listId);
+      if(!list)continue;
+      for(const card of list.querySelectorAll('['+attr+']')){
+        const key=card.getAttribute(attr)||'',slot=card.querySelector('.vlo-stream-slot');
+        if(!slot||!key.startsWith(prefix))continue;
+        slot.innerHTML=pilotStreamLinksHtml(byFlight.get(key.slice(prefix.length)));
+      }
+    }
+  }
+  async function refreshPilotStreams(){
+    if(pilotStreamPending||Date.now()<pilotStreamNextFetch)return;
+    pilotStreamPending=true;
+    const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),8000);
+    try{
+      const response=await fetch(PILOT_STREAMS_URL,{cache:'no-cache',signal:controller.signal,
+        headers:{Accept:'text/csv,text/plain;q=0.9,*/*;q=0.1'}});
+      if(!response.ok)throw Error('HTTP '+response.status);
+      const raw=await response.text();
+      if(raw!==pilotStreamRaw){
+        pilotStreamDirectory=buildPilotStreamDirectory(raw);
+        pilotStreamRaw=raw;
+        syncPilotStreamCards();
+      }
+      pilotStreamNextFetch=Date.now()+PILOT_STREAMS_TTL_MS;
+    }catch(error){
+      // Falha isolada: não bloqueia o radar. Não exibe canais potencialmente desativados.
+      pilotStreamDirectory={byId:new Map(),byName:new Map()};pilotStreamRaw=null;
+      pilotStreamNextFetch=Date.now()+PILOT_STREAMS_RETRY_MS;
+      syncPilotStreamCards();
+      console.warn('[Volar Stream Connect] CSV indisponível:',error.message);
+    }finally{clearTimeout(timer);pilotStreamPending=false;}
+  }
+
   // V7.6.25 — METAR NOAA sob demanda, sem alterar o ciclo de atualização do radar.
   // Um card é contêiner com role=button para permitir botões reais nos ICAOs.
   const vloMetarCache=new Map();
@@ -5286,6 +5469,14 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
     card.addEventListener('keydown',event=>{
       if(event.target!==card || !['Enter',' '].includes(event.key))return;
       event.preventDefault();onSelect();
+    });
+    // V7.6.59: o clique no link de streaming pertence ao canal, não ao card.
+    card.querySelectorAll('.vlo-stream-slot').forEach(slot=>{
+      const keepChannelAction=event=>{
+        if(event.target.closest?.('a.vlo-stream-link'))event.stopPropagation();
+      };
+      slot.addEventListener('click',keepChannelAction);
+      slot.addEventListener('auxclick',keepChannelAction);
     });
     card.querySelectorAll('[data-vlo-metar]').forEach(action=>{
       action.addEventListener('click',event=>{
@@ -5586,7 +5777,9 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
             `<span class="vlo-ivao-pilot-main">${safe(ivaoExclusivityConfirmed?'Piloto conectado somente à IVAO':ivaoMain)}</span>`+
             `<span class="vlo-ivao-pilot-sub">${safe(ivaoSub)}</span>`+
           `</span>`
-        : `<span class="vlo-fc-meta" title="${safe(pilot)} · ${safe(aircraft)}">${safe(aircraft)} · ${safe(pilot)}</span>`)+
+        : `<span class="vlo-fc-meta vlo-stream-pilot" title="${safe(pilot)} · ${safe(aircraft)}">`+
+          `<span class="vlo-stream-pilot-name">${safe(aircraft)} · ${safe(pilot)}</span>`+
+          pilotStreamSlotHtml(f)+`</span>`)+
       `<span class="vlo-fc-status-row">`+
         (operationalStatus?`<span class="vlo-fc-status status-${safe(operationalStatus.key)}" title="${safe(flightPhaseTitle(f))}">${safe(operationalStatus.label)}</span>`:
           entry.source==='ivao'?'<span class="vlo-fc-status status-ivao">Online na IVAO</span>':'')+
@@ -5980,7 +6173,9 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
 
       // Linha 2 - Piloto e aeronave
       `<div class="flight-compact-grid">`+
-        `<span class="flight-compact-cell" title="${safe(f.pilot)}">${safe(f.pilot)}</span>`+
+        `<span class="flight-compact-cell vlo-stream-pilot" title="${safe(f.pilot)}">`+
+          `<span class="vlo-stream-pilot-name">${safe(f.pilot)}</span>`+
+          pilotStreamSlotHtml(f)+`</span>`+
         `<span class="flight-compact-cell align-right" title="${safe(f.aircraft)}">${safe(f.aircraft)}</span>`+
       `</div>`+
       
@@ -6109,6 +6304,8 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
   }
   async function refresh(){
     if(isFetching)return;
+    // Consulta o CSV separadamente; TTL próprio, sem aguardar nem atrasar NewSky/IVAO.
+    void refreshPilotStreams();
     // Evita um agendamento antigo disparar logo após uma atualização manual.
     clearTimeout(refreshTimeout);
     refreshTimeout=null;
