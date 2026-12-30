@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- V7.6.65 — Dynamic Map Scale Intelligence: régua de largura estável, distância real em NM e nível Leaflet sincronizado; base V7.6.64 preservada. -->
 <!-- V7.6.64 — Seleção persistente e lixeira contextual nos dois modos do radar. -->
 <!-- V7.6.63 — Volar Traffic Awareness Visual: preenchimento vermelho pulsante no TCAS, destino tracejado preenchido e seleção IVAO em branco. -->
 <!-- V7.6.62 — Volar Traffic Awareness: TCAS visual horizontal até 20 NM e tráfego com o mesmo destino, NewSky/IVAO, camadas independentes. -->
@@ -98,14 +99,15 @@ main.vlo{max-width:1420px;margin:auto;padding:32px 25px 60px}
 .vlo .airport-route-label::before{display:none}
 .vlo .route-legend{font-size:10px;color:#aec8da;margin-left:4px}
 .vlo .map-legend{position:absolute;z-index:600;bottom:19px;left:15px;background:#071827df;border:1px solid #335063;border-radius:9px;padding:10px 12px;font-size:11px;display:flex;gap:16px;align-items:center;color:#e6f5fb}
-/* V7.6.56 — Escala aeronáutica no rodapé; não recebe cliques nem bloqueia o radar. */
+/* V7.6.65 — Escala aeronáutica no rodapé; régua estável e nível real de zoom, sem capturar cliques. */
 .vlo .map-wrap .vlo-map-scale{position:absolute;z-index:650;left:50%;bottom:12px;transform:translateX(-50%);
   display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:5px 8px 4px;
   width:max-content;min-width:0;max-width:calc(100% - 8px);border:1px solid #43627a;border-radius:6px;
   background:#071827e8;color:#e7f7ff;box-shadow:0 2px 8px #0005;pointer-events:none;user-select:none;
   font:750 11px/1.15 Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
 .vlo .map-wrap .vlo-map-scale[hidden]{display:none!important}
-.vlo .vlo-map-scale-line{display:block;box-sizing:border-box;height:7px;border:2px solid #c9e8f0;border-top:0;border-radius:0 0 1px 1px}
+.vlo .vlo-map-scale-zoom{display:block;color:#89eaf0;font-size:10px;line-height:1.15;text-align:center;text-transform:uppercase;letter-spacing:.055em}
+.vlo .vlo-map-scale-line{display:block;box-sizing:border-box;flex:none;height:7px;width:140px;border:2px solid #c9e8f0;border-top:0;border-radius:0 0 1px 1px}
 .vlo .vlo-map-scale-label{display:block;text-align:center;white-space:nowrap}
 .vlo .legend-dot{width:9px;height:9px;border-radius:50%;display:inline-block;margin-right:5px}
 .vlo .vvx-dot{background:var(--vlo-vvx)}
@@ -2163,6 +2165,7 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
       <div id="map-note" class="map-note notranslate" translate="no"><strong>Inicializando mapa...</strong> Carregando os dados das duas companhias.</div>
       <div class="map-legend"><span><i class="legend-dot vvx-dot"></i> VVX</span><span><i class="legend-dot vax-dot"></i> VAX</span></div>
       <div id="vlo-map-scale" class="vlo-map-scale notranslate" translate="no" aria-label="Escala cartográfica em milhas náuticas" hidden>
+        <span id="vlo-map-scale-zoom" class="vlo-map-scale-zoom"></span>
         <span id="vlo-map-scale-line" class="vlo-map-scale-line" aria-hidden="true"></span>
         <span id="vlo-map-scale-label" class="vlo-map-scale-label"></span>
       </div>
@@ -4366,40 +4369,29 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
     map.stop(); // encerra um eventual enquadramento anterior e mantém o zoom atual
     recenterTrackedFlight();
   }
-  // V7.6.56 — Distância geográfica do comprimento da régua na latitude
-  // em que ela é desenhada. 1 NM = 1.852 m. Sem consultas ou camadas extras.
-  let mapScaleFrame=null,mapScaleObserver=null;
-  function niceScaleNm(maxNm){
-    if(!Number.isFinite(maxNm)||maxNm<=0)return null;
-    const order=10**Math.floor(Math.log10(maxNm));
-    const normalized=maxNm/order;
-    return (normalized>=5?5:normalized>=2?2:1)*order;
+  // V7.6.65 — A régua tem largura constante de 140 px quando há espaço.
+  // Mede os próprios extremos no mapa e exibe NM reais, sem arredondamento 1/2/5.
+  // O nível de zoom é independente da distância: 1 NM = 1.852 m.
+  const MAP_SCALE_WIDTH=140,MAP_SCALE_HEIGHT=50;
+  let mapScaleFrame=null,mapScaleObserver=null,mapScalePreview=null;
+  function formatNauticalScaleNm(nm){
+    if(!Number.isFinite(nm)||nm<=0)return '';
+    // Aproximadamente três algarismos significativos para distâncias pequenas,
+    // sem perder a unidade NM em zoom de aeroporto.
+    const decimals=Math.max(0,Math.min(10,2-Math.floor(Math.log10(nm))));
+    return nm.toLocaleString('pt-BR',{maximumFractionDigits:decimals})+' NM';
   }
-  function nauticalScaleMeasurement(maxPixels,distanceNm){
-    if(!Number.isFinite(maxPixels)||maxPixels<=0)return null;
-    const maximum=distanceNm(maxPixels),nm=niceScaleNm(maximum);
-    if(nm===null)return null;
-    // A distância ortodrômica não é perfeitamente linear em pixels em zoom muito baixo.
-    // Busca o comprimento exato para uma escala 1/2/5, sem depender só de proporção.
-    let low=0,high=maxPixels;
-    for(let i=0;i<18;i++){
-      const mid=(low+high)/2,value=distanceNm(mid);
-      if(!Number.isFinite(value))return null;
-      if(value<nm)low=mid;else high=mid;
-    }
-    const pixels=(low+high)/2;
-    const label=nm.toLocaleString('pt-BR',{maximumFractionDigits:Math.min(12,Math.max(0,-Math.floor(Math.log10(nm)+1e-12)))} )+' NM';
-    return {pixels,nm,label};
+  function formatMapZoom(zoom){
+    return zoom.toLocaleString('pt-BR',{maximumFractionDigits:2});
   }
   function nauticalScalePlacement(size,baseWidth,left,right,obstacles){
-    // Painel móvel pode ocupar quase toda a largura; a escala permanece na faixa livre.
+    // Painel móvel pode ocupar quase toda a largura; mantém a régua na faixa livre.
     if(size.x-left-right<76)right=0;
-    const available=size.x-left-right;
-    const centerX=left+available/2;
-    const maxPixels=Math.min(baseWidth,available-22);
+    const available=size.x-left-right,centerX=left+available/2;
+    const maxPixels=Math.floor(Math.min(baseWidth,available-22));
     if(maxPixels<24||size.y<84)return null;
-    // Reserva o comprimento máximo da régua e espaço para o rótulo.
-    const halfWidth=Math.max(maxPixels,54)/2+9,height=32;
+    // Reserva a altura do novo indicador de zoom, além da régua e da distância.
+    const halfWidth=Math.max(maxPixels,72)/2+10,height=MAP_SCALE_HEIGHT;
     let bottom=12;
     for(let i=0;i<=obstacles.length;i++){
       const yBottom=size.y-bottom,yTop=yBottom-height;
@@ -4407,18 +4399,18 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
       if(!overlap.length)break;
       bottom=Math.max(bottom,...overlap.map(r=>size.y-r.top+5));
     }
-    // Sem faixa segura (janela muito pequena), não desenha fora do mapa nem
-    // por cima dos painéis. O controle não captura interações.
     if(bottom+height>size.y-12)return null;
-    return {centerX,bottom,maxPixels,y:size.y-bottom-23};
+    return {centerX,bottom,maxPixels};
   }
   function updateNauticalMapScale(){
-    const target=el('vlo-map-scale'),line=el('vlo-map-scale-line'),label=el('vlo-map-scale-label');
-    if(!target||!line||!label||!map)return;
+    const target=el('vlo-map-scale'),line=el('vlo-map-scale-line'),label=el('vlo-map-scale-label'),zoomLabel=el('vlo-map-scale-zoom');
+    if(!target||!line||!label||!zoomLabel||!map)return;
     const size=map.getSize(),mapRect=map.getContainer().getBoundingClientRect();
-    if(size.x<=0||size.y<=0){target.hidden=true;return;}
     const wrap=el('vlo-map-fullscreen-target');
-    if(!wrap){target.hidden=true;return;}
+    if(!wrap||size.x<=0||size.y<=0){target.hidden=true;return;}
+    // ResizeObserver do mapa invalida o tamanho antes do próximo evento resize.
+    // Não calcula por uma projeção antiga enquanto o viewport está mudando.
+    if(Math.abs(size.x-map.getContainer().clientWidth)>1||Math.abs(size.y-map.getContainer().clientHeight)>1)return;
     const relativeRect=node=>{
       if(!node)return null;
       const r=node.getBoundingClientRect();
@@ -4427,31 +4419,59 @@ main.vlo.vlo-fullscreen-fallback-root{isolation:auto}
     };
     const sidebar=relativeRect(el('vlo-telemetry-sidebar')),cards=relativeRect(el('vlo-flight-cards'));
     const left=isFullscreenRadar()&&sidebar?Math.min(size.x,Math.max(0,sidebar.right)):0;
-    // No mobile os cards estão no rodapé, não formam uma coluna vertical.
     const right=isFullscreenRadar()&&cards&&window.innerWidth>640?Math.max(0,size.x-cards.left):0;
-    const obstacles=[...wrap.querySelectorAll('.map-legend, #route-hint, #vlo-flight-cards, .leaflet-control-attribution')]
+    const obstacles=[...wrap.querySelectorAll('.map-legend, #route-hint, #vlo-flight-cards, #vlo-telemetry-sidebar, .leaflet-control-attribution')]
       .map(relativeRect).filter(Boolean);
-    // Nunca medir mais que pouco menos de meio mundo em zoom 0/1, onde a
-    // distância geográfica passa a diminuir após a menor trajetória de 180°.
-    const worldWidth=map.options.crs?.scale?.(map.getZoom())||Infinity;
-    const placement=nauticalScalePlacement(size,Math.min(140,worldWidth*.45),left,right,obstacles);
+    const zoom=mapScalePreview?.zoom??map.getZoom();
+    if(!Number.isFinite(zoom)){target.hidden=true;return;}
+    // Em zoom mundial muito baixo, limita a régua a menos de meia volta do globo.
+    const worldWidth=map.options.crs?.scale?.(zoom)||Infinity;
+    const placement=nauticalScalePlacement(size,Math.min(MAP_SCALE_WIDTH,worldWidth*.45),left,right,obstacles);
     if(!placement){target.hidden=true;return;}
-    const {centerX,bottom,maxPixels,y}=placement;
-    const distanceNm=pixels=>map.distance(map.containerPointToLatLng([centerX-pixels/2,y]),
-      map.containerPointToLatLng([centerX+pixels/2,y]))/1852;
-    const scale=nauticalScaleMeasurement(maxPixels,distanceNm);
-    if(!scale){target.hidden=true;return;}
-    target.style.left=centerX+'px';target.style.bottom=bottom+'px';
-    line.style.width=scale.pixels.toFixed(2)+'px';
-    if(label.textContent!==scale.label){label.textContent=scale.label;target.setAttribute('aria-label','Escala cartográfica: '+scale.label);}
+    const {centerX,bottom,maxPixels}=placement;
+    const wrapRect=wrap.getBoundingClientRect();
+    // O mapa e seu contêiner podem ter origens diferentes por causa das bordas.
+    target.style.left=(mapRect.left-wrapRect.left-wrap.clientLeft+centerX)+'px';
+    target.style.bottom=(wrap.clientHeight-(mapRect.bottom-wrapRect.top-wrap.clientTop)+bottom)+'px';
+    line.style.width=maxPixels+'px';
+    const zoomText='Zoom '+formatMapZoom(zoom);
+    if(zoomLabel.textContent!==zoomText)zoomLabel.textContent=zoomText;
     target.hidden=false;
+    // Mede as extremidades e a latitude da linha EFETIVAMENTE desenhada.
+    // Usa a câmera de destino durante a animação CSS do Leaflet (zoomanim),
+    // e a projeção real do mapa nos demais movimentos e ao finalizar o zoom.
+    const bar=line.getBoundingClientRect(),y=bar.top+bar.height/2-mapRect.top;
+    const a=L.point(bar.left-mapRect.left,y),b=L.point(bar.right-mapRect.left,y);
+    let from,to;
+    if(mapScalePreview){
+      const projectedCenter=map.project(mapScalePreview.center,zoom),half=size.divideBy(2);
+      from=map.unproject(projectedCenter.add(a.subtract(half)),zoom);
+      to=map.unproject(projectedCenter.add(b.subtract(half)),zoom);
+    }else{
+      from=map.containerPointToLatLng(a);
+      to=map.containerPointToLatLng(b);
+    }
+    const scaleLabel=formatNauticalScaleNm(map.distance(from,to)/1852);
+    if(!scaleLabel){target.hidden=true;return;}
+    if(label.textContent!==scaleLabel)label.textContent=scaleLabel;
+    const ariaLabel='Nível de zoom '+formatMapZoom(zoom)+' · Escala cartográfica: '+scaleLabel;
+    if(target.getAttribute('aria-label')!==ariaLabel)target.setAttribute('aria-label',ariaLabel);
   }
   function scheduleNauticalMapScale(){
     if(!map||mapScaleFrame!==null)return;
     mapScaleFrame=requestAnimationFrame(()=>{mapScaleFrame=null;updateNauticalMapScale();});
   }
   function setupNauticalMapScale(){
-    map.on('move zoom resize moveend zoomend',scheduleNauticalMapScale);
+    // Wheel, +/-, pinça, flyTo e fitBounds compartilham a mesma fonte Leaflet.
+    map.on('zoomanim',event=>{
+      if(Number.isFinite(event.zoom)&&event.center)mapScalePreview={zoom:event.zoom,center:event.center};
+      scheduleNauticalMapScale();
+    });
+    map.on('zoom zoomend',()=>{
+      mapScalePreview=null;
+      scheduleNauticalMapScale();
+    });
+    map.on('move resize moveend',scheduleNauticalMapScale);
     if(typeof ResizeObserver!=='undefined'){
       mapScaleObserver=new ResizeObserver(scheduleNauticalMapScale);
       const wrap=el('vlo-map-fullscreen-target');
