@@ -216,21 +216,22 @@
     const labPrev=state.period==='month'?labelMonth(old):state.period==='year'?old:old.split('-').reverse().join('/');
     $('vpf2-compare-period').textContent=`${labNow} × ${labPrev}`;
     $('vpf2-compare-title').innerHTML=`${ico('chart-line')} Evolução comparativa`;
-    $('vpf2-compare-description').textContent='Compare os voos e as horas do período selecionado com o período anterior. Linhas tracejadas indicam a tendência calculada.';
+    $('vpf2-compare-description').textContent='Compare os voos e as horas do período selecionado com o período anterior completo. Linhas tracejadas indicam a tendência calculada.';
     const unit=state.period==='year'?'MÊS':state.period==='day'?'HORA':'DIA';
     root.querySelectorAll('.vpf2-chart-unit').forEach((el,i)=>{el.textContent=(i?'HORAS':'VOOS')+' / '+unit;});
     if(!d){$('vpf2-month-summary').innerHTML='';$('vpf2-flights-chart').innerHTML='';$('vpf2-hours-chart').innerHTML='';$('vpf2-compare-note').textContent=state.error?'Erro ao consultar os dados reais do D1.':'Aguardando consulta ao D1.';return;}
     const c=d.series.current||[],p=d.series.previous||[];
-    const isCurrent=state.period==='year'?selected===now.slice(0,4):state.period==='month'?selected===now.slice(0,7):selected===now;
-    const currCount=state.period==='year'?Number(now.slice(5,7)):state.period==='month'?Number(now.slice(8,10)):Number(new Intl.DateTimeFormat('en-GB',{timeZone:'America/Sao_Paulo',hour:'2-digit',hourCycle:'h23'}).format(new Date()))+1;
-    const matching=isCurrent?Math.min(currCount,c.length,p.length):p.length;
-    const prevComp=isCurrent?p.slice(0,matching):p;
-    const stats=[['Voos · '+labNow,sumSeries(c,'flights',c.length)],['Voos · '+labPrev,sumSeries(prevComp,'flights',prevComp.length)],['Horas · '+labNow,sumSeries(c,'hours',c.length)],['Horas · '+labPrev,sumSeries(prevComp,'hours',prevComp.length)]];
+    // V2.13.2 — o período anterior é sempre apresentado por inteiro.
+    // Não recortar os buckets pelo dia/mês/hora do período atual.
+    const comparisonToday=todayBrazil();
+    const isCurrent=state.period==='year'?selected===comparisonToday.slice(0,4):state.period==='month'?selected===comparisonToday.slice(0,7):selected===comparisonToday;
+    const currentLabel=labNow+(isCurrent?' · em andamento':'');
+    const stats=[['Voos · '+currentLabel,sumSeries(c,'flights',c.length)],['Voos · '+labPrev,sumSeries(p,'flights',p.length)],['Horas · '+currentLabel,sumSeries(c,'hours',c.length)],['Horas · '+labPrev,sumSeries(p,'hours',p.length)]];
     $('vpf2-month-summary').innerHTML=stats.map(([lab,val])=>`<div class="vpf2-month-stat"><small>${esc(lab)}</small><strong>${lab.startsWith('Horas')?num(val,1)+' h':fmtInt.format(val)}</strong></div>`).join('');
     drawChart('vpf2-flights-chart',c.map(v=>n(v.flights)),p.map(v=>n(v.flights)),'flights',labNow,labPrev);
     drawChart('vpf2-hours-chart',c.map(v=>n(v.hours)),p.map(v=>n(v.hours)),'hours',labNow,labPrev);
     legend('vpf2-flights-legend',labNow,labPrev);legend('vpf2-hours-legend',labNow,labPrev);
-    $('vpf2-compare-note').innerHTML=`${ico('shield-halved')} <span><b>Dados reais do D1.</b> ${isCurrent?'O período ainda está em andamento. O resumo compara com o período anterior até o mesmo ponto; a linha histórica mostra o período anterior completo.':'Comparação de períodos completos quando há histórico disponível.'} Tendências calculadas a partir dos registros reais. Horários de Brasília.</span>`;
+    $('vpf2-compare-note').innerHTML=`${ico('shield-halved')} <span><b>Dados reais do D1.</b> ${isCurrent?'O período selecionado está em andamento: os totais atuais refletem os dados disponíveis até a última sincronização, enquanto o período anterior é apresentado por inteiro, tanto no resumo quanto nos gráficos.':'Comparação de períodos completos quando há histórico disponível.'} Tendências calculadas a partir dos registros reais. Horários de Brasília.</span>`;
   }
   const avatar=p=>`<span class="vpf2-avatar" data-pilot-id="${esc(p.id)}">${esc(String(p.name||'Piloto').split(/\s+/).slice(0,2).map(x=>x[0]).join('').toUpperCase())}</span>`;
   // V2.7 — Pilot Leaderboard & Hall of Excellence.
